@@ -214,11 +214,7 @@ function ReviewsList({
   const isSeller = session?.user.id === sellerId
 
   if (!reviews.length) {
-    return (
-      <AppPanel className="text-sm text-ink/60">
-        No reviews yet. Reviews appear here after a purchase is completed.
-      </AppPanel>
-    )
+    return <AppPanel className="text-sm text-ink/60">No reviews yet.</AppPanel>
   }
 
   return (
@@ -618,20 +614,20 @@ export function ListingDetailPage() {
                 label={listing.pricing_mode === 'quote' ? 'Ask for a price' : 'Message seller'}
               />
             )}
-            <p className="text-sm text-ink/65">
-              {!listing.owner_id
-                ? 'Flow template'
-                : listing.seller_type === 'business'
-                  ? 'Business seller'
-                  : 'Individual seller'}{' '}
-              ·{' '}
-              {listing.delivery_method === 'arrange'
-                ? 'Arrange with seller'
-                : DELIVERY_METHODS[listing.delivery_method]}
-            </p>
+            {listing.owner_id && (
+              <p className="text-sm text-ink/65">
+                {listing.seller_type === 'business' ? 'Business seller' : 'Individual seller'} ·{' '}
+                {listing.delivery_method === 'arrange'
+                  ? 'Arrange with seller'
+                  : DELIVERY_METHODS[listing.delivery_method]}
+              </p>
+            )}
             <p className="text-xs text-ink/65">
-              Arrange payment and delivery with the seller. Flow does not process or protect
-              payments.
+              {listing.owner_id
+                ? 'Arrange payment and delivery with the seller. Flow does not process or protect payments.'
+                : isFreeTemplate
+                  ? 'Use this free template to add its steps to your plan.'
+                  : 'This is a sample listing. Purchase and delivery are not available.'}
             </p>
             <AppButton
               variant={
@@ -659,7 +655,11 @@ export function ListingDetailPage() {
                   Use template
                 </AppButton>
                 {!canImport && session && !isFreeTemplate ? (
-                  <p className="text-center text-xs text-ink/50">Contact the creator for access</p>
+                  <p className="text-center text-xs text-ink/50">
+                    {listing.owner_id
+                      ? 'Contact the creator for access'
+                      : 'Sample template; access is unavailable.'}
+                  </p>
                 ) : null}
               </div>
             ) : null}
@@ -752,18 +752,6 @@ export function ListingDetailPage() {
                   <p className="whitespace-pre-wrap leading-relaxed">{listing.description}</p>
                 ) : listing.summary ? (
                   <p className="leading-relaxed">{listing.summary}</p>
-                ) : null}
-                {listing.whimsical_note ? (
-                  <ul className="space-y-1 pl-4">
-                    {listing.whimsical_note
-                      .split('\n')
-                      .filter(Boolean)
-                      .map((bullet: string, i: number) => (
-                        <li key={i} className="list-disc list-outside">
-                          {bullet.replace(/^[-•*]\s*/, '')}
-                        </li>
-                      ))}
-                  </ul>
                 ) : null}
                 {listing.kind === 'template' && (milestoneCount > 0 || taskCount > 0) ? (
                   <div className="space-y-3 pt-1">
