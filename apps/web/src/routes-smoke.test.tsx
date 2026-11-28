@@ -86,6 +86,9 @@ const routes = [
   '/app/marketplace/listings/sample-listing',
   '/app/marketplace/seller/sample-seller',
   '/app/marketplace/manage',
+  '/app/marketplace/sales',
+  '/app/marketplace/sales?new=true',
+  '/app/marketplace/sales?saleId=00000000-0000-0000-0000-000000000050',
   '/app/marketplace/cart',
   '/app/marketplace/requests',
   '/app/marketplace/requests/sample-request',
@@ -150,7 +153,10 @@ it('keeps the familiar sidebar and project sections visible while navigating bet
   expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument()
   expect(await screen.findByText('Planning a birthday dinner. What should we cook?')).toBeVisible()
   await act(() =>
-    router.navigate({ to: '/app/projects/$projectId/notes', params: { projectId: 'sample-party' } }),
+    router.navigate({
+      to: '/app/projects/$projectId/notes',
+      params: { projectId: 'sample-party' },
+    }),
   )
   await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   const projectMenu = await screen.findByRole('navigation', { name: 'Project navigation' })
@@ -165,7 +171,10 @@ it('keeps the familiar sidebar and project sections visible while navigating bet
     'People',
   ])
     expect(within(projectMenu).getByRole('link', { name })).toBeVisible()
-  expect(within(projectMenu).getByRole('link', { name: 'Notes' })).toHaveAttribute('aria-current', 'page')
+  expect(within(projectMenu).getByRole('link', { name: 'Notes' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await act(() => router.navigate({ to: '/app/messages/dm' }))
   expect(await screen.findByText('Dinner planning')).toBeVisible()
   expect(within(menu).getByRole('link', { name: 'Messages' })).toHaveClass('ui-nav-link--active')
@@ -188,7 +197,10 @@ it('opens the compact app menu, navigates and restores the page after closing', 
       .getAllByRole('link')
       .map((link) => link.textContent),
   ).toEqual(['Messages', 'Projects', 'Plans', 'Calendar', 'Money', 'Marketplace'])
-  expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+  expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   for (const name of ['Profile', 'Integrations', 'Support'])
     expect(within(dialog).getByRole('link', { name })).toBeVisible()
   expect(within(dialog).getByRole('button', { name: 'Personal' })).toBeVisible()
@@ -206,7 +218,10 @@ it('dismisses the app menu with Escape and on navigation outside the menu', asyn
   const trigger = screen.getByRole('button', { name: 'Menu' })
   trigger.focus()
   fireEvent.click(trigger)
-  fireEvent(await screen.findByRole('dialog', { name: 'Menu' }), new Event('cancel', { cancelable: true }))
+  fireEvent(
+    await screen.findByRole('dialog', { name: 'Menu' }),
+    new Event('cancel', { cancelable: true }),
+  )
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(trigger).toHaveFocus()
   fireEvent.click(trigger)
@@ -252,13 +267,18 @@ it('lets the compact project chooser reach every section without leaving the pro
     'Budget',
     'Listings',
   ])
-  for (const link of links) expect(link.getAttribute('href')).toMatch(/^\/app\/projects\/sample-party\//)
+  for (const link of links)
+    expect(link.getAttribute('href')).toMatch(/^\/app\/projects\/sample-party\//)
   fireEvent.click(within(chooser).getByRole('link', { name: 'Availability' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe('/app/projects/sample-party/availability'))
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/app/projects/sample-party/availability'),
+  )
   const currentSummary = await screen.findByLabelText('Project page: Availability')
   expect(currentSummary.closest('details')).not.toHaveAttribute('open')
   const desktop = screen.getByRole('navigation', { name: 'Project navigation' })
-  expect(within(desktop).getByRole('link', { name: 'People' })).toHaveClass('flow-page-link--active')
+  expect(within(desktop).getByRole('link', { name: 'People' })).toHaveClass(
+    'flow-page-link--active',
+  )
   fireEvent.click(currentSummary)
   const currentChooser = currentSummary.closest('details')!
   expect(
@@ -267,7 +287,9 @@ it('lets the compact project chooser reach every section without leaving the pro
       .filter((link) => link.getAttribute('aria-current') === 'page'),
   ).toEqual([within(currentChooser).getByRole('link', { name: 'Availability' })])
   fireEvent.click(within(currentChooser).getByRole('link', { name: 'Budget' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe('/app/projects/sample-party/budget'))
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/app/projects/sample-party/budget'),
+  )
   expect(await screen.findByLabelText('Project page: Budget')).toBeInTheDocument()
 })
 
@@ -289,19 +311,26 @@ it('closes the project chooser on Escape or an outside click', async () => {
 it('keeps owner-only budgets out of both project navigation layouts for collaborators', async () => {
   const detail = await projectApi.fetchProjectDetail('sample-party')
   if (!detail) throw new Error('Project fixture is missing')
-  vi.spyOn(projectApi, 'fetchProjectDetail').mockResolvedValue({ ...detail, ownerId: 'another-owner' })
+  vi.spyOn(projectApi, 'fetchProjectDetail').mockResolvedValue({
+    ...detail,
+    ownerId: 'another-owner',
+  })
   await openPage('/app/projects/sample-party/notes')
   const desktop = screen.getByRole('navigation', { name: 'Project navigation' })
   expect(within(desktop).queryByRole('link', { name: 'Budget' })).not.toBeInTheDocument()
   const summary = screen.getByLabelText('Project page: Notes')
   fireEvent.click(summary)
-  expect(within(summary.closest('details')!).queryByRole('link', { name: 'Budget' })).not.toBeInTheDocument()
+  expect(
+    within(summary.closest('details')!).queryByRole('link', { name: 'Budget' }),
+  ).not.toBeInTheDocument()
 })
 
 it('combines project budgets, allocations and costs in one navigable table', async () => {
   const { main } = await openPage('/app/projects/sample-party/budget')
   const table = within(main).getByRole('region', { name: 'Budget breakdown' })
-  expect(within(table).getByRole('button', { name: 'Edit budget for Birthday dinner' })).toBeInTheDocument()
+  expect(
+    within(table).getByRole('button', { name: 'Edit budget for Birthday dinner' }),
+  ).toBeInTheDocument()
   fireEvent.click(within(table).getByRole('button', { name: 'Open Food budget' }))
   expect(await within(main).findByRole('heading', { name: 'Food' })).toBeInTheDocument()
   expect(within(main).getByRole('button', { name: 'Edit budget for Food' })).toBeInTheDocument()
@@ -312,9 +341,13 @@ it('combines project budgets, allocations and costs in one navigable table', asy
 it('drills from overall funds to groups and projects and supports browser back', async () => {
   const { main, router } = await openPage('/app/budgets')
   fireEvent.click(within(main).getByRole('button', { name: 'Open Personal budget' }))
-  await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }))
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }),
+  )
   fireEvent.click(await within(main).findByRole('button', { name: 'Open Birthday dinner budget' }))
-  await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' }))
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' }),
+  )
   router.history.back()
   expect(await within(main).findByRole('heading', { name: 'Personal' })).toBeInTheDocument()
 })
@@ -322,19 +355,29 @@ it('drills from overall funds to groups and projects and supports browser back',
 it('keeps group activity scoped and links back to the same budget', async () => {
   const { main, router } = await openPage('/app/budgets?view=fund:sample-personal')
   fireEvent.click(within(main).getByRole('link', { name: 'Group activity & receipts' }))
-  await waitFor(() => expect(router.state.location.search).toMatchObject({ fundId: 'sample-personal' }))
-  expect(await within(main).findByRole('heading', { name: 'Personal activity' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({ fundId: 'sample-personal' }),
+  )
+  expect(
+    await within(main).findByRole('heading', { name: 'Personal activity' }),
+  ).toBeInTheDocument()
   const activity = within(main).getByRole('region', { name: 'Money activity table' })
   expect(activity).toHaveTextContent('Guest contributions')
   expect(activity).not.toHaveTextContent('Equipment')
   fireEvent.click(within(main).getByRole('link', { name: 'View budget' }))
-  await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }))
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }),
+  )
 })
 
 it('does not replace an unavailable group with all financial records', async () => {
   const { main } = await openPage('/app/wallet?fundId=missing-group')
-  expect(await within(main).findByRole('alert')).toHaveTextContent('This budget group is unavailable')
-  expect(within(main).queryByRole('region', { name: 'Money activity table' })).not.toBeInTheDocument()
+  expect(await within(main).findByRole('alert')).toHaveTextContent(
+    'This budget group is unavailable',
+  )
+  expect(
+    within(main).queryByRole('region', { name: 'Money activity table' }),
+  ).not.toBeInTheDocument()
 })
 
 it('keeps marketplace sections connected with one current page in each navigation layout', async () => {
@@ -405,7 +448,9 @@ it('keeps navigation available and supports retry when a page throws', async () 
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   const fetch = vi.spyOn(projectApi, 'fetchProjects').mockResolvedValue([undefined] as never)
   const { queryClient } = await openPage('/app/projects')
-  expect(await screen.findByRole('heading', { name: 'This page could not be opened' })).toBeVisible()
+  expect(
+    await screen.findByRole('heading', { name: 'This page could not be opened' }),
+  ).toBeVisible()
   expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   fetch.mockRestore()
   await act(async () => {
@@ -444,12 +489,16 @@ it('keeps plans visible until a new plan is requested', async () => {
 })
 
 it('returns a signed-in visitor to their requested budget after the welcome page', async () => {
-  const { router } = await openPage('/?returnTo=' + encodeURIComponent('/app/budgets?view=project%3Asample-party'))
+  const { router } = await openPage(
+    '/?returnTo=' + encodeURIComponent('/app/budgets?view=project%3Asample-party'),
+  )
   expect(router.state.location.pathname).toBe('/app/budgets')
   expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' })
 })
 
 it('ignores an external post-login destination', async () => {
-  const { router } = await openPage('/?returnTo=' + encodeURIComponent('https://evil.test/app/messages'))
+  const { router } = await openPage(
+    '/?returnTo=' + encodeURIComponent('https://evil.test/app/messages'),
+  )
   expect(router.state.location.pathname).toBe('/app/messages')
 })

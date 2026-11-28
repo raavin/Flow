@@ -40,6 +40,44 @@ const rows: Record<string, Record<string, unknown>[]> = {
       budget_cents: 0,
     },
   ],
+  marketplace_sales: [
+    {
+      id: '00000000-0000-0000-0000-000000000050',
+      owner_id: 'audit-owner',
+      number: 50,
+      project_id: 'sample-party',
+      customer_name: 'Sam',
+      status: 'confirmed',
+      fulfillment: 'in_progress',
+      currency_code: 'AUD',
+      sale_on: '2026-11-29',
+      due_on: '2026-12-01',
+      deliver_on: '2026-12-12',
+      notes: 'Collect from the venue.',
+      total_cents: 10000,
+      received_cents: 4000,
+      refunded_cents: 0,
+      cost_cents: 3000,
+      cost_complete: true,
+      version: 3,
+      created_at: '2026-11-29T00:00:00Z',
+      marketplace_sale_lines: [
+        {
+          id: 'sample-sale-line',
+          sale_id: '00000000-0000-0000-0000-000000000050',
+          listing_id: 'sample-listing',
+          title: 'Dinner checklist',
+          kind: 'template',
+          quantity: 2,
+          unit_price_cents: 5000,
+          unit_cost_cents: 1500,
+          stock_tracked: false,
+          restocked_quantity: 0,
+          position: 0,
+        },
+      ],
+    },
+  ],
   marketplace_listings: [
     {
       id: 'sample-listing',
@@ -330,7 +368,8 @@ export const supabase = {
         data: { people: [], topics: [], projects: [], listings: [], jobs: [], messages: [] },
         error: null,
       }
-    if (!/^(get|fetch|search|browse)_/.test(name)) throw new Error('Visual preview: saving is disabled.')
+    if (!/^(get|fetch|search|browse)_/.test(name))
+      throw new Error('Visual preview: saving is disabled.')
     return { data: [], error: null }
   },
   channel: () => channel,

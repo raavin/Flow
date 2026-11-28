@@ -1,5 +1,12 @@
 import { summarizeCosts, assertBudgetAmount } from './budget'
-import { optimisticWrite, editRows, insertRow, removeRows, isObject, isPendingRecord } from './optimistic'
+import {
+  optimisticWrite,
+  editRows,
+  insertRow,
+  removeRows,
+  isObject,
+  isPendingRecord,
+} from './optimistic'
 import { database, type Allocation } from './supplier-requests'
 import { moneyRecords, type MoneyRecord } from './money'
 import type { Expense } from './planning'
@@ -11,7 +18,12 @@ export type BudgetPlan = {
   funds: BudgetFund[]
   memberships: { project_id: string; fund_id: string | null }[]
 }
-export type BudgetProject = { id: string; title: string; budgetCents: number | null; isOwner?: boolean }
+export type BudgetProject = {
+  id: string
+  title: string
+  budgetCents: number | null
+  isOwner?: boolean
+}
 export type BudgetNode = {
   id: string
   kind: 'overall' | 'fund' | 'project' | 'allocation' | 'cost' | 'payment'
@@ -45,7 +57,10 @@ export async function fetchBudgetPlan(): Promise<BudgetPlan> {
   }
 }
 export async function fetchBudgetAllocations(): Promise<Allocation[]> {
-  const { data, error } = await database().from('project_budget_allocations').select('*').order('name')
+  const { data, error } = await database()
+    .from('project_budget_allocations')
+    .select('*')
+    .order('name')
   if (error) throw error
   return data ?? []
 }
@@ -53,7 +68,12 @@ export async function saveOverallBudget(owner: string, amount: number | null) {
   if (amount !== null) assertBudgetAmount(amount)
   return optimisticWrite(
     `overall-budget:${owner}`,
-    [{ keys: ['budget-plan'], apply: (data) => (isObject(data) ? { ...data, budget: amount } : data) }],
+    [
+      {
+        keys: ['budget-plan'],
+        apply: (data) => (isObject(data) ? { ...data, budget: amount } : data),
+      },
+    ],
     async () => {
       const { error } = await database()
         .from('money_budget_settings')
@@ -63,7 +83,8 @@ export async function saveOverallBudget(owner: string, amount: number | null) {
   )
 }
 export async function saveFund(owner: string, name: string, amount: number | null, id?: string) {
-  if (!name.trim() || name.trim().length > 100) throw new Error('Enter a group name of 1–100 characters.')
+  if (!name.trim() || name.trim().length > 100)
+    throw new Error('Enter a group name of 1–100 characters.')
   if (amount !== null) assertBudgetAmount(amount)
   const payload = { name: name.trim(), budget_cents: amount }
   const fundId = id ?? crypto.randomUUID()
@@ -221,6 +242,7 @@ export function buildBudgetTree(
           r.target.kind === 'transaction' &&
           !r.expenseId &&
           r.direction === 'out' &&
+          !r.saleId &&
           r.currency === 'AUD' &&
           ['paid', 'pending'].includes(r.status) &&
           (!r.projectId || ownedIds.has(r.projectId)),
@@ -268,7 +290,9 @@ export function buildBudgetTree(
             children: projectLeaves.filter((c) => c.record?.allocationId === a.id),
           }),
         ),
-        ...projectLeaves.filter((c) => !c.record?.allocationId || !allocationIds.has(c.record.allocationId)),
+        ...projectLeaves.filter(
+          (c) => !c.record?.allocationId || !allocationIds.has(c.record.allocationId),
+        ),
       ],
     })
   })

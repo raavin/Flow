@@ -29,7 +29,8 @@ export function CostPayment({ record }: { record: MoneyRecord }) {
       void client.invalidateQueries({ queryKey: ['wallet'] })
     },
   })
-  if (record.direction !== 'out' || !record.projectId || record.currency !== 'AUD') return null
+  if (record.saleId || record.direction !== 'out' || !record.projectId || record.currency !== 'AUD')
+    return null
   if (record.target.kind === 'transaction' && record.expenseId)
     return <span className="text-xs text-ink/60">Linked to cost</span>
   if (record.target.kind === 'expense' && record.status === 'paid') return null

@@ -19,9 +19,10 @@ it('retains a paid zero cost rather than substituting its estimate', () => {
     status: 'paid',
     target: { kind: 'expense', id: 'cost' },
   })
-  expect(
-    moneyRecords([{ ...base, payment_status: 'pending' }], [])[0],
-  ).toMatchObject({ amount: 5000, status: 'committed' })
+  expect(moneyRecords([{ ...base, payment_status: 'pending' }], [])[0]).toMatchObject({
+    amount: 5000,
+    status: 'committed',
+  })
 })
 it('filters a selected group of projects, unpaid states and descriptions together', () => {
   const rows = moneyRecords(
@@ -45,13 +46,9 @@ it('filters a selected group of projects, unpaid states and descriptions togethe
     [],
   )
   expect(
-    filterMoneyRecords(rows, ['party', 'business'], 'unpaid', 'equip').map(
-      (r) => r.target.id,
-    ),
+    filterMoneyRecords(rows, ['party', 'business'], 'unpaid', 'equip').map((r) => r.target.id),
   ).toEqual(['launch'])
-  expect(
-    filterMoneyRecords(rows, [], 'paid', '').map((r) => r.target.id),
-  ).toEqual(['cost'])
+  expect(filterMoneyRecords(rows, [], 'paid', '').map((r) => r.target.id)).toEqual(['cost'])
 })
 it('keeps distinct financial records and currencies instead of silently treating them as one expense', () => {
   const payment = {
@@ -73,4 +70,34 @@ it('keeps distinct financial records and currencies instead of silently treating
     currency: 'USD',
     status: 'paid',
   })
+})
+
+it('shows sale refunds separately and removes the settled receivable without enabling manual edits', () => {
+  const payment = {
+    id: 'sale-payment',
+    linkedSaleId: 'sale',
+    saleEntryKind: 'payment',
+    linkedProjectId: 'party',
+    description: 'Sale payment',
+    counterpartyLabel: 'Sam',
+    occurredAt: '2026-11-29T12:00:00Z',
+    totalCents: 5000,
+    currencyCode: 'AUD',
+    direction: 'in',
+    status: 'settled',
+    transactionRole: 'seller',
+  } as Parameters<typeof moneyRecords>[1][number]
+  const rows = moneyRecords(
+    [],
+    [
+      payment,
+      { ...payment, id: 'due', saleEntryKind: 'receivable', status: 'cancelled', totalCents: 0 },
+      { ...payment, id: 'refund', saleEntryKind: 'refund', direction: 'out', totalCents: 1000 },
+    ],
+  )
+  expect(rows).toHaveLength(2)
+  expect(rows.every((r) => !r.editable)).toBe(true)
+  expect(filterMoneyRecords(rows, [], 'refunded', '')).toEqual([
+    expect.objectContaining({ saleId: 'sale', direction: 'out', status: 'refunded', amount: 1000 }),
+  ])
 })

@@ -101,7 +101,11 @@ it('does not lose costs outside allocations or projects whose group was removed'
     ...plan,
     funds: [],
   })
-  expect(budgetPath(root, 'cost:c1')?.map((n) => n.id)).toEqual(['overall', 'project:p1', 'cost:c1'])
+  expect(budgetPath(root, 'cost:c1')?.map((n) => n.id)).toEqual([
+    'overall',
+    'project:p1',
+    'cost:c1',
+  ])
   expect(root).toMatchObject({ expected: 20000, paid: 10000, assigned: 50000 })
 })
 it('counts pending payments as expected but not paid', () => {
@@ -151,7 +155,13 @@ it('does not treat an unfinished estimate as an unpaid bill even when part has b
     allocations,
     plan,
   )
-  expect(root).toMatchObject({ actual: 0, expected: 60000, paid: 20000, unpaid: 0, estimatedCount: 1 })
+  expect(root).toMatchObject({
+    actual: 0,
+    expected: 60000,
+    paid: 20000,
+    unpaid: 0,
+    estimatedCount: 1,
+  })
 })
 
 it('does not let an overpayment on one cost hide another unpaid bill', () => {
@@ -171,7 +181,15 @@ it('does not let an overpayment on one cost hide another unpaid bill', () => {
 it('keeps a completed zero-cost item distinct from an unknown actual cost', () => {
   const root = buildBudgetTree(
     projects,
-    [{ ...cost, actual_cents: 0, paid_cents: undefined, linked_payment_count: 0, payment_status: 'paid' }],
+    [
+      {
+        ...cost,
+        actual_cents: 0,
+        paid_cents: undefined,
+        linked_payment_count: 0,
+        payment_status: 'paid',
+      },
+    ],
     [],
     allocations,
     plan,
@@ -185,4 +203,16 @@ it('does not hide overallocated projects inside an underfunded group', () => {
   })
   expect(root.assigned).toBe(50000)
   expect(budgetPath(root, 'fund:f1')?.at(-1)).toMatchObject({ budget: 10000, assigned: 50000 })
+})
+
+it('keeps sales refunds out of spending budgets at every level', () => {
+  const root = buildBudgetTree(
+    projects,
+    [cost],
+    [payment({ linkedSaleId: 'sale', saleEntryKind: 'refund', totalCents: 8000 })],
+    allocations,
+    plan,
+  )
+  expect(root).toMatchObject({ expected: 20000, paid: 10000 })
+  expect(budgetPath(root, 'project:p1')?.at(-1)).toMatchObject({ expected: 20000, paid: 10000 })
 })

@@ -28,14 +28,28 @@ export function ReceiptPanel({ record, onClose }: { record: MoneyRecord; onClose
           <details className="text-sm">
             <summary className="cursor-pointer font-semibold">Payment details</summary>
             <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-              {[
-                ['Reference', record.details.reference || '—'],
-                ['Source', record.details.source],
-                ['Subtotal', formatCurrency(record.details.subtotal, record.currency)],
-                ['Tax', formatCurrency(record.details.tax, record.currency)],
-                ['Fees', formatCurrency(record.details.fee, record.currency)],
-                ['Net', formatCurrency(record.details.net, record.currency)],
-              ].map(([label, value]) => (
+              {(record.saleId
+                ? [
+                    ['Reference', record.details.reference || '—'],
+                    ['Amount', formatCurrency(record.amount, record.currency)],
+                    [
+                      'Record',
+                      record.saleEntryKind === 'refund'
+                        ? 'Refund'
+                        : record.saleEntryKind === 'receivable'
+                          ? 'Amount owing'
+                          : 'Payment received',
+                    ],
+                  ]
+                : [
+                    ['Reference', record.details.reference || '—'],
+                    ['Source', record.details.source],
+                    ['Subtotal', formatCurrency(record.details.subtotal, record.currency)],
+                    ['Tax', formatCurrency(record.details.tax, record.currency)],
+                    ['Fees', formatCurrency(record.details.fee, record.currency)],
+                    ['Net', formatCurrency(record.details.net, record.currency)],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 border-b border-border py-1">
                   <dt className="text-ink/65">{label}</dt>
                   <dd className="min-w-0 break-all tabular-nums">{value}</dd>
@@ -97,6 +111,15 @@ export function MoneyActivityTable({
                 </td>
                 <th scope="row" className="text-left font-normal">
                   <span className="font-semibold">{row.title || 'Untitled record'}</span>
+                  {row.saleId && (
+                    <Link
+                      to="/app/marketplace/sales"
+                      search={{ saleId: row.saleId }}
+                      className="ml-2 text-xs underline"
+                    >
+                      View sale
+                    </Link>
+                  )}
                   {row.listingId && (
                     <Link
                       to="/app/marketplace/listings/$listingId"

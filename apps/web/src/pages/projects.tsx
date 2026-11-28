@@ -686,13 +686,22 @@ export function ProjectStorePage() {
         <SectionHeading
           title="Project listings"
           action={
-            <Link
-              to="/app/marketplace/manage"
-              search={{ projectId }}
-              className="ui-button ui-button--primary"
-            >
-              Manage listings
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/app/marketplace/sales"
+                search={{ projectId }}
+                className="ui-button ui-button--secondary"
+              >
+                Sales
+              </Link>
+              <Link
+                to="/app/marketplace/manage"
+                search={{ projectId }}
+                className="ui-button ui-button--primary"
+              >
+                Manage listings
+              </Link>
+            </div>
           }
         />
         {listings.length === 0 ? (
