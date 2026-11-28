@@ -364,6 +364,8 @@ export type FinancialTransaction = {
   counterpartyProfileId?: string | null
   orderId?: string | null
   linkedProjectId?: string | null
+  linkedSaleId?: string | null
+  saleEntryKind?: 'receivable' | 'payment' | 'refund' | null
   linkedListingId?: string | null
   transactionRole: 'buyer' | 'seller' | 'manual'
   transactionType: 'transfer' | 'purchase' | 'sale' | 'request' | 'refund' | 'payout'

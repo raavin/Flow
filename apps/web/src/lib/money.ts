@@ -5,6 +5,8 @@ import type { fetchExpenses } from './planning'
 export type MoneyRecord = {
   id: string
   target: ReceiptTarget
+  saleId?: string | null
+  saleEntryKind?: 'receivable' | 'payment' | 'refund' | null
   listingId?: string | null
   projectId: string | null
   title: string
@@ -66,29 +68,37 @@ export function moneyRecords(
       category: c.category,
       allocationId: c.allocation_id,
     })),
-    ...payments.map((p) => ({
-      id: `transaction:${p.id}`,
-      target: { kind: 'transaction' as const, id: p.id },
-      projectId: p.linkedProjectId,
-      listingId: p.linkedListingId,
-      expenseId: p.expenseId,
-      title: p.description,
-      counterparty: p.counterpartyLabel,
-      date: localDay(new Date(p.occurredAt)),
-      amount: p.totalCents,
-      currency: p.currencyCode,
-      direction: p.direction,
-      status: p.status === 'settled' ? 'paid' : p.status,
-      editable: p.transactionRole === 'manual' && ['pending', 'settled'].includes(p.status),
-      details: {
-        reference: p.referenceNumber,
-        subtotal: p.subtotalCents,
-        tax: p.taxCents,
-        fee: p.platformFeeCents,
-        net: p.sellerNetCents,
-        source: p.sourceKind,
-      },
-    })),
+    ...payments
+      .filter((p) => p.saleEntryKind !== 'receivable' || p.status === 'pending')
+      .map((p) => ({
+        id: `transaction:${p.id}`,
+        target: { kind: 'transaction' as const, id: p.id },
+        projectId: p.linkedProjectId,
+        listingId: p.linkedListingId,
+        saleId: p.linkedSaleId,
+        saleEntryKind: p.saleEntryKind,
+        expenseId: p.expenseId,
+        title: p.description,
+        counterparty: p.counterpartyLabel,
+        date: localDay(new Date(p.occurredAt)),
+        amount: p.totalCents,
+        currency: p.currencyCode,
+        direction: p.direction,
+        status:
+          p.saleEntryKind === 'refund' ? 'refunded' : p.status === 'settled' ? 'paid' : p.status,
+        editable:
+          !p.linkedSaleId &&
+          p.transactionRole === 'manual' &&
+          ['pending', 'settled'].includes(p.status),
+        details: {
+          reference: p.referenceNumber,
+          subtotal: p.subtotalCents,
+          tax: p.taxCents,
+          fee: p.platformFeeCents,
+          net: p.sellerNetCents,
+          source: p.sourceKind,
+        },
+      })),
   ].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
 }
 export function filterMoneyRecords(

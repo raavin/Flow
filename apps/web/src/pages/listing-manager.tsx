@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppCard, SectionHeading } from '@superapp/ui'
 import { AppDialog } from '@/components/app-dialog'
 import { MarketplaceOfferForm } from '@/components/marketplace-offer-form'
-import { MoneyEntryForm } from '@/components/money-entry-form'
+import { ListingStock } from '@/components/listing-stock'
 import { MarketplaceViews } from '@/components/section-views'
 import { QueryFeedback } from '@/components/request-feedback'
 import { useAppStore } from '@/hooks/useAppStore'
@@ -18,8 +18,7 @@ import {
   updateListingPublished,
   type ListingDetail,
 } from '@/lib/marketplace'
-import { fetchWalletEntries } from '@/lib/wallet'
-import { formatCurrency } from '@/lib/commerce'
+import { fetchSales, fetchInventory } from '@/lib/sales'
 import { OFFER_KINDS } from '@/lib/marketplace-model'
 import { featureError } from '@/lib/supplier-requests'
 
@@ -125,9 +124,18 @@ export function ListingsManagementPage() {
     queryFn: () => fetchMarketplaceProjects(ownerId),
     enabled: !!ownerId,
   })
-  const money = useQuery({ queryKey: ['wallet'], queryFn: fetchWalletEntries })
+  const sales = useQuery({
+    queryKey: ['sales', ownerId],
+    queryFn: () => fetchSales(ownerId),
+    enabled: !!ownerId,
+  })
+  const inventory = useQuery({
+    queryKey: ['inventory', ownerId],
+    queryFn: () => fetchInventory(ownerId),
+    enabled: !!ownerId,
+  })
   const [editor, setEditor] = useState<ListingDetail | 'new' | null>(null)
-  const [income, setIncome] = useState<ListingDetail | null>(null)
+  const [stock, setStock] = useState<ListingDetail | null>(null)
   const [photos, setPhotos] = useState<ListingDetail | null>(null)
   const [notice, setNotice] = useState('')
   function refresh() {
@@ -177,12 +185,13 @@ export function ListingsManagementPage() {
           </p>
         )}
         <p className="text-sm text-ink/65">
-          Sell or give away items, services, digital work, templates and experiences. Record agreed
-          income here; Flow does not process payments.
+          Sell or give away items, services, digital work, templates and experiences. Manage sales,
+          stock and payments; Flow does not process payments.
         </p>
         {notice && <p role="status">{notice}</p>}
         <QueryFeedback query={listings} />
-        <QueryFeedback query={money} />
+        <QueryFeedback query={sales} />
+        <QueryFeedback query={inventory} />
         <QueryFeedback query={projects} />
         {pause.error && <p role="alert">{featureError(pause.error)}</p>}
         {listings.isSuccess && items.length === 0 ? (
@@ -195,29 +204,25 @@ export function ListingsManagementPage() {
         ) : null}
         {items.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left text-sm">
-              <caption className="sr-only">Your listings and recorded income in AUD</caption>
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <caption className="sr-only">Your listings, stock and sales</caption>
               <thead>
                 <tr className="border-b border-border text-ink/60">
                   <th className="p-3">Listing</th>
                   <th className="p-3">Price</th>
                   <th className="p-3">Status</th>
-                  <th className="p-3">Money</th>
-                  <th className="p-3 text-right">Received (AUD)</th>
+                  <th className="p-3">Project</th>
+                  <th className="p-3 text-right">Available</th>
+                  <th className="p-3">Sales</th>
                   <th className="p-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((l) => {
-                  const received = (money.data ?? [])
-                    .filter(
-                      (m) =>
-                        m.linkedListingId === l.id &&
-                        m.direction === 'in' &&
-                        m.status === 'settled' &&
-                        m.currencyCode === 'AUD',
-                    )
-                    .reduce((s, m) => s + m.totalCents, 0)
+                  const sold = sales.data?.filter((s) =>
+                    s.marketplace_sale_lines.some((line) => line.listing_id === l.id),
+                  ).length
+                  const itemStock = inventory.data?.find((i) => i.listing_id === l.id)
                   return (
                     <tr key={l.id} className="border-b border-border align-top">
                       <td className="p-3">
@@ -234,8 +239,12 @@ export function ListingsManagementPage() {
                       <td className="p-3">{l.is_published ? 'Published' : 'Draft'}</td>
                       <td className="p-3">
                         <Link
-                          to="/app/wallet"
-                          search={{ listingId: l.id, scope: 'all' }}
+                          to="/app/budgets"
+                          search={{
+                            view: l.workspace_project_id
+                              ? `project:${l.workspace_project_id}`
+                              : undefined,
+                          }}
                           className="underline"
                         >
                           {projects.data?.find((p) => p.id === l.workspace_project_id)?.title ??
@@ -243,7 +252,20 @@ export function ListingsManagementPage() {
                         </Link>
                       </td>
                       <td className="p-3 text-right tabular-nums">
-                        {money.isSuccess ? formatCurrency(received) : '—'}
+                        {inventory.isSuccess
+                          ? itemStock?.enabled
+                            ? itemStock.available
+                            : 'Not tracked'
+                          : '—'}
+                      </td>
+                      <td className="p-3">
+                        <Link
+                          to="/app/marketplace/sales"
+                          search={{ listingId: l.id }}
+                          className="underline"
+                        >
+                          {sold ?? '—'} sales
+                        </Link>
                       </td>
                       <td className="p-3">
                         <div className="flex flex-wrap gap-2">
@@ -253,9 +275,26 @@ export function ListingsManagementPage() {
                           <AppButton variant="ghost" onClick={() => setPhotos(l)}>
                             Photos
                           </AppButton>
-                          <AppButton variant="ghost" onClick={() => setIncome(l)}>
-                            Record income
-                          </AppButton>
+                          <Link
+                            to="/app/marketplace/sales"
+                            search={{
+                              listingId: l.id,
+                              projectId: l.workspace_project_id ?? undefined,
+                              new: true,
+                            }}
+                            className="ui-button ui-button--secondary"
+                          >
+                            Record sale
+                          </Link>
+                          {l.kind === 'product' && (
+                            <AppButton
+                              variant="ghost"
+                              disabled={!inventory.isSuccess}
+                              onClick={() => setStock(l)}
+                            >
+                              Stock
+                            </AppButton>
+                          )}
                           {l.is_published && (
                             <AppButton
                               variant="ghost"
@@ -298,18 +337,14 @@ export function ListingsManagementPage() {
           <ListingPhotos listingId={photos.id} onChanged={refresh} />
         </AppDialog>
       )}
-      {income && (
-        <AppDialog title={`Record income · ${income.title}`} onClose={() => setIncome(null)}>
-          <MoneyEntryForm
-            listingId={income.id}
-            projectId={income.workspace_project_id ?? undefined}
-            defaultDirection="in"
-            defaultTitle={income.title}
-            onCancel={() => setIncome(null)}
+      {stock && (
+        <AppDialog title={`Stock · ${stock.title}`} onClose={() => setStock(null)}>
+          <ListingStock
+            listingId={stock.id}
+            inventory={inventory.data?.find((i) => i.listing_id === stock.id)}
             onSaved={() => {
-              setIncome(null)
-              setNotice('Income recorded in Money.')
-              void client.invalidateQueries({ queryKey: ['wallet'] })
+              setStock(null)
+              setNotice('Stock updated.')
             }}
           />
         </AppDialog>

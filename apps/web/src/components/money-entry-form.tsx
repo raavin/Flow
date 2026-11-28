@@ -1,3 +1,4 @@
+import { createSaleCommand, SALES_QUERY_KEYS } from '@/lib/sales'
 import { supabase } from '@/lib/supabase'
 import { ReceiptPicker } from './receipt-picker'
 import { useId, useState } from 'react'
@@ -29,9 +30,16 @@ export function MoneyEntryForm({
   defaultCounterparty = '',
   defaultAllocationId = '',
   layout = 'form',
+  salePayment,
   onSaved,
   onCancel,
 }: {
+  salePayment?: {
+    saleId: string
+    version: number
+    kind: 'payment' | 'refund'
+    maxAmountCents: number
+  }
   layout?: 'form' | 'row'
   projectId?: string
   listingId?: string
@@ -48,7 +56,13 @@ export function MoneyEntryForm({
   const { session } = useAppStore()
   const formId = useId()
   const client = useQueryClient()
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const projects = useQuery({
+    queryKey: ['projects'],
+    queryFn: fetchProjects,
+    enabled: !salePayment,
+  })
+  const [saleCommand] = useState(createSaleCommand)
+  const [reference, setReference] = useState('')
   const [projectId, setProject] = useState(record?.projectId ?? initialProject)
   const [direction, setDirection] = useState(record?.direction ?? defaultDirection)
   const [title, setTitle] = useState(record?.title ?? defaultTitle)
@@ -66,7 +80,9 @@ export function MoneyEntryForm({
       ? record.target.kind === 'expense' && record.status !== 'paid' && !record.actual
         ? ''
         : String((record.actual ?? record.amount) / 100)
-      : '',
+      : salePayment
+        ? String(salePayment.maxAmountCents / 100)
+        : '',
   )
   const [category, setCategory] = useState(record?.category ?? 'General')
   const [allocation, setAllocation] = useState(record?.allocationId ?? defaultAllocationId)
@@ -79,16 +95,18 @@ export function MoneyEntryForm({
   const [error, setError] = useState('')
   const [saved, setSaved] = useState<ReceiptTarget | null>(null)
   // Editing an existing record preserves its storage model; new project spending is one budget cost.
-  const isCost = record
-    ? record.target.kind === 'expense'
-    : !expenseId && !!projectId && direction === 'out'
+  const isCost = salePayment
+    ? false
+    : record
+      ? record.target.kind === 'expense'
+      : !expenseId && !!projectId && direction === 'out'
   const allocations = useQuery({
     queryKey: ['allocations', session?.user.id, projectId],
     queryFn: () => fetchAllocations(projectId),
     enabled: !!projectId && isCost,
   })
   const refresh = () => {
-    for (const key of ['expenses', 'wallet', 'projects', 'project-detail', 'expense-receipts'])
+    for (const key of [...SALES_QUERY_KEYS, 'expense-receipts'])
       void client.invalidateQueries({ queryKey: [key] })
   }
   async function submit() {
@@ -99,10 +117,22 @@ export function MoneyEntryForm({
     try {
       if (file) validateReceipt(file)
       if (!target) {
-        if (!title.trim()) throw new Error('Enter a description.')
+        if (!salePayment && !title.trim()) throw new Error('Enter a description.')
         if (status === 'paid' && !amount.trim())
           throw new Error('Enter the actual amount paid, including zero if there was no cost.')
-        if (isCost) {
+        if (salePayment) {
+          const amountCents = parseBudgetAmount(amount)
+          if (!amountCents || amountCents > salePayment.maxAmountCents)
+            throw new Error(
+              `Enter an amount above zero and no more than ${formatCurrency(salePayment.maxAmountCents)}.`,
+            )
+          const id = await saleCommand(salePayment.kind, salePayment.saleId, salePayment.version, {
+            amount_cents: amountCents,
+            date,
+            reference: reference.trim(),
+          })
+          target = { kind: 'transaction', id }
+        } else if (isCost) {
           const input = {
             title: title.trim(),
             category: category.trim() || 'General',
@@ -213,9 +243,19 @@ export function MoneyEntryForm({
       <AppButton
         type="submit"
         form={formId}
-        disabled={busy || !session || !!allocations.error || !!projects.error}
+        disabled={busy || !session || !!allocations.error || (!salePayment && !!projects.error)}
       >
-        {busy ? 'Saving…' : saved ? 'Retry receipt upload' : record ? 'Save changes' : 'Save entry'}
+        {busy
+          ? 'Saving…'
+          : saved
+            ? 'Retry receipt upload'
+            : record
+              ? 'Save changes'
+              : salePayment
+                ? salePayment.kind === 'refund'
+                  ? 'Record refund'
+                  : 'Record payment'
+                : 'Save entry'}
       </AppButton>
       {saved ? (
         <AppButton type="button" variant="secondary" disabled={busy} onClick={() => onSaved(saved)}>
@@ -233,6 +273,53 @@ export function MoneyEntryForm({
       )}
     </div>
   )
+  if (salePayment)
+    return (
+      <form
+        id={formId}
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <p className="text-sm text-ink/65">
+          Record money {salePayment.kind === 'refund' ? 'returned to' : 'received from'} the
+          customer outside Flow.
+        </p>
+        <fieldset disabled={busy || !!saved} className="grid gap-3 sm:grid-cols-2">
+          <FieldLabel>
+            Amount (AUD)
+            <AppInput
+              autoFocus
+              required
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </FieldLabel>
+          <FieldLabel>
+            Date
+            <AppInput required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </FieldLabel>
+          <FieldLabel>
+            Reference (optional)
+            <AppInput
+              maxLength={200}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </FieldLabel>
+        </fieldset>
+        {receiptFields}
+        {error && (
+          <p role="alert" className="text-sm text-berry">
+            {error}
+          </p>
+        )}
+        {saveActions}
+      </form>
+    )
   if (layout === 'row' && isCost) {
     let forecast: number | null = null
     let remaining: number | null = null

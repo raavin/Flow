@@ -40,7 +40,8 @@ function BudgetAmount({
   const [value, setValue] = useState('')
   const button = useRef<HTMLButtonElement>(null)
   const save = useMutation({
-    mutationFn: () => onSave(value.trim() ? parseBudgetAmount(value) : node.kind === 'allocation' ? 0 : null),
+    mutationFn: () =>
+      onSave(value.trim() ? parseBudgetAmount(value) : node.kind === 'allocation' ? 0 : null),
     onSuccess: () => {
       setEditing(false)
       requestAnimationFrame(() => button.current?.focus())
@@ -125,7 +126,11 @@ export function BudgetLedger({
   const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
   const costs = useQuery({ queryKey: ['expenses', 'all'], queryFn: () => fetchExpenses() })
   const payments = useQuery({ queryKey: ['wallet'], queryFn: fetchWalletEntries })
-  const plan = useQuery({ queryKey: ['budget-plan', owner], queryFn: fetchBudgetPlan, enabled: !!owner })
+  const plan = useQuery({
+    queryKey: ['budget-plan', owner],
+    queryFn: fetchBudgetPlan,
+    enabled: !!owner,
+  })
   const allocations = useQuery({
     queryKey: ['allocations', owner, 'all'],
     queryFn: fetchBudgetAllocations,
@@ -143,8 +148,8 @@ export function BudgetLedger({
   const previousFocus = useRef(focus)
   const refresh = async () => {
     await Promise.all(
-      ['budget-plan', 'allocations', 'projects', 'project-detail', 'expenses', 'wallet'].map((key) =>
-        client.invalidateQueries({ queryKey: [key] }),
+      ['budget-plan', 'allocations', 'projects', 'project-detail', 'expenses', 'wallet'].map(
+        (key) => client.invalidateQueries({ queryKey: [key] }),
       ),
     )
   }
@@ -252,6 +257,10 @@ export function BudgetLedger({
   const income = scopedPayments.filter(
     (p) => p.direction === 'in' && ['settled', 'paid', 'pending'].includes(p.status),
   )
+  const refunds = scopedPayments.filter(
+    (p) => p.saleEntryKind === 'refund' && p.status === 'settled',
+  )
+  const incomeCurrencies = [...new Set([...income, ...refunds].map((p) => p.currencyCode))]
   const matches = (row: BudgetNode): boolean =>
     row.name.toLowerCase().includes(search.trim().toLowerCase()) || row.children.some(matches)
   const visibleRows = node.children.filter(matches)
@@ -339,11 +348,15 @@ export function BudgetLedger({
             formatCurrency(row.actual)
           )}
           {row.paid > 0 && (
-            <span className="block text-xs font-normal text-ink/60">{formatCurrency(row.paid)} paid</span>
+            <span className="block text-xs font-normal text-ink/60">
+              {formatCurrency(row.paid)} paid
+            </span>
           )}
         </td>
         <td className="budget-money">{formatCurrency(row.expected)}</td>
-        <td className={`budget-money ${balance !== null && balance < 0 ? 'text-berry font-semibold' : ''}`}>
+        <td
+          className={`budget-money ${balance !== null && balance < 0 ? 'text-berry font-semibold' : ''}`}
+        >
           {balance === null ? '—' : formatCurrency(balance)}
           {balance !== null && balance < 0 && <span className="block text-xs">Over budget</span>}
         </td>
@@ -424,7 +437,8 @@ export function BudgetLedger({
       </div>
       {node.kind === 'overall' && (
         <p className="text-sm text-ink/70">
-          Set your overall budget, then assign money to groups or projects. Open a row to see its breakdown.
+          Set your overall budget, then assign money to groups or projects. Open a row to see its
+          breakdown.
         </p>
       )}
       {node.kind === 'project' && (
@@ -450,7 +464,11 @@ export function BudgetLedger({
             </AppSelect>
           </label>
           {!projectContextId && (
-            <Link to="/app/projects/$projectId" params={{ projectId: node.sourceId }} className="underline">
+            <Link
+              to="/app/projects/$projectId"
+              params={{ projectId: node.sourceId }}
+              className="underline"
+            >
               Open project
             </Link>
           )}
@@ -473,7 +491,9 @@ export function BudgetLedger({
         </FieldLabel>
       )}
       {search && (
-        <p className="text-xs text-ink/65">Showing matching rows. Totals include the whole budget.</p>
+        <p className="text-xs text-ink/65">
+          Showing matching rows. Totals include the whole budget.
+        </p>
       )}
       <p className="text-xs text-ink/60 sm:hidden">Swipe the table to see all amounts.</p>
       <div
@@ -484,7 +504,8 @@ export function BudgetLedger({
       >
         <table className="ui-budget-table min-w-[720px]">
           <caption className="sr-only">
-            {node.name}: budget, actual costs, forecast costs and remaining budget in Australian dollars
+            {node.name}: budget, actual costs, forecast costs and remaining budget in Australian
+            dollars
           </caption>
           <thead>
             <tr>
@@ -520,7 +541,10 @@ export function BudgetLedger({
             )}
             {visibleRows.map((row) => (
               <Fragment key={row.id}>
-                {editing && editing !== 'new' && editing.id === row.record?.id && row.kind === 'cost' ? (
+                {editing &&
+                editing !== 'new' &&
+                editing.id === row.record?.id &&
+                row.kind === 'cost' ? (
                   <MoneyEntryForm
                     key={editing.id}
                     layout="row"
@@ -534,7 +558,12 @@ export function BudgetLedger({
                 )}
                 {details === row.id &&
                   row.record &&
-                  !(editing && editing !== 'new' && editing.id === row.record.id && row.kind === 'cost') && (
+                  !(
+                    editing &&
+                    editing !== 'new' &&
+                    editing.id === row.record.id &&
+                    row.kind === 'cost'
+                  ) && (
                     <tr>
                       <td colSpan={6} className="!p-0">
                         <div className="budget-inline-panel space-y-3 p-4">
@@ -542,7 +571,8 @@ export function BudgetLedger({
                             <div>
                               <h3 className="font-semibold">{row.name}</h3>
                               <p className="text-sm text-ink/70">
-                                {formatCurrency(row.paid)} paid · {formatCurrency(row.unpaid)} unpaid
+                                {formatCurrency(row.paid)} paid · {formatCurrency(row.unpaid)}{' '}
+                                unpaid
                                 {row.record.counterparty ? ` · ${row.record.counterparty}` : ''}
                               </p>
                             </div>
@@ -591,7 +621,8 @@ export function BudgetLedger({
                           </div>
                           {row.estimatedCount > 0 && (
                             <p className="text-xs text-ink/65">
-                              Actual cost not recorded. The estimate is included in Forecast, not Unpaid.
+                              Actual cost not recorded. The estimate is included in Forecast, not
+                              Unpaid.
                             </p>
                           )}
                           {row.record.hasPayments && (
@@ -601,7 +632,9 @@ export function BudgetLedger({
                           )}
                           {remove?.id === row.id && (
                             <div className="space-y-2">
-                              <p>Delete this cost? Attached receipts or quotes may prevent deletion.</p>
+                              <p>
+                                Delete this cost? Attached receipts or quotes may prevent deletion.
+                              </p>
                               <AppButton
                                 disabled={mutation.isPending}
                                 onClick={() =>
@@ -720,7 +753,10 @@ export function BudgetLedger({
                 <tr>
                   <td colSpan={6}>
                     <div className="budget-inline-panel">
-                      <MoneyEntryForm onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />
+                      <MoneyEntryForm
+                        onSaved={() => setEditing(null)}
+                        onCancel={() => setEditing(null)}
+                      />
                     </div>
                   </td>
                 </tr>
@@ -743,7 +779,9 @@ export function BudgetLedger({
                             else await removeAllocation(remove.sourceId)
                             setRemove(null)
                             setForm(null)
-                            onFocus(remove.kind === 'fund' ? 'overall' : `project:${remove.projectId}`)
+                            onFocus(
+                              remove.kind === 'fund' ? 'overall' : `project:${remove.projectId}`,
+                            )
                           })
                         }
                       >
@@ -766,7 +804,11 @@ export function BudgetLedger({
                 <td colSpan={6}>
                   <div className="budget-inline-panel flex flex-wrap gap-2">
                     {node.kind === 'overall' && (
-                      <AppButton aria-label="Add group" variant="ghost" onClick={() => startForm('fund')}>
+                      <AppButton
+                        aria-label="Add group"
+                        variant="ghost"
+                        onClick={() => startForm('fund')}
+                      >
                         + Add group
                       </AppButton>
                     )}
@@ -863,63 +905,70 @@ export function BudgetLedger({
       <details className="text-xs text-ink/65">
         <summary className="cursor-pointer min-h-8 py-2">How these totals work</summary>
         <p className="max-w-3xl leading-relaxed">
-          Budget is your spending limit; on a cost line it is the original estimate. Actual is the recorded
-          cost, including unpaid bills. Forecast uses actual costs where recorded and estimates for the rest,
-          and never falls below payments already recorded. Remaining is Budget minus Forecast. Unpaid is
-          recorded costs minus payments, calculated for each cost; estimates are not bills. Unallocated is the
-          budget not reserved for the lines below it. Income does not change your budget automatically. These
-          are project planning figures, not a bank balance or tax report.
+          Budget is your spending limit; on a cost line it is the original estimate. Actual is the
+          recorded cost, including unpaid bills. Forecast uses actual costs where recorded and
+          estimates for the rest, and never falls below payments already recorded. Remaining is
+          Budget minus Forecast. Unpaid is recorded costs minus payments, calculated for each cost;
+          estimates are not bills. Unallocated is the budget not reserved for the lines below it.
+          Income does not change your budget automatically. These are project planning figures, not
+          a bank balance or tax report.
         </p>
       </details>
       {otherCurrencies.length > 0 && (
         <p className="text-sm">
-          {otherCurrencies.join(', ')} records are kept separately in Activity and excluded from these AUD
-          totals.
+          {otherCurrencies.join(', ')} records are kept separately in Activity and excluded from
+          these AUD totals.
         </p>
       )}
-      {node.kind !== 'allocation' && income.length > 0 && (
-        <details className="text-sm">
+      {node.kind !== 'allocation' && incomeCurrencies.length > 0 && (
+        <details className="text-sm" open>
           <summary className="cursor-pointer min-h-10 py-2 font-semibold">Income</summary>
           <div className="ui-ledger-shell">
             <table className="ui-budget-table">
               <thead>
                 <tr>
                   <th scope="col">Currency</th>
-                  <th scope="col" className="budget-money">
-                    Received
-                  </th>
-                  <th scope="col" className="budget-money">
-                    Expected
-                  </th>
+                  {['Received', 'Refunded', 'Net received', 'Expected'].map((label) => (
+                    <th key={label} scope="col" className="budget-money">
+                      {label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {[...new Set(income.map((p) => p.currencyCode))].map((currency) => (
-                  <tr key={currency}>
-                    <th scope="row">{currency}</th>
-                    <td className="budget-money">
-                      {formatCurrency(
-                        income
-                          .filter(
-                            (p) => p.currencyCode === currency && ['paid', 'settled'].includes(p.status),
-                          )
-                          .reduce((n, p) => n + p.totalCents, 0),
-                        currency,
-                      )}
-                    </td>
-                    <td className="budget-money">
-                      {formatCurrency(
-                        income
-                          .filter((p) => p.currencyCode === currency && p.status === 'pending')
-                          .reduce((n, p) => n + p.totalCents, 0),
-                        currency,
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {incomeCurrencies.map((currency) => {
+                  const received = income
+                    .filter(
+                      (p) => p.currencyCode === currency && ['paid', 'settled'].includes(p.status),
+                    )
+                    .reduce((n, p) => n + p.totalCents, 0)
+                  const refunded = refunds
+                    .filter((p) => p.currencyCode === currency)
+                    .reduce((n, p) => n + p.totalCents, 0)
+                  const expected = income
+                    .filter((p) => p.currencyCode === currency && p.status === 'pending')
+                    .reduce((n, p) => n + p.totalCents, 0)
+                  return (
+                    <tr key={currency}>
+                      <th scope="row">{currency}</th>
+                      {[received, refunded, received - refunded, expected].map((value, i) => (
+                        <td key={i} className="budget-money">
+                          {formatCurrency(value, currency)}
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
+          <Link
+            to="/app/marketplace/sales"
+            search={{ projectId, fundId: node.kind === 'fund' ? node.sourceId : undefined }}
+            className="inline-block py-2 underline"
+          >
+            View sales{projectId ? ' for this project' : ''}
+          </Link>
         </details>
       )}
     </AppCard>

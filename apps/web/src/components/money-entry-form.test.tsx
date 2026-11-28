@@ -7,6 +7,11 @@ import { createExpense } from '@/lib/planning'
 import { createWalletEntry } from '@/lib/wallet'
 import { uploadReceipt } from '@/lib/supplier-requests'
 
+const saleWrite = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/sales', async (original) => ({
+  ...(await original<typeof import('@/lib/sales')>()),
+  createSaleCommand: () => saleWrite,
+}))
 vi.mock('@/hooks/useAppStore', () => ({
   useAppStore: () => ({ session: { user: { id: 'owner' } } }),
 }))
@@ -254,4 +259,54 @@ it('starts a listing budget entry as an estimate and retains its source', async 
     ),
   )
   expect(createWalletEntry).not.toHaveBeenCalled()
+})
+
+it('records a sale payment through its guarded command and retries only the failed receipt', async () => {
+  saleWrite.mockResolvedValue('sale-payment')
+  vi.mocked(uploadReceipt).mockRejectedValueOnce(new Error('Upload unavailable'))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MoneyEntryForm
+        salePayment={{ saleId: 'sale', version: 3, kind: 'payment', maxAmountCents: 2500 }}
+        onSaved={saved}
+      />
+    </QueryClientProvider>,
+  )
+  expect(screen.queryByLabelText('Type')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Amount (AUD)')).toHaveValue('25')
+  const file = new File(['receipt'], 'paid.jpg', { type: 'image/jpeg' })
+  fireEvent.change(screen.getByLabelText('Choose receipt'), { target: { files: [file] } })
+  fireEvent.click(screen.getByRole('button', { name: 'Record payment' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Record saved. Receipt upload failed.')
+  expect(saleWrite).toHaveBeenCalledWith(
+    'payment',
+    'sale',
+    3,
+    expect.objectContaining({ amount_cents: 2500 }),
+  )
+  expect(createWalletEntry).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry receipt upload' }))
+  await waitFor(() =>
+    expect(saved).toHaveBeenCalledWith({ kind: 'transaction', id: 'sale-payment' }),
+  )
+  expect(saleWrite).toHaveBeenCalledTimes(1)
+  expect(uploadReceipt).toHaveBeenLastCalledWith(
+    file,
+    { kind: 'transaction', id: 'sale-payment' },
+    'owner',
+  )
+})
+it('rejects a refund above the amount still received', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MoneyEntryForm
+        salePayment={{ saleId: 'sale', version: 3, kind: 'refund', maxAmountCents: 2500 }}
+        onSaved={saved}
+      />
+    </QueryClientProvider>,
+  )
+  fireEvent.change(screen.getByLabelText('Amount (AUD)'), { target: { value: '25.01' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Record refund' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('no more than $25.00')
+  expect(saleWrite).not.toHaveBeenCalled()
 })

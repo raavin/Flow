@@ -103,6 +103,34 @@ export const businessProfileRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/listings'), 'BusinessProfilePage'),
 })
 
+export const salesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: 'marketplace/sales',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    saleId?: string
+    projectId?: string
+    fundId?: string
+    listingId?: string
+    new?: boolean
+  } => {
+    const id = (v: unknown) =>
+      typeof v === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+        ? v
+        : undefined
+    return {
+      saleId: id(search.saleId),
+      projectId: id(search.projectId),
+      fundId: id(search.fundId),
+      listingId: id(search.listingId),
+      new: search.new === true || search.new === 'true' ? true : undefined,
+    }
+  },
+  component: lazyRouteComponent(() => import('@/pages/sales'), 'SalesPage'),
+})
+
 export const listingsManagementRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'marketplace/manage',
@@ -326,6 +354,7 @@ export const walletRoute = createRoute({
   validateSearch: (
     search: Record<string, unknown>,
   ): {
+    saleId?: string
     listingId?: string
     highlight?: string
     projectId?: string
@@ -333,6 +362,7 @@ export const walletRoute = createRoute({
     scope?: 'all'
     filter?: string
   } => ({
+    saleId: typeof search.saleId === 'string' ? search.saleId : undefined,
     listingId: typeof search.listingId === 'string' ? search.listingId : undefined,
     fundId: typeof search.fundId === 'string' ? search.fundId : undefined,
     scope: search.scope === 'all' ? 'all' : undefined,

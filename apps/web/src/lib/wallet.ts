@@ -6,6 +6,8 @@ import { createNotification } from './coordination'
 
 type TransactionRow = {
   id: string
+  linked_sale_id?: string | null
+  sale_entry_kind?: 'receivable' | 'payment' | 'refund' | null
   expense_id?: string | null
   profile_id: string
   counterparty_profile_id: string | null
@@ -64,17 +66,27 @@ type OrderItemRow = {
 
 export async function fetchWalletEntries() {
   if (!supabase) return []
-  const { data, error } = await supabase
-    .from('financial_transactions')
-    .select(
-      'id, expense_id, profile_id, counterparty_profile_id, order_id, linked_project_id, linked_listing_id, transaction_role, transaction_type, source_kind, direction, description, counterparty_label, counterparty_handle, reference_number, currency_code, subtotal_cents, tax_cents, platform_fee_cents, total_cents, seller_net_cents, status, payout_status, occurred_at, created_at, projects(id, title), marketplace_listings(id, title, kind, price_label)',
-    )
-    .order('occurred_at', { ascending: false })
-  if (error) throw error
+  const rows: TransactionRow[] = []
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await supabase
+      .from('financial_transactions')
+      .select(
+        'id, linked_sale_id, sale_entry_kind, expense_id, profile_id, counterparty_profile_id, order_id, linked_project_id, linked_listing_id, transaction_role, transaction_type, source_kind, direction, description, counterparty_label, counterparty_handle, reference_number, currency_code, subtotal_cents, tax_cents, platform_fee_cents, total_cents, seller_net_cents, status, payout_status, occurred_at, created_at, projects(id, title), marketplace_listings(id, title, kind, price_label)',
+      )
+      .order('occurred_at', { ascending: false })
+      .order('id')
+      .range(start, start + 499)
+    if (error) throw error
 
-  return ((data as TransactionRow[]) ?? []).map((entry) => ({
+    rows.push(...(data as TransactionRow[]))
+    if (data.length < 500) break
+  }
+
+  return rows.map((entry) => ({
     id: entry.id,
     expenseId: entry.expense_id ?? null,
+    linkedSaleId: entry.linked_sale_id ?? null,
+    saleEntryKind: entry.sale_entry_kind ?? null,
     profileId: entry.profile_id,
     counterpartyProfileId: entry.counterparty_profile_id,
     orderId: entry.order_id,

@@ -17,7 +17,7 @@ import { deleteWalletEntry, fetchWalletEntries } from '@/lib/wallet'
 import { filterMoneyRecords, moneyRecords, type MoneyRecord } from '@/lib/money'
 
 export function WalletPage() {
-  const { projectId, fundId, scope, highlight, filter, listingId } = walletRoute.useSearch()
+  const { projectId, fundId, scope, highlight, filter, listingId, saleId } = walletRoute.useSearch()
   const { session } = useAppStore()
   const navigate = walletRoute.useNavigate()
   const plan = useQuery({
@@ -37,16 +37,19 @@ export function WalletPage() {
   })
   const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
   const [savedSelection, saveSelection] = useMoneyScope()
-  const selected = projectId
-    ? [projectId]
-    : fundId
-      ? (plan.data?.memberships.filter((m) => m.fund_id === fundId).map((m) => m.project_id) ?? [])
-      : scope === 'all'
-        ? []
-        : savedSelection
+  const selected = saleId
+    ? []
+    : projectId
+      ? [projectId]
+      : fundId
+        ? (plan.data?.memberships.filter((m) => m.fund_id === fundId).map((m) => m.project_id) ??
+          [])
+        : scope === 'all'
+          ? []
+          : savedSelection
   function setSelected(ids: string[]) {
     saveSelection(ids)
-    void navigate({ search: { highlight, filter, listingId } })
+    void navigate({ search: { highlight, filter, listingId, saleId } })
   }
   const budgetView = projectId ? `project:${projectId}` : fundId ? `fund:${fundId}` : undefined
   const [status, setStatus] = useState(filter ?? 'all')
@@ -55,7 +58,7 @@ export function WalletPage() {
   const [formVersion, setFormVersion] = useState(0)
   const [notice, setNotice] = useState('')
   const records = moneyRecords(costs.data ?? [], entries.data ?? []).filter(
-    (r) => !listingId || r.listingId === listingId,
+    (r) => (!listingId || r.listingId === listingId) && (!saleId || r.saleId === saleId),
   )
   const rows =
     fundId && !selected.length ? [] : filterMoneyRecords(records, selected, status, search)
@@ -75,7 +78,15 @@ export function WalletPage() {
       <MoneyViews active="records" budgetView={budgetView} />
       <AppCard className="space-y-2">
         <SectionHeading
-          title={listingId ? 'Listing activity' : fund ? `${fund.name} activity` : 'Activity'}
+          title={
+            saleId
+              ? 'Sale activity'
+              : listingId
+                ? 'Listing activity'
+                : fund
+                  ? `${fund.name} activity`
+                  : 'Activity'
+          }
           action={
             budgetView ? (
               <Link to="/app/budgets" search={{ view: budgetView }} className="text-sm underline">
@@ -84,6 +95,15 @@ export function WalletPage() {
             ) : undefined
           }
         />
+        {saleId && (
+          <Link
+            to="/app/marketplace/sales"
+            search={{ saleId }}
+            className="inline-block py-2 underline"
+          >
+            View sale
+          </Link>
+        )}
         {listingId && (
           <p className="text-sm">
             <Link
@@ -123,22 +143,34 @@ export function WalletPage() {
                 <option value="refunded">Refunded</option>
               </AppSelect>
             </FieldLabel>
-            <MoneyProjectFilter
-              label={fundId ? (fund?.name ?? 'Group projects') : undefined}
-              projects={projects.data ?? []}
-              selected={selected}
-              onChange={setSelected}
-            />
+            {!saleId && (
+              <MoneyProjectFilter
+                label={fundId ? (fund?.name ?? 'Group projects') : undefined}
+                projects={projects.data ?? []}
+                selected={selected}
+                onChange={setSelected}
+              />
+            )}
           </div>
-          <AppButton
-            onClick={() => {
-              setEditor('new')
-              setFormVersion((v) => v + 1)
-              setNotice('')
-            }}
-          >
-            Add entry
-          </AppButton>
+          {saleId ? (
+            <Link
+              to="/app/marketplace/sales"
+              search={{ saleId }}
+              className="ui-button ui-button--primary"
+            >
+              Manage payments
+            </Link>
+          ) : (
+            <AppButton
+              onClick={() => {
+                setEditor('new')
+                setFormVersion((v) => v + 1)
+                setNotice('')
+              }}
+            >
+              Add entry
+            </AppButton>
+          )}
         </div>
         {editor ? (
           <section aria-label="Money entry" className="border-y border-border py-4 space-y-3">
