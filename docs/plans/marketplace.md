@@ -110,7 +110,7 @@ Illustrative economics, not a price commitment: the Australian Stripe pricing pa
 - Form tests cover draft/publish validation, template steps, failed saves, linked income with a receipt and buyer estimates.
 - ESLint, TypeScript and the production build passed. The build check confirms 22 page modules remain lazy loaded and the rich editor stays in a separate chunk.
 - Production schema checks confirmed owner-only money mappings, invoker functions, no anonymous save access and owner-checked upload folders. Existing listing and financial records were preserved.
-- The initial signed-in marketplace, item details and seller manager were reviewed in the browser. The schema was applied and checked before releasing the frontend.
+- The deployed signed-in browse page, type/pricing options, template editor, saved items, listing details and shared budget/receipt form were checked in the browser. Browser review led to a final cleanup of duplicate search controls and sample-template wording. No test listing, message or money record was submitted. The schema was applied and checked before releasing the frontend.
 
 ## Iteration and outstanding work
 

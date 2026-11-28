@@ -205,13 +205,6 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
     <div className="space-y-4">
       {/* Header bar */}
       <AppCard className="flex flex-wrap items-center justify-between gap-3">
-        <AppInput
-          aria-label="Search marketplace"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search items, services or sellers"
-          className="w-full"
-        />
         <div>
           <h1 className="ui-section-title">Marketplace</h1>
         </div>
