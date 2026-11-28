@@ -1,5 +1,7 @@
 # Flow: project budgets, receipts and supplier requests
 
+> Historical plan. See the [current marketplace plan](plans/marketplace.md) for the offer, money and payment model.
+
 ## Goal
 
 Keep conversations first. A project turns an idea into a plan; its budget and marketplace requests help people carry it out. No deposits, escrow, automatic charges or bank integration are introduced.

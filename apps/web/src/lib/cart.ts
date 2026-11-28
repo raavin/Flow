@@ -1,7 +1,6 @@
 import { optimisticWrite, editRows, removeRows } from './optimistic'
-import type { CartItem } from '@superapp/types'
+import type { CartItem, MarketplaceKind, PricingMode } from '@superapp/types'
 import { supabase } from './supabase'
-import { computeCheckoutSummary } from './commerce'
 
 type CartItemRow = {
   id: string
@@ -18,7 +17,8 @@ type CartItemRow = {
         id: string
         owner_id: string | null
         title: string
-        kind: 'template' | 'service' | 'product'
+        kind: MarketplaceKind
+        pricing_mode: PricingMode
         category: string
         price_label: string
         price_cents: number
@@ -31,7 +31,8 @@ type CartItemRow = {
         id: string
         owner_id: string | null
         title: string
-        kind: 'template' | 'service' | 'product'
+        kind: MarketplaceKind
+        pricing_mode: PricingMode
         category: string
         price_label: string
         price_cents: number
@@ -43,19 +44,12 @@ type CartItemRow = {
     | null
 }
 
-type OrderResultRow = {
-  order_id: string
-  order_number: string
-  seller_profile_id: string | null
-  total_cents: number
-}
-
 export async function fetchCartItems(options?: { status?: CartItem['status'] }) {
   if (!supabase) return []
   let query = supabase
     .from('cart_items')
     .select(
-      'id, listing_id, linked_project_id, order_id, quantity, booking_note, booking_date, split_with, status, marketplace_listings(id, owner_id, title, kind, category, price_label, price_cents, currency_code, sku, tax_rate_basis_points, workspace_project_id)',
+      'id, listing_id, linked_project_id, order_id, quantity, booking_note, booking_date, split_with, status, marketplace_listings(id, owner_id, title, kind, category, price_label, price_cents, pricing_mode, currency_code, sku, tax_rate_basis_points, workspace_project_id)',
     )
     .order('created_at', { ascending: false })
 
@@ -88,42 +82,11 @@ export async function addToCart(input: {
 }) {
   if (!supabase) throw new Error('Supabase is not configured.')
 
-  const { data: listing, error: listingError } = await supabase
-    .from('marketplace_listings')
-    .select('id, kind')
-    .eq('id', input.listingId)
-    .single<{ id: string; kind: 'template' | 'service' | 'product' }>()
-  if (listingError) throw listingError
-
-  if (listing.kind === 'product') {
-    const { data: existingItem, error: existingError } = await supabase
-      .from('cart_items')
-      .select('id, quantity')
-      .eq('owner_id', input.ownerId)
-      .eq('listing_id', input.listingId)
-      .eq('linked_project_id', input.linkedProjectId ?? null)
-      .eq('status', 'draft')
-      .maybeSingle<{ id: string; quantity: number }>()
-    if (existingError) throw existingError
-
-    if (existingItem) {
-      const { error: updateError } = await supabase
-        .from('cart_items')
-        .update({ quantity: existingItem.quantity + 1 })
-        .eq('id', existingItem.id)
-      if (updateError) throw updateError
-      return
-    }
-  }
-
-  const { error } = await supabase.from('cart_items').insert({
-    owner_id: input.ownerId,
-    listing_id: input.listingId,
-    linked_project_id: input.linkedProjectId ?? null,
-    booking_date: input.bookingDate ?? null,
-    booking_note: input.bookingNote ?? null,
-    quantity: 1,
-    status: 'draft',
+  const { error } = await supabase.rpc('save_marketplace_item', {
+    p_listing_id: input.listingId,
+    p_project_id: input.linkedProjectId ?? null,
+    p_note: input.bookingNote ?? null,
+    p_date: input.bookingDate ?? null,
   })
   if (error) throw error
 }
@@ -140,13 +103,15 @@ export async function updateCartItem(input: {
     [
       editRows(['cart'], input.cartItemId, {
         ...input,
-        quantity: input.quantity === undefined ? undefined : Math.max(1, Math.floor(input.quantity)),
+        quantity:
+          input.quantity === undefined ? undefined : Math.max(1, Math.floor(input.quantity)),
       }),
     ],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const payload: Record<string, unknown> = {}
-      if (typeof input.quantity === 'number') payload.quantity = Math.max(1, Math.floor(input.quantity))
+      if (typeof input.quantity === 'number')
+        payload.quantity = Math.max(1, Math.floor(input.quantity))
       if (input.linkedProjectId !== undefined) payload.linked_project_id = input.linkedProjectId
       if (input.bookingDate !== undefined) payload.booking_date = input.bookingDate
       if (input.bookingNote !== undefined) payload.booking_note = input.bookingNote
@@ -159,31 +124,12 @@ export async function updateCartItem(input: {
 export async function removeCartItem(cartItemId: string) {
   return optimisticWrite('cart:' + cartItemId, [removeRows(['cart'], cartItemId)], async () => {
     if (!supabase) throw new Error('Supabase is not configured.')
-    const { error } = await supabase.from('cart_items').update({ status: 'removed' }).eq('id', cartItemId)
+    const { error } = await supabase
+      .from('cart_items')
+      .update({ status: 'removed' })
+      .eq('id', cartItemId)
     if (error) throw error
   })
-}
-
-export async function placeOrderFromCart(input?: { cartItemIds?: string[] }) {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  const { data, error } = await supabase.rpc('place_order_from_cart', {
-    cart_item_ids: input?.cartItemIds?.length ? input.cartItemIds : null,
-  })
-  if (error) throw error
-  return (data as OrderResultRow[]) ?? []
-}
-
-export function summarizeCart(items: CartItem[]) {
-  return computeCheckoutSummary(
-    items
-      .filter((item) => item.status === 'draft' && item.listing)
-      .map((item) => ({
-        unitPriceCents: item.listing?.priceCents ?? 0,
-        quantity: item.quantity,
-        taxRateBasisPoints: item.listing?.taxRateBasisPoints ?? 1000,
-      })),
-    items[0]?.listing?.currencyCode ?? 'AUD',
-  )
 }
 
 function mapCartItem(item: CartItemRow): CartItem {
@@ -209,6 +155,7 @@ function mapCartItem(item: CartItemRow): CartItem {
           category: listing.category,
           priceLabel: listing.price_label,
           priceCents: listing.price_cents,
+          pricingMode: listing.pricing_mode,
           currencyCode: listing.currency_code,
           sku: listing.sku,
           taxRateBasisPoints: listing.tax_rate_basis_points,

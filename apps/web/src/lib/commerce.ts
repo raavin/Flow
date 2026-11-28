@@ -1,8 +1,7 @@
-import type { CheckoutSummary } from '@superapp/types'
+import type { CheckoutSummary, MarketplaceKind } from '@superapp/types'
 
 export const DEFAULT_CURRENCY_CODE = 'AUD'
-export const DEFAULT_TAX_RATE_BASIS_POINTS = 1000
-export const DEFAULT_PLATFORM_FEE_BASIS_POINTS = 500
+export const DEFAULT_TAX_RATE_BASIS_POINTS = 0
 
 export function parsePriceLabelToCents(priceLabel: string) {
   const match = priceLabel.match(/(\d+(?:\.\d+)?)/)
@@ -17,11 +16,11 @@ export function formatCurrency(amountCents: number, currencyCode = DEFAULT_CURRE
   }).format(amountCents / 100)
 }
 
-export function supportsCartQuantity(kind: 'template' | 'service' | 'product') {
+export function supportsCartQuantity(kind: MarketplaceKind) {
   return kind === 'product'
 }
 
-export function buildListingSku(input: { title: string; kind: 'template' | 'service' | 'product' }) {
+export function buildListingSku(input: { title: string; kind: MarketplaceKind }) {
   const slug = input.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -43,7 +42,12 @@ export function computeCheckoutSummary(
   const taxCents = items.reduce(
     (sum, item) =>
       sum +
-      Math.round((item.unitPriceCents * item.quantity * (item.taxRateBasisPoints ?? DEFAULT_TAX_RATE_BASIS_POINTS)) / 10000),
+      Math.round(
+        (item.unitPriceCents *
+          item.quantity *
+          (item.taxRateBasisPoints ?? DEFAULT_TAX_RATE_BASIS_POINTS)) /
+          10000,
+      ),
     0,
   )
   const totalCents = subtotalCents + taxCents

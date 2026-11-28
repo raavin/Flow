@@ -29,7 +29,9 @@ vi.mock('@/lib/supplier-requests', async (importOriginal) => ({
 const saved = vi.fn()
 async function open(projectId?: string, defaultDirection?: 'in' | 'out') {
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MoneyEntryForm projectId={projectId} defaultDirection={defaultDirection} onSaved={saved} />
     </QueryClientProvider>,
   )
@@ -116,7 +118,9 @@ it('rejects an unsupported attachment before saving any money record', async () 
       files: [new File(['<script/>'], 'r.svg', { type: 'image/svg+xml' })],
     },
   })
-  expect(await screen.findByRole('alert')).toHaveTextContent('Choose a JPEG, PNG, WebP image or PDF.')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Choose a JPEG, PNG, WebP image or PDF.',
+  )
   expect(createExpense).not.toHaveBeenCalled()
   expect(createWalletEntry).not.toHaveBeenCalled()
 })
@@ -124,7 +128,9 @@ it('rejects an unsupported attachment before saving any money record', async () 
 it('enters a cost in aligned table cells and retries its receipt without duplicating the cost', async () => {
   vi.mocked(uploadReceipt).mockRejectedValueOnce(new Error('Upload unavailable'))
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <table>
         <tbody>
           <MoneyEntryForm layout="row" projectId="party" onSaved={saved} />
@@ -132,7 +138,9 @@ it('enters a cost in aligned table cells and retries its receipt without duplica
       </table>
     </QueryClientProvider>,
   )
-  const row = screen.getByRole('row', { name: 'New cost' }) as HTMLTableRowElement
+  const row = screen.getByRole('row', {
+    name: 'New cost',
+  }) as HTMLTableRowElement
   const title = screen.getByLabelText('Cost name') as HTMLInputElement
   const estimate = screen.getByLabelText('Estimate (AUD)') as HTMLInputElement
   const actual = screen.getByLabelText('Actual cost (AUD)') as HTMLInputElement
@@ -151,11 +159,15 @@ it('enters a cost in aligned table cells and retries its receipt without duplica
   fireEvent.change(title, { target: { value: 'Cake' } })
   fireEvent.change(estimate, { target: { value: '60' } })
   fireEvent.change(actual, { target: { value: '42.50' } })
-  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'paid' } })
+  fireEvent.change(screen.getByLabelText('Status'), {
+    target: { value: 'paid' },
+  })
   expect(row.cells[3]).toHaveTextContent('$42.50')
   expect(row.cells[4]).toHaveTextContent('$17.50')
   const file = new File(['photo'], 'receipt.jpg', { type: 'image/jpeg' })
-  fireEvent.change(screen.getByLabelText('Choose receipt'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('Choose receipt'), {
+    target: { files: [file] },
+  })
   expect(screen.getByLabelText('Take receipt photo')).toHaveAttribute('capture', 'environment')
   fireEvent.click(screen.getByRole('button', { name: 'Save entry' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Record saved. Receipt upload failed.')
@@ -176,5 +188,70 @@ it('enters a cost in aligned table cells and retries its receipt without duplica
   )
   expect(uploadReceipt).toHaveBeenCalledTimes(2)
   expect(uploadReceipt).toHaveBeenLastCalledWith(file, { kind: 'expense', id: 'cost' }, 'owner')
+  expect(createWalletEntry).not.toHaveBeenCalled()
+})
+
+it('links seller income and its receipt to the listing without creating a buyer order', async () => {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MoneyEntryForm
+        listingId="desk"
+        projectId="party"
+        defaultDirection="in"
+        defaultTitle="Desk"
+        onSaved={saved}
+      />
+    </QueryClientProvider>,
+  )
+  await screen.findByRole('option', { name: 'Birthday dinner' })
+  fireEvent.change(screen.getByLabelText('Amount (AUD)'), {
+    target: { value: '80' },
+  })
+  expect(screen.getByLabelText('Choose receipt')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Save entry' }))
+  await waitFor(() =>
+    expect(createWalletEntry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        linkedListingId: 'desk',
+        linkedProjectId: 'party',
+        transactionType: 'sale',
+        direction: 'in',
+        amountCents: 8000,
+        entryKind: 'request',
+      }),
+    ),
+  )
+  expect(createExpense).not.toHaveBeenCalled()
+})
+it('starts a listing budget entry as an estimate and retains its source', async () => {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MoneyEntryForm
+        listingId="desk"
+        projectId="party"
+        defaultTitle="Desk"
+        defaultEstimateCents={8000}
+        onSaved={saved}
+      />
+    </QueryClientProvider>,
+  )
+  await screen.findByRole('option', { name: 'Birthday dinner' })
+  expect(screen.getByLabelText('Estimate (AUD)')).toHaveValue('80')
+  fireEvent.click(screen.getByRole('button', { name: 'Save entry' }))
+  await waitFor(() =>
+    expect(createExpense).toHaveBeenCalledWith(
+      expect.objectContaining({
+        linkedListingId: 'desk',
+        projectId: 'party',
+        estimateCents: 8000,
+        actualCents: 0,
+        paymentStatus: 'unpaid',
+      }),
+    ),
+  )
   expect(createWalletEntry).not.toHaveBeenCalled()
 })

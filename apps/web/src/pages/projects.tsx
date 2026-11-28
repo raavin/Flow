@@ -18,13 +18,25 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { PageLoading } from '@/components/page-loading'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AppButton, AppCard, AppInput, AppPanel, AppSelect, AppTextarea, SectionHeading } from '@superapp/ui'
+import {
+  AppButton,
+  AppCard,
+  AppInput,
+  AppPanel,
+  AppSelect,
+  AppTextarea,
+  SectionHeading,
+} from '@superapp/ui'
 
 import { ProjectShell } from '@/components/project-shell'
 import { useAppStore } from '@/hooks/useAppStore'
-const CalendarPage = lazy(() => import('@/pages/calendar').then((m) => ({ default: m.CalendarPage })))
+const CalendarPage = lazy(() =>
+  import('@/pages/calendar').then((m) => ({ default: m.CalendarPage })),
+)
 const GanttPage = lazy(() => import('@/pages/gantt').then((m) => ({ default: m.GanttPage })))
-const MessagesFeedPage = lazy(() => import('@/pages/messages').then((m) => ({ default: m.MessagesFeedPage })))
+const MessagesFeedPage = lazy(() =>
+  import('@/pages/messages').then((m) => ({ default: m.MessagesFeedPage })),
+)
 import {
   createProject,
   createProjectNote,
@@ -93,7 +105,8 @@ export function ProjectsPage() {
   const rows = (projects.data ?? []).filter(
     (p) =>
       p.title.toLowerCase().includes(search.toLowerCase()) &&
-      (filter === 'all' || (filter === 'completed' ? p.status === 'completed' : p.status !== 'completed')),
+      (filter === 'all' ||
+        (filter === 'completed' ? p.status === 'completed' : p.status !== 'completed')),
   )
   return (
     <div className="space-y-4">
@@ -109,7 +122,10 @@ export function ProjectsPage() {
               >
                 Plans
               </Link>
-              <Link to="/app/ai" className="inline-flex min-h-11 items-center px-3 text-sm underline">
+              <Link
+                to="/app/ai"
+                className="inline-flex min-h-11 items-center px-3 text-sm underline"
+              >
                 Templates
               </Link>
               <AppButton onClick={() => setAdding(true)}>New project</AppButton>
@@ -204,7 +220,9 @@ export function ProjectsPage() {
         </div>
         {!projects.isPending && !projects.isError && !rows.length && (
           <p className="py-4 text-sm text-ink/65">
-            {search ? 'No matching projects.' : 'No projects here yet. Create one or use a template.'}
+            {search
+              ? 'No matching projects.'
+              : 'No projects here yet. Create one or use a template.'}
           </p>
         )}
       </AppCard>
@@ -219,7 +237,12 @@ export function ProjectsPage() {
           >
             <label className="grid gap-1">
               Project name
-              <AppInput required autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
+              <AppInput
+                required
+                autoFocus
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
             </label>
             <MutationFeedback mutation={create} />
             <div className="flex justify-end gap-2">
@@ -428,7 +451,9 @@ export function ProjectNotesPage() {
                   <div className="mt-3 flex gap-2">
                     {deleteConfirmNoteId === note.id ? (
                       <>
-                        <span className="text-xs font-bold text-berry self-center">Delete this note?</span>
+                        <span className="text-xs font-bold text-berry self-center">
+                          Delete this note?
+                        </span>
                         <AppButton
                           variant="secondary"
                           onClick={() => deleteNoteMutation.mutate(note.id)}
@@ -485,7 +510,8 @@ export function ProjectPeoplePage() {
     const query = participantQuery.replace(/^@/, '').trim().toLowerCase()
     if (!query) return true
     return (
-      person.handle.toLowerCase().includes(query) || (person.display_name || '').toLowerCase().includes(query)
+      person.handle.toLowerCase().includes(query) ||
+      (person.display_name || '').toLowerCase().includes(query)
     )
   })
 
@@ -532,7 +558,9 @@ export function ProjectPeoplePage() {
               value={participantQuery}
               onChange={(event) =>
                 setParticipantQuery(
-                  event.target.value.startsWith('@') ? event.target.value : `@${event.target.value}`,
+                  event.target.value.startsWith('@')
+                    ? event.target.value
+                    : `@${event.target.value}`,
                 )
               }
               aria-label="Find people to invite"
@@ -552,7 +580,9 @@ export function ProjectPeoplePage() {
                   }
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-ink">{person.display_name || person.handle}</p>
+                    <p className="truncate font-bold text-ink">
+                      {person.display_name || person.handle}
+                    </p>
                     <p className="truncate text-sm text-ink/55">@{person.handle}</p>
                   </div>
                   <span className="ui-pill ui-pill--butter">Invite</span>
@@ -587,7 +617,10 @@ export function ProjectPeoplePage() {
                       <span className="text-sm text-ink/60">Awaiting response</span>
                     ) : null}
                     {isOwner && (
-                      <AppButton variant="secondary" onClick={() => removeMutation.mutate(participant.id)}>
+                      <AppButton
+                        variant="secondary"
+                        onClick={() => removeMutation.mutate(participant.id)}
+                      >
                         Remove
                       </AppButton>
                     )}
@@ -631,10 +664,16 @@ export function ProjectStorePage() {
   const togglePublishedMutation = useMutation({
     mutationFn: ({ listingId, isPublished }: { listingId: string; isPublished: boolean }) =>
       updateListingPublished(listingId, isPublished),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ['project-listings', projectId],
-      }),
+    onSuccess: () => {
+      for (const key of [
+        'project-listings',
+        'business-listings',
+        'listing',
+        'marketplace-browse',
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
   })
 
   const listings = listingsQuery.data ?? []
@@ -642,16 +681,32 @@ export function ProjectStorePage() {
   return (
     <ProjectShell projectId={projectId} activeTab="store">
       <AppCard className="space-y-4">
-        <SectionHeading eyebrow="Store" title="Project listings" />
+        <QueryFeedback query={listingsQuery} />
+        <MutationFeedback mutation={togglePublishedMutation} />
+        <SectionHeading
+          title="Project listings"
+          action={
+            <Link
+              to="/app/marketplace/manage"
+              search={{ projectId }}
+              className="ui-button ui-button--primary"
+            >
+              Manage listings
+            </Link>
+          }
+        />
         {listings.length === 0 ? (
           <AppPanel className="text-sm text-ink/60">
-            No listings linked to this project yet. Create a listing and set this as the workspace project to
-            see it here.
+            No listings yet. Open Manage listings to create an offer linked to this project. Your
+            project and its money records stay private.
           </AppPanel>
         ) : (
           <div className="grid gap-3">
             {listings.map((listing) => (
-              <AppPanel key={listing.id} className="flex flex-wrap items-start justify-between gap-3">
+              <AppPanel
+                key={listing.id}
+                className="flex flex-wrap items-start justify-between gap-3"
+              >
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold text-ink">{listing.title}</p>
                   <p className="text-sm text-ink/65">
@@ -659,7 +714,9 @@ export function ProjectStorePage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-xs font-bold ${listing.is_published ? 'text-teal' : 'text-ink/45'}`}>
+                  <span
+                    className={`text-xs font-bold ${listing.is_published ? 'text-teal' : 'text-ink/45'}`}
+                  >
                     {listing.is_published ? 'Published' : 'Draft'}
                   </span>
                   <AppButton

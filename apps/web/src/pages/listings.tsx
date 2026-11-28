@@ -1,29 +1,19 @@
 import { listingDetailRoute, sellerProfileRoute, businessProfileRoute } from '@/route-definitions'
-import { MarketplaceViews } from '@/components/section-views'
+import { ContactSeller } from '@/components/contact-seller'
+import { AppDialog } from '@/components/app-dialog'
+import { MoneyEntryForm } from '@/components/money-entry-form'
+import { DELIVERY_METHODS } from '@/lib/marketplace-model'
+import { featureError } from '@/lib/supplier-requests'
 import { ApplyTemplateDialog } from '@/components/apply-template-dialog'
 import { listingTemplateBlocks } from '@/lib/apply-template'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin, RotateCcw, Truck } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  AppButton,
-  AppCard,
-  AppInput,
-  AppPanel,
-  AppPill,
-  AppSelect,
-  AppTextarea,
-  FieldLabel,
-  SectionHeading,
-} from '@superapp/ui'
-import type { TemplatePayload } from '@superapp/types'
+import { AppButton, AppCard, AppPanel, AppSelect, AppTextarea, SectionHeading } from '@superapp/ui'
 
-import { fetchProjects, attachListingToProject } from '@/lib/projects'
+import { fetchMarketplaceProjects } from '@/lib/marketplace'
 import {
-  createMarketplaceListing,
-  duplicateListing,
-  deleteMarketplaceListing,
   fetchBusinessListings,
   fetchListingDetail,
   fetchListingImages,
@@ -31,8 +21,6 @@ import {
   fetchSellerPublicProfile,
   getListingImageUrl,
   hasPurchasedListing,
-  updateListing,
-  uploadListingImage,
   type ListingDetail,
 } from '@/lib/marketplace'
 import { addToCart, fetchCartCount } from '@/lib/cart'
@@ -101,7 +89,11 @@ function timeAgo(iso: string) {
 }
 
 function AvatarBadge({ label }: { label: string }) {
-  return <div className="ui-avatar-badge h-8 w-8 text-sm shrink-0">{label.slice(0, 1).toUpperCase()}</div>
+  return (
+    <div className="ui-avatar-badge h-8 w-8 text-sm shrink-0">
+      {label.slice(0, 1).toUpperCase()}
+    </div>
+  )
 }
 
 // ─── Photo gallery ────────────────────────────────────────────────────────────
@@ -204,7 +196,8 @@ function ReviewsList({
   const [responseText, setResponseText] = useState('')
 
   const respondMutation = useMutation({
-    mutationFn: ({ reviewId, body }: { reviewId: string; body: string }) => respondToReview(reviewId, body),
+    mutationFn: ({ reviewId, body }: { reviewId: string; body: string }) =>
+      respondToReview(reviewId, body),
     onSuccess: () => {
       setRespondingTo(null)
       setResponseText('')
@@ -381,9 +374,13 @@ function WriteReviewSection({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         className="min-h-28"
+        aria-label="Review"
         placeholder="What was it like? Be honest and specific."
       />
-      <AppButton disabled={!body.trim() || submitMutation.isPending} onClick={() => submitMutation.mutate()}>
+      <AppButton
+        disabled={!body.trim() || submitMutation.isPending}
+        onClick={() => submitMutation.mutate()}
+      >
         {submitMutation.isPending ? 'Submitting…' : 'Submit review'}
       </AppButton>
     </AppCard>
@@ -468,8 +465,9 @@ export function ListingDetailPage() {
     enabled: Boolean(listingQuery.data?.owner_id),
   })
   const projectsQuery = useQuery({
-    queryKey: ['projects'],
-    queryFn: fetchProjects,
+    queryKey: ['marketplace-projects', session?.user.id],
+    queryFn: () => fetchMarketplaceProjects(session!.user.id),
+    enabled: !!session,
   })
   const cartCountQuery = useQuery({
     queryKey: ['cart-count'],
@@ -484,6 +482,8 @@ export function ListingDetailPage() {
       Boolean(listingQuery.data?.kind === 'template' && (listingQuery.data?.price_cents ?? 0) > 0),
   })
   const [projectId, setProjectId] = useState('')
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [moneyNotice, setMoneyNotice] = useState('')
   const [useTemplate, setUseTemplate] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
@@ -499,14 +499,6 @@ export function ListingDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['cart'] })
       void queryClient.invalidateQueries({ queryKey: ['cart-count'] })
     },
-  })
-
-  const attachMutation = useMutation({
-    mutationFn: () => attachListingToProject(projectId, listingId),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ['project-detail', projectId],
-      }),
   })
 
   const listing = listingQuery.data
@@ -526,7 +518,7 @@ export function ListingDetailPage() {
   const milestoneCount = listing.template_payload?.milestones?.length ?? 0
   const taskCount = listing.template_payload?.tasks?.length ?? 0
   const avgRating = listing.review_count > 0 ? listing.rating_sum / listing.review_count : 0
-  const isFreeTemplate = listing.kind === 'template' && (listing.price_cents ?? 0) === 0
+  const isFreeTemplate = listing.kind === 'template' && listing.pricing_mode === 'free'
   const canImport = Boolean(session) && (isFreeTemplate || purchaseQuery.data === true)
 
   return (
@@ -563,9 +555,13 @@ export function ListingDetailPage() {
             {/* Seller + rating */}
             <div className="flex flex-wrap items-center gap-3">
               {listing.owner_id ? (
-                <Link to="/app/marketplace/seller/$sellerId" params={{ sellerId: listing.owner_id }}>
+                <Link
+                  to="/app/marketplace/seller/$sellerId"
+                  params={{ sellerId: listing.owner_id }}
+                >
                   <p className="text-sm font-medium text-ink hover:underline">
-                    {seller?.businessName ?? (sellerQuery.isPending ? 'Loading seller…' : 'View seller')}
+                    {seller?.businessName ??
+                      (sellerQuery.isPending ? 'Loading seller…' : 'View seller')}
                   </p>
                 </Link>
               ) : (
@@ -615,22 +611,41 @@ export function ListingDetailPage() {
             ) : null}
 
             {/* CTA */}
-            {listing.kind === 'service' && (
-              <Link
-                to="/app/marketplace/requests"
-                search={{ projectId: projectId || undefined }}
-                className="ui-button ui-button--primary w-full justify-center"
-              >
-                Request a quote
-              </Link>
+            {listing.owner_id && (
+              <ContactSeller
+                sellerId={listing.owner_id}
+                title={listing.title}
+                label={listing.pricing_mode === 'quote' ? 'Ask for a price' : 'Message seller'}
+              />
             )}
+            <p className="text-sm text-ink/65">
+              {!listing.owner_id
+                ? 'Flow template'
+                : listing.seller_type === 'business'
+                  ? 'Business seller'
+                  : 'Individual seller'}{' '}
+              ·{' '}
+              {listing.delivery_method === 'arrange'
+                ? 'Arrange with seller'
+                : DELIVERY_METHODS[listing.delivery_method]}
+            </p>
+            <p className="text-xs text-ink/65">
+              Arrange payment and delivery with the seller. Flow does not process or protect
+              payments.
+            </p>
             <AppButton
-              variant={listing.kind === 'template' || listing.kind === 'service' ? 'secondary' : 'primary'}
-              disabled={!session || addToCartMutation.isPending}
+              variant={
+                listing.kind === 'template' || listing.kind === 'service' ? 'secondary' : 'primary'
+              }
+              disabled={!session || addToCartMutation.isPending || addToCartMutation.isSuccess}
               onClick={() => addToCartMutation.mutate()}
               className="w-full justify-center"
             >
-              {addToCartMutation.isPending ? 'Adding…' : 'Save item'}
+              {addToCartMutation.isPending
+                ? 'Saving…'
+                : addToCartMutation.isSuccess
+                  ? 'Saved'
+                  : 'Save item'}
             </AppButton>
 
             {listing.kind === 'template' ? (
@@ -659,18 +674,52 @@ export function ListingDetailPage() {
                 onClose={() => setUseTemplate(false)}
               />
             )}
-            {projectId ? (
+            {projectId && (
               <AppButton
-                variant="ghost"
-                disabled={!session || attachMutation.isPending}
-                onClick={() => attachMutation.mutate()}
+                variant="secondary"
+                onClick={() => setBudgetOpen(true)}
                 className="w-full justify-center"
               >
-                Attach to project
+                Add to budget
               </AppButton>
-            ) : null}
+            )}
+            {moneyNotice && (
+              <p role="status" className="text-sm">
+                {moneyNotice}
+              </p>
+            )}
+            {addToCartMutation.error && <p role="alert">{featureError(addToCartMutation.error)}</p>}
+            {budgetOpen && (
+              <AppDialog title="Add to budget" onClose={() => setBudgetOpen(false)}>
+                {listing.currency_code !== 'AUD' && (
+                  <p className="mb-4 text-sm">
+                    This listing is priced in {listing.currency_code}. Enter your estimate in AUD
+                    for the project budget.
+                  </p>
+                )}
+                <MoneyEntryForm
+                  listingId={listingId}
+                  projectId={projectId}
+                  defaultTitle={listing.title}
+                  defaultCounterparty={seller?.businessName}
+                  defaultEstimateCents={
+                    listing.pricing_mode === 'quote' || listing.currency_code !== 'AUD'
+                      ? undefined
+                      : listing.price_cents
+                  }
+                  onCancel={() => setBudgetOpen(false)}
+                  onSaved={() => {
+                    setBudgetOpen(false)
+                    setMoneyNotice('Cost added to your project budget.')
+                  }}
+                />
+              </AppDialog>
+            )}
 
-            <Link to="/app/marketplace/cart" className="ui-button ui-button--ghost w-full justify-center">
+            <Link
+              to="/app/marketplace/cart"
+              className="ui-button ui-button--ghost w-full justify-center"
+            >
               Saved items
               {cartCountQuery.data ? ` (${cartCountQuery.data})` : ''}
             </Link>
@@ -681,6 +730,7 @@ export function ListingDetailPage() {
             <button
               type="button"
               className="flex w-full items-center justify-between py-1 text-sm font-semibold text-ink"
+              aria-expanded={detailsOpen}
               onClick={() => setDetailsOpen((v) => !v)}
             >
               <span>Item details</span>
@@ -688,6 +738,16 @@ export function ListingDetailPage() {
             </button>
             {detailsOpen ? (
               <div className="mt-3 space-y-3 text-sm text-ink/75">
+                {listing.item_condition !== 'not_applicable' && (
+                  <p>
+                    Condition:{' '}
+                    {listing.item_condition === 'new'
+                      ? 'New'
+                      : listing.item_condition === 'used'
+                        ? 'Used'
+                        : 'Refurbished'}
+                  </p>
+                )}
                 {listing.description ? (
                   <p className="whitespace-pre-wrap leading-relaxed">{listing.description}</p>
                 ) : listing.summary ? (
@@ -750,6 +810,7 @@ export function ListingDetailPage() {
             <button
               type="button"
               className="flex w-full items-center justify-between py-1 text-sm font-semibold text-ink"
+              aria-expanded={deliveryOpen}
               onClick={() => setDeliveryOpen((v) => !v)}
             >
               <span>Delivery &amp; policies</span>
@@ -775,7 +836,9 @@ export function ListingDetailPage() {
                     {listing.return_policy}
                   </p>
                 ) : null}
-                {!listing.fulfillment_days_min && !listing.fulfillment_notes && !listing.return_policy ? (
+                {!listing.fulfillment_days_min &&
+                !listing.fulfillment_notes &&
+                !listing.return_policy ? (
                   <p className="text-ink/40">No delivery details provided.</p>
                 ) : null}
               </div>
@@ -801,7 +864,11 @@ export function ListingDetailPage() {
 
       {/* Write review (purchase-gated) */}
       {listing.owner_id && (
-        <WriteReviewSection listingId={listingId} sellerId={listing.owner_id} listingTitle={listing.title} />
+        <WriteReviewSection
+          listingId={listingId}
+          sellerId={listing.owner_id}
+          listingTitle={listing.title}
+        />
       )}
 
       {/* More from seller */}
@@ -862,7 +929,10 @@ export function SellerProfilePage() {
             {(profile?.businessName ?? '?')[0].toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-semibold text-ink">{profile?.businessName ?? 'Loading…'}</h1>
+            <h1 className="text-xl font-semibold text-ink">
+              {profile?.businessName ??
+                (profileQuery.isPending ? 'Loading…' : 'Seller unavailable')}
+            </h1>
             {profile?.serviceArea ? (
               <p className="text-sm text-ink/55 flex items-center justify-center gap-1 sm:justify-start">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -879,7 +949,10 @@ export function SellerProfilePage() {
               ) : null}
               {profile?.totalSales ? (
                 <span className="text-ink/65">
-                  <span className="font-semibold text-ink">{profile.totalSales.toLocaleString()}</span> sales
+                  <span className="font-semibold text-ink">
+                    {profile.totalSales.toLocaleString()}
+                  </span>{' '}
+                  sales
                 </span>
               ) : null}
               {yearsActive ? (
@@ -892,9 +965,10 @@ export function SellerProfilePage() {
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             {/* Message seller — opens DM */}
-            <Link to="/app/messages" className="ui-button ui-button--secondary">
-              Message seller
-            </Link>
+            <ContactSeller
+              sellerId={sellerId}
+              title={profile?.businessName ?? 'Marketplace enquiry'}
+            />
           </div>
         </div>
 
@@ -908,7 +982,10 @@ export function SellerProfilePage() {
       {/* Reviews preview */}
       {reviews.length > 0 ? (
         <AppCard className="space-y-4">
-          <SectionHeading eyebrow="Reviews" title={`Shop reviews (${profile?.totalReviewCount ?? 0})`} />
+          <SectionHeading
+            eyebrow="Reviews"
+            title={`Shop reviews (${profile?.totalReviewCount ?? 0})`}
+          />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {reviews.slice(0, 3).map((review) => (
               <div key={review.id} className="ui-panel space-y-2">
@@ -969,393 +1046,4 @@ export function BusinessProfilePage() {
   return null
 }
 
-// ─── Your listings ──────────────────────────────────────────────────────
-
-export function ListingsManagementPage() {
-  const { session } = useAppStore()
-  const queryClient = useQueryClient()
-  const ownerId = session?.user.id ?? ''
-  const listingsQuery = useQuery({
-    queryKey: ['business-listings', ownerId],
-    queryFn: () => fetchBusinessListings(ownerId),
-    enabled: Boolean(ownerId),
-  })
-  const projectsQuery = useQuery({
-    queryKey: ['projects'],
-    queryFn: fetchProjects,
-    enabled: Boolean(ownerId),
-  })
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleteConfirmListingId, setDeleteConfirmListingId] = useState<string | null>(null)
-  const [kind, setKind] = useState<'template' | 'service' | 'product'>('service')
-  const [newCategory, setNewCategory] = useState('')
-  const [newTitle, setNewTitle] = useState('')
-  const [newSummary, setNewSummary] = useState('')
-  const [newPriceLabel, setNewPriceLabel] = useState('')
-  const [newWorkspaceProjectId, setNewWorkspaceProjectId] = useState('')
-  const [newTemplatePayload, setNewTemplatePayload] = useState(
-    JSON.stringify(defaultTemplatePayload, null, 2),
-  )
-  const [title, setTitle] = useState('')
-  const [summary, setSummary] = useState('')
-  const [priceLabel, setPriceLabel] = useState('')
-  const [workspaceProjectId, setWorkspaceProjectId] = useState('')
-  const [editingKind, setEditingKind] = useState<'template' | 'service' | 'product'>('service')
-  const [templatePayloadText, setTemplatePayloadText] = useState(
-    JSON.stringify(defaultTemplatePayload, null, 2),
-  )
-  const [imageFiles, setImageFiles] = useState<FileList | null>(null)
-  const [uploadingFor, setUploadingFor] = useState<string | null>(null)
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      createMarketplaceListing({
-        ownerId,
-        kind,
-        category: newCategory,
-        title: newTitle,
-        summary: newSummary,
-        priceLabel: newPriceLabel,
-        workspaceProjectId: newWorkspaceProjectId || null,
-        whimsicalNote: '',
-        templatePayload: kind === 'template' ? parseTemplatePayload(newTemplatePayload) : undefined,
-      }),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      }),
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: () =>
-      updateListing({
-        listingId: editingId!,
-        kind: editingKind,
-        title,
-        summary,
-        priceLabel,
-        workspaceProjectId: workspaceProjectId || null,
-        templatePayload: editingKind === 'template' ? parseTemplatePayload(templatePayloadText) : undefined,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      })
-      setEditingId(null)
-    },
-  })
-
-  const toggleMutation = useMutation({
-    mutationFn: ({ listingId, isPublished }: { listingId: string; isPublished: boolean }) =>
-      updateListing({ listingId, isPublished }),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      }),
-  })
-
-  const duplicateMutation = useMutation({
-    mutationFn: (listingId: string) => duplicateListing(listingId),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      }),
-  })
-
-  const deleteListingMutation = useMutation({
-    mutationFn: (listingId: string) => deleteMarketplaceListing(listingId),
-    onSuccess: () => {
-      setDeleteConfirmListingId(null)
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      })
-    },
-  })
-
-  async function handleUploadImages(listingId: string) {
-    if (!imageFiles?.length) return
-    setUploadingFor(listingId)
-    try {
-      for (let i = 0; i < imageFiles.length; i++) {
-        await uploadListingImage(listingId, imageFiles[i], i)
-      }
-      void queryClient.invalidateQueries({
-        queryKey: ['business-listings', ownerId],
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['listing-images', listingId],
-      })
-      setImageFiles(null)
-    } finally {
-      setUploadingFor(null)
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <MarketplaceViews active="listings" />
-      <AppCard className="space-y-4">
-        <SectionHeading eyebrow="Business" title="Your listings" />
-        <p className="text-sm text-ink/65">
-          Create and manage your listings. Add images to make them stand out in the marketplace.
-        </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          <FieldLabel>
-            Listing type
-            <AppSelect value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-              <option value="service">Service</option>
-              <option value="product">Product</option>
-              <option value="template">Template</option>
-            </AppSelect>
-          </FieldLabel>
-          <FieldLabel>
-            Category
-            <AppInput
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
-              placeholder="Category"
-            />
-          </FieldLabel>
-          <FieldLabel>
-            Title
-            <AppInput value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title" />
-          </FieldLabel>
-          <FieldLabel>
-            Price
-            <AppInput
-              value={newPriceLabel}
-              onChange={(e) => setNewPriceLabel(e.target.value)}
-              placeholder="Price (e.g. $120)"
-            />
-          </FieldLabel>
-          <FieldLabel>
-            Project (optional)
-            <AppSelect
-              value={newWorkspaceProjectId}
-              onChange={(e) => setNewWorkspaceProjectId(e.target.value)}
-            >
-              <option value="">No workspace project</option>
-              {(projectsQuery.data ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </AppSelect>
-          </FieldLabel>
-          <FieldLabel className="md:col-span-2">
-            Description
-            <AppTextarea
-              value={newSummary}
-              onChange={(e) => setNewSummary(e.target.value)}
-              className="min-h-24 md:col-span-2"
-              placeholder="Summary"
-            />
-          </FieldLabel>
-          {kind === 'template' ? (
-            <AppTextarea
-              value={newTemplatePayload}
-              onChange={(e) => setNewTemplatePayload(e.target.value)}
-              className="min-h-48 font-mono text-sm md:col-span-2"
-              aria-label="Template JSON"
-            />
-          ) : null}
-          <div className="md:col-span-2">
-            <AppButton
-              onClick={() => createMutation.mutate()}
-              disabled={!ownerId || createMutation.isPending || !newTitle.trim()}
-            >
-              Create listing
-            </AppButton>
-          </div>
-        </div>
-      </AppCard>
-
-      {editingId ? (
-        <AppCard className="space-y-4">
-          <SectionHeading eyebrow="Edit" title="Update listing" />
-          <FieldLabel>
-            Title
-            <AppInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
-          </FieldLabel>
-          <FieldLabel>
-            Price
-            <AppInput
-              value={priceLabel}
-              onChange={(e) => setPriceLabel(e.target.value)}
-              placeholder="Price label"
-            />
-          </FieldLabel>
-          <FieldLabel>
-            Project (optional)
-            <AppSelect value={workspaceProjectId} onChange={(e) => setWorkspaceProjectId(e.target.value)}>
-              <option value="">No workspace project</option>
-              {(projectsQuery.data ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </AppSelect>
-          </FieldLabel>
-          <FieldLabel>
-            Description
-            <AppTextarea
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              className="min-h-28"
-              placeholder="Summary"
-            />
-          </FieldLabel>
-          {editingKind === 'template' ? (
-            <AppTextarea
-              value={templatePayloadText}
-              onChange={(e) => setTemplatePayloadText(e.target.value)}
-              className="min-h-48 w-full font-mono text-sm"
-              aria-label="Edit template JSON"
-            />
-          ) : null}
-          <div className="flex gap-3">
-            <AppButton onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-              Save
-            </AppButton>
-            <AppButton variant="ghost" onClick={() => setEditingId(null)}>
-              Cancel
-            </AppButton>
-          </div>
-        </AppCard>
-      ) : null}
-
-      <div className="grid gap-3">
-        {(listingsQuery.data ?? []).map((listing) => (
-          <AppCard key={listing.id} className="bg-cloud space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-base font-semibold text-ink">{listing.title}</p>
-                <p className="text-sm text-ink/60">
-                  {listing.kind} · {listing.category} · {listing.price_label}
-                </p>
-              </div>
-              <AppPill tone={listing.is_published ? 'butter' : 'default'} className="py-1">
-                {listing.is_published ? 'Active' : 'Draft'}
-              </AppPill>
-            </div>
-
-            {/* Image upload for this listing */}
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="ui-upload-chip cursor-pointer">
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => setImageFiles(e.target.files)}
-                />
-                Add images
-              </label>
-              {imageFiles?.length && uploadingFor !== listing.id ? (
-                <AppButton
-                  variant="secondary"
-                  className="text-xs"
-                  onClick={() => void handleUploadImages(listing.id)}
-                >
-                  Upload {imageFiles.length} image
-                  {imageFiles.length !== 1 ? 's' : ''}
-                </AppButton>
-              ) : null}
-              {uploadingFor === listing.id ? <span className="text-xs text-ink/50">Uploading…</span> : null}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <AppButton
-                variant="ghost"
-                onClick={() => {
-                  setEditingId(listing.id)
-                  setEditingKind(listing.kind)
-                  setTitle(listing.title)
-                  setSummary(listing.summary)
-                  setPriceLabel(listing.price_label)
-                  setWorkspaceProjectId(listing.workspace_project_id ?? '')
-                  setTemplatePayloadText(
-                    JSON.stringify(listing.template_payload ?? defaultTemplatePayload, null, 2),
-                  )
-                }}
-              >
-                Edit
-              </AppButton>
-              <AppButton
-                variant="ghost"
-                onClick={() =>
-                  toggleMutation.mutate({
-                    listingId: listing.id,
-                    isPublished: !listing.is_published,
-                  })
-                }
-              >
-                {listing.is_published ? 'Pause' : 'Publish'}
-              </AppButton>
-              <AppButton variant="secondary" onClick={() => duplicateMutation.mutate(listing.id)}>
-                Duplicate
-              </AppButton>
-              <Link
-                to="/app/marketplace/listings/$listingId"
-                params={{ listingId: listing.id }}
-                className="ui-button ui-button--ghost"
-              >
-                View
-              </Link>
-              {deleteConfirmListingId === listing.id ? (
-                <>
-                  <span className="self-center text-xs font-bold text-berry">Delete listing?</span>
-                  <AppButton
-                    variant="secondary"
-                    onClick={() => deleteListingMutation.mutate(listing.id)}
-                    disabled={deleteListingMutation.isPending}
-                  >
-                    Yes, delete
-                  </AppButton>
-                  <AppButton variant="ghost" onClick={() => setDeleteConfirmListingId(null)}>
-                    Cancel
-                  </AppButton>
-                </>
-              ) : (
-                <AppButton variant="ghost" onClick={() => setDeleteConfirmListingId(listing.id)}>
-                  Delete
-                </AppButton>
-              )}
-            </div>
-          </AppCard>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// ─── Routes ───────────────────────────────────────────────────────────────────
-
-// Legacy route kept for compatibility
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const defaultTemplatePayload: TemplatePayload = {
-  milestones: [
-    { title: 'Kickoff', offsetDays: 0, durationDays: 1, lane: 'Planning' },
-    {
-      title: 'Execution window',
-      offsetDays: 1,
-      durationDays: 3,
-      lane: 'Delivery',
-    },
-  ],
-  tasks: [
-    { title: 'Confirm scope', offsetDays: 0 },
-    { title: 'Send prep checklist', offsetDays: 1 },
-  ],
-}
-
-function parseTemplatePayload(value: string): TemplatePayload {
-  const parsed = JSON.parse(value) as TemplatePayload
-  return {
-    durationDays: parsed.durationDays,
-    milestones: parsed.milestones ?? [],
-    tasks: parsed.tasks ?? [],
-  }
-}
+export { ListingsManagementPage } from './listing-manager'

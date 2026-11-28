@@ -69,7 +69,12 @@ export function MoneyActivityTable({
   const receipt = rows.find((r) => r.id === receiptId)
   return (
     <div className="space-y-3 min-w-0">
-      <div role="region" aria-label="Money activity table" tabIndex={0} className="ui-ledger-shell relative">
+      <div
+        role="region"
+        aria-label="Money activity table"
+        tabIndex={0}
+        className="ui-ledger-shell relative"
+      >
         <table className="ui-budget-table min-w-[840px]">
           <caption className="sr-only">Expenses and income</caption>
           <thead>
@@ -92,6 +97,15 @@ export function MoneyActivityTable({
                 </td>
                 <th scope="row" className="text-left font-normal">
                   <span className="font-semibold">{row.title || 'Untitled record'}</span>
+                  {row.listingId && (
+                    <Link
+                      to="/app/marketplace/listings/$listingId"
+                      params={{ listingId: row.listingId }}
+                      className="ml-2 text-xs underline"
+                    >
+                      View listing
+                    </Link>
+                  )}
                   <p className="text-xs text-ink/65">
                     {row.counterparty ||
                       (row.direction === 'in'
@@ -155,12 +169,20 @@ export function MoneyActivityTable({
                         >
                           Confirm delete
                         </AppButton>
-                        <AppButton variant="ghost" disabled={busy} onClick={() => setDeleting(null)}>
+                        <AppButton
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => setDeleting(null)}
+                        >
                           Cancel
                         </AppButton>
                       </>
                     ) : (
-                      <AppButton variant="ghost" disabled={busy} onClick={() => setDeleting(row.id)}>
+                      <AppButton
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => setDeleting(row.id)}
+                      >
                         Delete
                       </AppButton>
                     )
@@ -170,7 +192,9 @@ export function MoneyActivityTable({
             ))}
           </tbody>
         </table>
-        {!rows.length ? <p className="p-4 text-sm text-ink/65">No entries match these filters.</p> : null}
+        {!rows.length ? (
+          <p className="p-4 text-sm text-ink/65">No entries match these filters.</p>
+        ) : null}
       </div>
       {receipt ? <ReceiptPanel record={receipt} onClose={() => setReceiptId(null)} /> : null}
     </div>

@@ -71,7 +71,12 @@ export type CoordinationParticipantRole =
   | 'assignee'
   | 'watcher'
 
-export type CoordinationParticipantState = 'invited' | 'active' | 'blocked' | 'declined' | 'completed'
+export type CoordinationParticipantState =
+  | 'invited'
+  | 'active'
+  | 'blocked'
+  | 'declined'
+  | 'completed'
 
 export type CoordinationObject = {
   id: string
@@ -104,7 +109,12 @@ export type CoordinationParticipant = {
   state: CoordinationParticipantState
 }
 
-export type CoordinationDependencyKind = 'blocks' | 'supports' | 'follows' | 'overlaps' | 'duplicates'
+export type CoordinationDependencyKind =
+  | 'blocks'
+  | 'supports'
+  | 'follows'
+  | 'overlaps'
+  | 'duplicates'
 
 export type CoordinationTemplateBlock = {
   title: string
@@ -242,7 +252,8 @@ export type CalendarEvent = {
   notes: string | null
 }
 
-export type MarketplaceKind = 'template' | 'service' | 'product'
+export type MarketplaceKind = 'template' | 'service' | 'product' | 'digital' | 'experience'
+export type PricingMode = 'free' | 'fixed' | 'from' | 'quote'
 
 export type TemplatePayload = {
   durationDays?: number
@@ -295,6 +306,7 @@ export type CartItem = {
     category: string
     priceLabel: string
     priceCents: number
+    pricingMode?: PricingMode
     currencyCode: string
     sku?: string | null
     taxRateBasisPoints: number
@@ -435,6 +447,8 @@ export type BrowseListing = {
   kind: MarketplaceKind
   category: string
   priceCents: number
+  pricingMode?: PricingMode
+  summary?: string
   priceLabel: string
   currencyCode: string
   coverImagePath: string | null

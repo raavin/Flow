@@ -20,7 +20,8 @@ export const budgetsRoute = createRoute({
   path: 'budgets',
   validateSearch: (search: Record<string, unknown>): { view?: string } => ({
     view:
-      typeof search.view === 'string' && /^(fund|project|allocation):[a-zA-Z0-9-]+$/.test(search.view)
+      typeof search.view === 'string' &&
+      /^(fund|project|allocation):[a-zA-Z0-9-]+$/.test(search.view)
         ? search.view
         : undefined,
   }),
@@ -105,6 +106,9 @@ export const businessProfileRoute = createRoute({
 export const listingsManagementRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'marketplace/manage',
+  validateSearch: (search: Record<string, unknown>): { projectId?: string } => ({
+    projectId: typeof search.projectId === 'string' ? search.projectId : undefined,
+  }),
   component: lazyRouteComponent(() => import('@/pages/listings'), 'ListingsManagementPage'),
 })
 
@@ -321,13 +325,22 @@ export const walletRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/wallet'), 'WalletPage'),
   validateSearch: (
     search: Record<string, unknown>,
-  ): { highlight?: string; projectId?: string; fundId?: string; scope?: 'all'; filter?: string } => ({
+  ): {
+    listingId?: string
+    highlight?: string
+    projectId?: string
+    fundId?: string
+    scope?: 'all'
+    filter?: string
+  } => ({
+    listingId: typeof search.listingId === 'string' ? search.listingId : undefined,
     fundId: typeof search.fundId === 'string' ? search.fundId : undefined,
     scope: search.scope === 'all' ? 'all' : undefined,
     highlight: typeof search.highlight === 'string' ? search.highlight : undefined,
     projectId: typeof search.projectId === 'string' ? search.projectId : undefined,
     filter:
-      typeof search.filter === 'string' && ['all', 'unpaid', 'paid', 'refunded'].includes(search.filter)
+      typeof search.filter === 'string' &&
+      ['all', 'unpaid', 'paid', 'refunded'].includes(search.filter)
         ? search.filter
         : undefined,
   }),

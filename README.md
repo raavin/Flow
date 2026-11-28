@@ -26,4 +26,6 @@ Development and test commands require Node.js 22.12 or newer (Node 24 LTS recomm
 
 ## Plans
 
+- [Product planning index](docs/plans/README.md): current proposals, marketplace direction and ideas recorded for later.
+
 - [OpenRouter AI implementation plan](docs/openrouter-ai-plan.md): optional AI setup in Integrations, user permissions, model choice, spending limits and phased delivery.
