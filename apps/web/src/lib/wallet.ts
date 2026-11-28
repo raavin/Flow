@@ -114,7 +114,9 @@ export async function fetchSellerLedgerRows() {
 
   const { data: orders, error: ordersError } = await supabase
     .from('commerce_orders')
-    .select('id, order_number, buyer_profile_id, created_at, payment_status, payout_status, currency_code')
+    .select(
+      'id, order_number, buyer_profile_id, created_at, payment_status, payout_status, currency_code',
+    )
     .eq('seller_profile_id', user.id)
     .order('created_at', { ascending: false })
   if (ordersError) throw ordersError
@@ -167,7 +169,10 @@ export async function fetchSellerLedgerRows() {
 
   const orderMap = new Map((orders as OrderRow[]).map((order) => [order.id, order]))
   const transactionMap = new Map(
-    ((transactions as Array<{ id: string; order_id: string }>) ?? []).map((row) => [row.order_id, row.id]),
+    ((transactions as Array<{ id: string; order_id: string }>) ?? []).map((row) => [
+      row.order_id,
+      row.id,
+    ]),
   )
   const profileMap = new Map(
     (
@@ -188,7 +193,10 @@ export async function fetchSellerLedgerRows() {
     ).map((profile) => [profile.id, profile]),
   )
   const projectMap = new Map(
-    ((projects as Array<{ id: string; title: string }>) ?? []).map((project) => [project.id, project.title]),
+    ((projects as Array<{ id: string; title: string }>) ?? []).map((project) => [
+      project.id,
+      project.title,
+    ]),
   )
 
   return ((items as OrderItemRow[]) ?? []).map((item) => {
@@ -214,7 +222,9 @@ export async function fetchSellerLedgerRows() {
       listingId: item.listing_id,
       listingCode: item.sku_snapshot,
       linkedProjectId: item.linked_project_id,
-      linkedProjectTitle: item.linked_project_id ? (projectMap.get(item.linked_project_id) ?? null) : null,
+      linkedProjectTitle: item.linked_project_id
+        ? (projectMap.get(item.linked_project_id) ?? null)
+        : null,
       workspaceProjectId: item.workspace_project_id,
       workspaceProjectTitle: item.workspace_project_id
         ? (projectMap.get(item.workspace_project_id) ?? null)
@@ -252,7 +262,11 @@ export async function createWalletEntry(input: {
   if (!input.amountCents) throw new Error('Enter an amount greater than zero.')
   const transactionType =
     input.transactionType ??
-    (input.entryKind === 'request' ? 'request' : input.sourceKind === 'marketplace' ? 'purchase' : 'transfer')
+    (input.entryKind === 'request'
+      ? 'request'
+      : input.sourceKind === 'marketplace'
+        ? 'purchase'
+        : 'transfer')
   const sourceKind =
     input.sourceKind ??
     (input.linkedListingId
@@ -323,7 +337,12 @@ export async function createWalletEntry(input: {
 
       await createNotification({
         profileId: input.profileId,
-        title: sourceKind === 'marketplace' ? 'Purchase recorded' : 'Transaction recorded',
+        title:
+          sourceKind === 'marketplace'
+            ? input.direction === 'in'
+              ? 'Income recorded'
+              : 'Purchase recorded'
+            : 'Transaction recorded',
         body: `${input.counterparty} · $${(input.amountCents / 100).toFixed(2)}`,
         kind: 'payments',
         linkUrl: '/app/wallet',

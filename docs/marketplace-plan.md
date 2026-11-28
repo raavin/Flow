@@ -1,4 +1,6 @@
 # Marketplace Redesign Plan
+
+> Historical plan. See the [current marketplace plan](plans/marketplace.md) for the offer, money and payment model.
 *Flow Market — real things from real people*
 
 ## Vision

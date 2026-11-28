@@ -5,6 +5,7 @@ import type { fetchExpenses } from './planning'
 export type MoneyRecord = {
   id: string
   target: ReceiptTarget
+  listingId?: string | null
   projectId: string | null
   title: string
   counterparty: string
@@ -39,6 +40,7 @@ export function moneyRecords(
       id: `expense:${c.id}`,
       target: { kind: 'expense' as const, id: c.id },
       projectId: c.project_id,
+      listingId: c.linked_listing_id,
       title: c.title,
       counterparty: c.counterparty_label ?? '',
       date: c.incurred_on ?? (c.created_at ? localDay(new Date(c.created_at)) : ''),
@@ -68,6 +70,7 @@ export function moneyRecords(
       id: `transaction:${p.id}`,
       target: { kind: 'transaction' as const, id: p.id },
       projectId: p.linkedProjectId,
+      listingId: p.linkedListingId,
       expenseId: p.expenseId,
       title: p.description,
       counterparty: p.counterpartyLabel,
@@ -88,7 +91,12 @@ export function moneyRecords(
     })),
   ].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
 }
-export function filterMoneyRecords(rows: MoneyRecord[], projects: string[], status: string, search: string) {
+export function filterMoneyRecords(
+  rows: MoneyRecord[],
+  projects: string[],
+  status: string,
+  search: string,
+) {
   const needle = search.trim().toLocaleLowerCase()
   return rows.filter(
     (r) =>

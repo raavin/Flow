@@ -1,4 +1,4 @@
-import { optimisticWrite, editRows, removeRows } from './optimistic'
+import { optimisticWrite, editRows } from './optimistic'
 import type {
   BrowseListing,
   BusinessProfileRecord,
@@ -9,8 +9,8 @@ import type {
   TemplatePayload,
 } from '@superapp/types'
 import { supabase } from './supabase'
-import { buildListingSku, parsePriceLabelToCents } from './commerce'
-import { setProjectKind } from './projects'
+import type { PricingMode } from '@superapp/types'
+import { offerPrice } from './marketplace-model'
 
 type MarketplaceRow = {
   id: string
@@ -43,7 +43,9 @@ type PublicBusinessProfile = Pick<
   | 'visibility_mode'
 >
 
-export async function fetchMarketplaceListings(kind: MarketplaceKind): Promise<MarketplaceListing[]> {
+export async function fetchMarketplaceListings(
+  kind: MarketplaceKind,
+): Promise<MarketplaceListing[]> {
   if (!supabase) {
     return []
   }
@@ -79,52 +81,6 @@ export async function fetchMarketplaceListings(kind: MarketplaceKind): Promise<M
   }))
 }
 
-export async function createMarketplaceListing(input: {
-  ownerId: string
-  kind: MarketplaceKind
-  category: string
-  title: string
-  summary: string
-  priceLabel: string
-  whimsicalNote: string
-  workspaceProjectId?: string | null
-  currencyCode?: string
-  sku?: string | null
-  taxRateBasisPoints?: number
-  fulfillmentNotes?: string
-  templatePayload?: TemplatePayload
-}) {
-  if (!supabase) {
-    throw new Error('Supabase is not configured.')
-  }
-
-  const priceCents = parsePriceLabelToCents(input.priceLabel)
-  const sku = input.sku ?? buildListingSku({ title: input.title, kind: input.kind })
-  const { error } = await supabase.from('marketplace_listings').insert({
-    owner_id: input.ownerId,
-    kind: input.kind,
-    category: input.category,
-    title: input.title,
-    summary: input.summary,
-    price_label: input.priceLabel,
-    price_cents: priceCents,
-    currency_code: input.currencyCode ?? 'AUD',
-    sku,
-    tax_rate_basis_points: input.taxRateBasisPoints ?? 1000,
-    workspace_project_id: input.workspaceProjectId ?? null,
-    fulfillment_notes: input.fulfillmentNotes ?? '',
-    whimsical_note: input.whimsicalNote,
-    template_payload: input.templatePayload ?? {},
-    is_published: true,
-  })
-
-  if (error) throw error
-
-  if (input.workspaceProjectId) {
-    await setProjectKind(input.workspaceProjectId, toWorkspaceProjectKind(input.kind))
-  }
-}
-
 export type ListingDetail = {
   id: string
   owner_id: string
@@ -143,6 +99,10 @@ export type ListingDetail = {
   is_published: boolean
   created_at: string
   template_payload: TemplatePayload | null
+  pricing_mode: PricingMode
+  seller_type: 'personal' | 'business'
+  delivery_method: 'arrange' | 'collection' | 'delivery' | 'online' | 'in_person'
+  item_condition: 'not_applicable' | 'new' | 'used' | 'refurbished'
   // Extended fields from migration
   cover_image_path: string | null
   location_label: string
@@ -161,7 +121,7 @@ export async function fetchListingDetail(listingId: string): Promise<ListingDeta
     .select(
       `id, owner_id, title, summary, kind, category, price_label, price_cents, currency_code, sku,
        tax_rate_basis_points, workspace_project_id, fulfillment_notes, whimsical_note, is_published,
-       created_at, template_payload, cover_image_path, location_label, description, return_policy,
+       created_at, template_payload, pricing_mode, seller_type, delivery_method, item_condition, cover_image_path, location_label, description, return_policy,
        fulfillment_days_min, fulfillment_days_max, review_count, rating_sum`,
     )
     .eq('id', listingId)
@@ -187,6 +147,10 @@ export async function fetchListingDetail(listingId: string): Promise<ListingDeta
     is_published: r.is_published as boolean,
     created_at: r.created_at as string,
     template_payload: r.template_payload as TemplatePayload | null,
+    pricing_mode: (r.pricing_mode as PricingMode) ?? (Number(r.price_cents) > 0 ? 'fixed' : 'free'),
+    seller_type: (r.seller_type as ListingDetail['seller_type']) ?? 'personal',
+    delivery_method: (r.delivery_method as ListingDetail['delivery_method']) ?? 'arrange',
+    item_condition: (r.item_condition as ListingDetail['item_condition']) ?? 'not_applicable',
     cover_image_path: r.cover_image_path as string | null,
     location_label: (r.location_label as string) ?? '',
     description: (r.description as string) ?? '',
@@ -198,7 +162,9 @@ export async function fetchListingDetail(listingId: string): Promise<ListingDeta
   }
 }
 
-export async function fetchPublicBusinessProfile(ownerId: string): Promise<PublicBusinessProfile | null> {
+export async function fetchPublicBusinessProfile(
+  ownerId: string,
+): Promise<PublicBusinessProfile | null> {
   if (!supabase) return null
   const { data, error } = await supabase
     .from('business_profiles')
@@ -211,116 +177,80 @@ export async function fetchPublicBusinessProfile(ownerId: string): Promise<Publi
   return data
 }
 
-export async function fetchBusinessListings(ownerId: string) {
+export async function fetchBusinessListings(ownerId: string): Promise<ListingDetail[]> {
+  if (!supabase) return []
+  const [{ data, error }, links] = await Promise.all([
+    supabase
+      .from('marketplace_listings')
+      .select('*')
+      .eq('owner_id', ownerId)
+      .order('created_at', { ascending: false }),
+    supabase.from('listing_money_links').select('listing_id,project_id').eq('owner_id', ownerId),
+  ])
+  if (error) throw error
+  if (links.error) throw links.error
+  const byListing = new Map((links.data ?? []).map((l) => [l.listing_id, l.project_id]))
+  return (data ?? []).map((l) => ({
+    ...l,
+    workspace_project_id: byListing.get(l.id) ?? null,
+  })) as ListingDetail[]
+}
+
+export async function fetchMarketplaceProjects(ownerId: string) {
   if (!supabase) return []
   const { data, error } = await supabase
-    .from('marketplace_listings')
-    .select(
-      'id, owner_id, title, summary, kind, category, price_label, price_cents, currency_code, sku, tax_rate_basis_points, workspace_project_id, fulfillment_notes, whimsical_note, is_published, created_at, template_payload',
-    )
+    .from('projects')
+    .select('id,title')
     .eq('owner_id', ownerId)
-    .order('created_at', { ascending: false })
+    .order('title')
   if (error) throw error
-  return data ?? []
+  return (data ?? []) as Array<{ id: string; title: string }>
 }
 
-export async function updateListing(input: {
-  listingId: string
-  title?: string
-  summary?: string
-  category?: string
-  priceLabel?: string
-  whimsicalNote?: string
-  isPublished?: boolean
-  workspaceProjectId?: string | null
-  currencyCode?: string
-  sku?: string | null
-  taxRateBasisPoints?: number
-  fulfillmentNotes?: string
-  kind?: MarketplaceKind
+export type OfferInput = {
+  listingId?: string
+  title: string
+  summary: string
+  kind: MarketplaceKind
+  category: string
+  pricingMode: PricingMode
+  amount: string
+  isPublished: boolean
+  projectId: string
+  sellerType: ListingDetail['seller_type']
+  deliveryMethod: ListingDetail['delivery_method']
+  itemCondition: ListingDetail['item_condition']
+  location: string
+  deliveryNotes: string
+  returnPolicy: string
   templatePayload?: TemplatePayload
-}) {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  const payload: Record<string, unknown> = {}
-  if (typeof input.title === 'string') payload.title = input.title
-  if (typeof input.summary === 'string') payload.summary = input.summary
-  if (typeof input.category === 'string') payload.category = input.category
-  if (typeof input.priceLabel === 'string') {
-    payload.price_label = input.priceLabel
-    payload.price_cents = parsePriceLabelToCents(input.priceLabel)
-  }
-  if (typeof input.whimsicalNote === 'string') payload.whimsical_note = input.whimsicalNote
-  if (typeof input.isPublished === 'boolean') payload.is_published = input.isPublished
-  if (input.workspaceProjectId !== undefined) payload.workspace_project_id = input.workspaceProjectId
-  if (typeof input.currencyCode === 'string') payload.currency_code = input.currencyCode
-  if (input.sku !== undefined) payload.sku = input.sku
-  if (typeof input.taxRateBasisPoints === 'number') payload.tax_rate_basis_points = input.taxRateBasisPoints
-  if (typeof input.fulfillmentNotes === 'string') payload.fulfillment_notes = input.fulfillmentNotes
-  if (input.templatePayload) payload.template_payload = input.templatePayload
-
-  return optimisticWrite(
-    'listing:' + input.listingId,
-    [
-      editRows(['project-listings', 'business-listings', 'listing'], input.listingId, payload),
-      editRows(['marketplace-browse', 'category-browse'], input.listingId, {
-        ...input,
-        priceCents:
-          typeof input.priceLabel === 'string' ? parsePriceLabelToCents(input.priceLabel) : undefined,
-      }),
-    ],
-    async () => {
-      if (!supabase) throw new Error('Supabase is not configured.')
-      const { error } = await supabase.from('marketplace_listings').update(payload).eq('id', input.listingId)
-      if (error) throw error
-
-      if (input.workspaceProjectId && input.kind) {
-        await setProjectKind(input.workspaceProjectId, toWorkspaceProjectKind(input.kind))
-      }
-    },
-  )
 }
-
-export async function deleteMarketplaceListing(listingId: string) {
-  return optimisticWrite(
-    'listing:' + listingId,
-    [
-      removeRows(
-        ['project-listings', 'business-listings', 'marketplace-browse', 'category-browse'],
-        listingId,
-      ),
-    ],
-    async () => {
-      if (!supabase) throw new Error('Supabase is not configured.')
-      const { error } = await supabase.from('marketplace_listings').delete().eq('id', listingId)
-      if (error) throw error
-    },
-  )
-}
-
-export async function duplicateListing(listingId: string) {
+export async function saveMarketplaceOffer(input: OfferInput): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured.')
-  const detail = await fetchListingDetail(listingId)
-  if (!detail) throw new Error('Listing not found.')
-  const { error } = await supabase.from('marketplace_listings').insert({
-    owner_id: detail.owner_id,
-    kind: detail.kind,
-    category: detail.category,
-    title: `${detail.title} Copy`,
-    summary: detail.summary,
-    price_label: detail.price_label,
-    price_cents: detail.price_cents ?? parsePriceLabelToCents(detail.price_label),
-    currency_code: detail.currency_code ?? 'AUD',
-    sku: detail.sku
-      ? `${detail.sku}-COPY`
-      : buildListingSku({ title: `${detail.title} Copy`, kind: detail.kind }),
-    tax_rate_basis_points: detail.tax_rate_basis_points ?? 1000,
-    workspace_project_id: detail.workspace_project_id ?? null,
-    fulfillment_notes: detail.fulfillment_notes ?? '',
-    whimsical_note: detail.whimsical_note,
-    template_payload: detail.template_payload ?? {},
-    is_published: false,
+  const cents = offerPrice(input.pricingMode, input.amount)
+  const { data, error } = await supabase.rpc('save_marketplace_offer', {
+    p_listing_id: input.listingId ?? null,
+    p_project_id: input.projectId || null,
+    p_offer: {
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      kind: input.kind,
+      category: input.category.trim(),
+      price_cents: cents,
+      pricing_mode: input.pricingMode,
+      currency_code: 'AUD',
+      is_published: input.isPublished,
+      seller_type: input.sellerType,
+      delivery_method: input.deliveryMethod,
+      item_condition: input.kind === 'product' ? input.itemCondition : 'not_applicable',
+      location_label: input.location,
+      fulfillment_notes: input.deliveryNotes,
+      return_policy: input.returnPolicy,
+      template_payload: input.kind === 'template' ? (input.templatePayload ?? {}) : {},
+    },
   })
   if (error) throw error
+  return data as string
 }
 
 export async function fetchMarketplaceListingsBrowse(
@@ -337,7 +267,7 @@ export async function fetchMarketplaceListingsBrowse(
   let query = supabase
     .from('marketplace_listings')
     .select(
-      `id, owner_id, title, kind, category, price_label, price_cents, currency_code,
+      `id, owner_id, title, summary, kind, category, price_label, price_cents, pricing_mode, currency_code,
        cover_image_path, location_label, review_count, rating_sum, is_published`,
     )
     .eq('is_published', true)
@@ -358,7 +288,13 @@ export async function fetchMarketplaceListingsBrowse(
   const { data: bpData } = ownerIds.length
     ? await supabase.from('business_profiles').select('id, business_name').in('id', ownerIds)
     : { data: [] as { id: string; business_name: string }[] }
-  const bpMap = new Map((bpData ?? []).map((bp) => [bp.id, bp.business_name]))
+  const { data: social } = ownerIds.length
+    ? await supabase.from('social_profiles').select('id,display_name,handle').in('id', ownerIds)
+    : { data: [] }
+  const bpMap = new Map(
+    (social ?? []).map((p) => [p.id, p.display_name || p.handle || 'Flow seller']),
+  )
+  for (const bp of bpData ?? []) if (bp.business_name) bpMap.set(bp.id, bp.business_name)
 
   return (data as unknown[]).map((row: unknown) => {
     const r = row as Record<string, unknown>
@@ -369,6 +305,8 @@ export async function fetchMarketplaceListingsBrowse(
       category: r.category as string,
       priceCents: (r.price_cents as number) ?? 0,
       priceLabel: r.price_label as string,
+      pricingMode: r.pricing_mode as PricingMode,
+      summary: (r.summary as string) ?? '',
       currencyCode: (r.currency_code as string) ?? 'AUD',
       coverImagePath: (r.cover_image_path as string | null) ?? null,
       locationLabel: (r.location_label as string | null) ?? '',
@@ -440,10 +378,21 @@ export async function fetchMoreFromSeller(
   })
 }
 
-export async function uploadListingImage(listingId: string, file: File, sortOrder: number): Promise<string> {
+export async function uploadListingImage(
+  listingId: string,
+  file: File,
+  sortOrder: number,
+): Promise<string> {
   if (!supabase) throw new Error('Supabase not configured')
-  const ext = file.name.split('.').pop() ?? 'jpg'
-  const path = `${listingId}/${Date.now()}-${sortOrder}.${ext}`
+  const extensions: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+  const ext = extensions[file.type]
+  if (!ext || file.size > 10 * 1024 * 1024)
+    throw new Error('Choose a JPG, PNG or WebP image up to 10 MB.')
+  const path = `${listingId}/${crypto.randomUUID()}.${ext}`
   const { error: uploadError } = await supabase.storage
     .from('listing-images')
     .upload(path, file, { upsert: false })
@@ -455,20 +404,40 @@ export async function uploadListingImage(listingId: string, file: File, sortOrde
     alt_text: file.name.replace(/\.[^.]+$/, ''),
     sort_order: sortOrder,
   })
-  if (insertError) throw insertError
+  if (insertError) {
+    await supabase.storage.from('listing-images').remove([path])
+    throw insertError
+  }
 
   // Update cover_image_path if this is the first image
   if (sortOrder === 0) {
-    await supabase.from('marketplace_listings').update({ cover_image_path: path }).eq('id', listingId)
+    const { error: coverError } = await supabase
+      .from('marketplace_listings')
+      .update({ cover_image_path: path })
+      .eq('id', listingId)
+    if (coverError) throw coverError
   }
 
   return path
 }
 
-export async function deleteListingImage(imageId: string, storagePath: string): Promise<void> {
+export async function deleteListingImage(image: ListingImage): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured')
-  await supabase.storage.from('listing-images').remove([storagePath])
-  const { error } = await supabase.from('listing_images').delete().eq('id', imageId)
+  // Refresh the cover before removing the image so a deleted photo is never the cover.
+  const remaining = (await fetchListingImages(image.listingId)).filter(
+    (item) => item.id !== image.id,
+  )
+  const { error: coverError } = await supabase
+    .from('marketplace_listings')
+    .update({ cover_image_path: remaining[0]?.storagePath ?? null })
+    .eq('id', image.listingId)
+    .eq('cover_image_path', image.storagePath)
+  if (coverError) throw coverError
+  const { error: storageError } = await supabase.storage
+    .from('listing-images')
+    .remove([image.storagePath])
+  if (storageError) throw storageError
+  const { error } = await supabase.from('listing_images').delete().eq('id', image.id)
   if (error) throw error
 }
 
@@ -478,7 +447,9 @@ export function getListingImageUrl(storagePath: string): string {
   return data.publicUrl
 }
 
-export async function fetchSellerPublicProfile(sellerId: string): Promise<SellerPublicProfile | null> {
+export async function fetchSellerPublicProfile(
+  sellerId: string,
+): Promise<SellerPublicProfile | null> {
   if (!supabase) return null
   const { data, error } = await supabase
     .from('business_profiles')
@@ -488,7 +459,29 @@ export async function fetchSellerPublicProfile(sellerId: string): Promise<Seller
     .eq('id', sellerId)
     .maybeSingle()
   if (error) throw error
-  if (!data) return null
+  if (!data) {
+    const { data: social, error: socialError } = await supabase
+      .from('social_profiles')
+      .select('id,display_name,handle')
+      .eq('id', sellerId)
+      .maybeSingle()
+    if (socialError) throw socialError
+    if (!social) return null
+    return {
+      id: social.id,
+      businessName: social.display_name || social.handle || 'Flow seller',
+      category: '',
+      serviceArea: '',
+      offerings: [],
+      bookingModel: '',
+      availabilityNotes: '',
+      totalSales: 0,
+      totalReviewCount: 0,
+      totalRatingSum: 0,
+      memberSince: null,
+      logoPath: null,
+    }
+  }
   const r = data as Record<string, unknown>
   return {
     id: r.id as string,
@@ -508,22 +501,33 @@ export async function fetchSellerPublicProfile(sellerId: string): Promise<Seller
 
 export async function fetchListingsByProject(projectId: string) {
   if (!supabase) return []
-  const { data, error } = await supabase
-    .from('marketplace_listings')
-    .select(
-      'id, owner_id, title, summary, kind, category, price_label, price_cents, currency_code, sku, tax_rate_basis_points, workspace_project_id, fulfillment_notes, whimsical_note, is_published, created_at, template_payload',
-    )
-    .eq('workspace_project_id', projectId)
-    .order('created_at', { ascending: false })
+  const { data: links, error } = await supabase
+    .from('listing_money_links')
+    .select('listing_id')
+    .eq('project_id', projectId)
   if (error) throw error
-  return data ?? []
+  if (!links?.length) return []
+  const result = await supabase
+    .from('marketplace_listings')
+    .select('*')
+    .in(
+      'id',
+      links.map((l) => l.listing_id),
+    )
+    .order('created_at', { ascending: false })
+  if (result.error) throw result.error
+  return result.data ?? []
 }
 
 export async function hasPurchasedListing(listingId: string): Promise<boolean> {
   if (!supabase) return false
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) return false
   const { data, error } = await supabase
-    .from('order_items')
-    .select('order_id, commerce_orders!inner(id, status)')
+    .from('commerce_order_items')
+    .select('order_id, commerce_orders!inner(id, status,buyer_profile_id,payment_provider)')
+    .eq('commerce_orders.buyer_profile_id', auth.user.id)
+    .neq('commerce_orders.payment_provider', 'mock')
     .eq('listing_id', listingId)
     .in('commerce_orders.status', ['paid', 'fulfilled'])
     .limit(1)
@@ -549,37 +553,4 @@ export async function updateListingPublished(listingId: string, isPublished: boo
       if (error) throw error
     },
   )
-}
-
-export async function updateListingContent(input: {
-  listingId: string
-  description?: string
-  returnPolicy?: string
-  locationLabel?: string
-  fulfillmentDaysMin?: number | null
-  fulfillmentDaysMax?: number | null
-}): Promise<void> {
-  if (!supabase) throw new Error('Supabase not configured')
-  const payload: Record<string, unknown> = {}
-  if (typeof input.description === 'string') payload.description = input.description
-  if (typeof input.returnPolicy === 'string') payload.return_policy = input.returnPolicy
-  if (typeof input.locationLabel === 'string') payload.location_label = input.locationLabel
-  if (input.fulfillmentDaysMin !== undefined) payload.fulfillment_days_min = input.fulfillmentDaysMin
-  if (input.fulfillmentDaysMax !== undefined) payload.fulfillment_days_max = input.fulfillmentDaysMax
-
-  return optimisticWrite(
-    'listing:' + input.listingId,
-    [editRows(['project-listings', 'business-listings', 'listing'], input.listingId, payload)],
-    async () => {
-      if (!supabase) throw new Error('Supabase is not configured.')
-      const { error } = await supabase.from('marketplace_listings').update(payload).eq('id', input.listingId)
-      if (error) throw error
-    },
-  )
-}
-
-function toWorkspaceProjectKind(kind: MarketplaceKind) {
-  if (kind === 'template') return 'template_workspace' as const
-  if (kind === 'service') return 'service_workspace' as const
-  return 'product_workspace' as const
 }

@@ -3,7 +3,7 @@ import { MarketplaceViews } from '@/components/section-views'
 import { PrivacySettings } from '@/components/privacy-settings'
 import { BusinessSettings } from '@/components/business-settings'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -23,12 +23,14 @@ import {
   fetchCartCount,
   fetchCartItems,
   removeCartItem,
-  summarizeCart,
   updateCartItem,
 } from '@/lib/cart'
 import { formatCurrency, supportsCartQuantity } from '@/lib/commerce'
-import { fetchMarketplaceListings } from '@/lib/marketplace'
-import { fetchProjects } from '@/lib/projects'
+import { AppDialog } from '@/components/app-dialog'
+import { MoneyEntryForm } from '@/components/money-entry-form'
+import type { CartItem } from '@superapp/types'
+import { summarizeSavedItems } from '@/lib/marketplace-model'
+import { fetchMarketplaceListings, fetchMarketplaceProjects } from '@/lib/marketplace'
 import { universalSearch } from '@/lib/search'
 import { updateProfileSettings } from '@/lib/profile'
 import { fetchSocialProfile } from '@/lib/social'
@@ -38,8 +40,9 @@ export function CategoryBrowsePage() {
   const { session } = useAppStore()
   const queryClient = useQueryClient()
   const projectsQuery = useQuery({
-    queryKey: ['projects'],
-    queryFn: fetchProjects,
+    queryKey: ['marketplace-projects', session?.user.id],
+    queryFn: () => fetchMarketplaceProjects(session!.user.id),
+    enabled: !!session,
   })
   const cartCountQuery = useQuery({
     queryKey: ['cart-count'],
@@ -49,14 +52,18 @@ export function CategoryBrowsePage() {
   const listingsQuery = useQuery({
     queryKey: ['category-browse', category],
     queryFn: async () => {
-      const templates = await fetchMarketplaceListings('template')
-      const services = await fetchMarketplaceListings('service')
-      const products = await fetchMarketplaceListings('product')
-      return [...(templates ?? []), ...(services ?? []), ...(products ?? [])].filter(
-        (item) =>
-          item.category.toLowerCase().includes(category.toLowerCase()) ||
-          item.kind.toLowerCase().includes(category.toLowerCase()),
+      const groups = await Promise.all(
+        ['template', 'service', 'product', 'digital', 'experience'].map((kind) =>
+          fetchMarketplaceListings(kind as import('@superapp/types').MarketplaceKind),
+        ),
       )
+      return groups
+        .flat()
+        .filter(
+          (item) =>
+            item.category.toLowerCase().includes(category.toLowerCase()) ||
+            item.kind.toLowerCase().includes(category.toLowerCase()),
+        )
     },
   })
   const [projectId, setProjectId] = useState('')
@@ -102,10 +109,14 @@ export function CategoryBrowsePage() {
           </AppSelect>
         </FieldLabel>
       </AppCard>
+      <QueryFeedback query={listingsQuery} />
+      <MutationFeedback mutation={addMutation} />
       <div className="grid gap-4 md:grid-cols-2">
         {(listingsQuery.data ?? []).map((listing) => (
           <AppCard key={listing.id} className="bg-cloud">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-berry">{listing.kind}</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-berry">
+              {listing.kind}
+            </p>
             <h3 className="mt-2 text-xl font-extrabold text-ink">{listing.title}</h3>
             <p className="mt-2 text-sm text-ink/70">{listing.summary}</p>
             <p className="mt-3 text-sm font-bold text-teal">{listing.priceLabel}</p>
@@ -132,14 +143,16 @@ export function CategoryBrowsePage() {
 }
 
 export function CartReviewPage() {
+  const { session } = useAppStore()
   const queryClient = useQueryClient()
   const cartQuery = useQuery({
     queryKey: ['cart'],
     queryFn: () => fetchCartItems({ status: 'draft' }),
   })
   const projectsQuery = useQuery({
-    queryKey: ['projects'],
-    queryFn: fetchProjects,
+    queryKey: ['marketplace-projects', session?.user.id],
+    queryFn: () => fetchMarketplaceProjects(session!.user.id),
+    enabled: !!session,
   })
   const removeMutation = useMutation({
     mutationFn: (cartItemId: string) => removeCartItem(cartItemId),
@@ -161,7 +174,9 @@ export function CartReviewPage() {
     },
   })
 
-  const summary = useMemo(() => summarizeCart(cartQuery.data ?? []), [cartQuery.data])
+  const [budgetItem, setBudgetItem] = useState<CartItem | null>(null)
+  const [budgetNotice, setBudgetNotice] = useState('')
+  const summary = summarizeSavedItems(cartQuery.data ?? [])
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
@@ -170,6 +185,11 @@ export function CartReviewPage() {
       </div>
       <AppCard className="space-y-4">
         <SectionHeading level={1} title="Saved items" />
+        <QueryFeedback query={cartQuery} />
+        <QueryFeedback query={projectsQuery} />
+        <MutationFeedback mutation={updateMutation} />
+        <MutationFeedback mutation={removeMutation} />
+        {budgetNotice && <p role="status">{budgetNotice}</p>}
         <div className="grid gap-3">
           {(cartQuery.data ?? []).map((item) => {
             const listing = item.listing
@@ -177,18 +197,29 @@ export function CartReviewPage() {
               <AppPanel key={item.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-extrabold text-ink">{listing?.title ?? 'Listing'}</p>
+                    {listing ? (
+                      <Link
+                        to="/app/marketplace/listings/$listingId"
+                        params={{ listingId: listing.id }}
+                        className="font-semibold underline"
+                      >
+                        {listing.title}
+                      </Link>
+                    ) : (
+                      <p>Listing unavailable</p>
+                    )}
                     <p className="text-sm text-ink/65">
                       {listing ? `${listing.kind} · ${listing.priceLabel}` : '$0'} ·{' '}
                       {item.linkedProjectId ? 'linked to project' : 'no project yet'}
                     </p>
-                    {listing?.sku ? <p className="text-xs text-ink/50">Code: {listing.sku}</p> : null}
+                    {listing?.sku ? (
+                      <p className="text-xs text-ink/50">Code: {listing.sku}</p>
+                    ) : null}
                   </div>
                   <p className="text-lg font-extrabold text-ink">
-                    {formatCurrency(
-                      (listing?.priceCents ?? 0) * item.quantity,
-                      listing?.currencyCode ?? 'AUD',
-                    )}
+                    {listing?.pricingMode === 'quote'
+                      ? 'Price on request'
+                      : `${listing?.pricingMode === 'from' ? 'From ' : ''}${formatCurrency((listing?.priceCents ?? 0) * item.quantity, listing?.currencyCode ?? 'AUD')}`}
                   </p>
                 </div>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -216,7 +247,9 @@ export function CartReviewPage() {
                     onChange={(event) =>
                       updateMutation.mutate({
                         cartItemId: item.id,
-                        bookingDate: event.target.value ? `${event.target.value}T09:00:00.000Z` : null,
+                        bookingDate: event.target.value
+                          ? `${event.target.value}T09:00:00.000Z`
+                          : null,
                       })
                     }
                   />
@@ -237,6 +270,7 @@ export function CartReviewPage() {
                   {supportsCartQuantity(listing?.kind ?? 'template') ? (
                     <>
                       <AppButton
+                        aria-label={`Decrease quantity for ${listing?.title}`}
                         variant="ghost"
                         onClick={() =>
                           updateMutation.mutate({
@@ -247,8 +281,11 @@ export function CartReviewPage() {
                       >
                         -
                       </AppButton>
-                      <span className="min-w-10 text-center text-sm font-bold text-ink">{item.quantity}</span>
+                      <span className="min-w-10 text-center text-sm font-bold text-ink">
+                        {item.quantity}
+                      </span>
                       <AppButton
+                        aria-label={`Increase quantity for ${listing?.title}`}
                         variant="ghost"
                         onClick={() =>
                           updateMutation.mutate({
@@ -262,6 +299,11 @@ export function CartReviewPage() {
                     </>
                   ) : (
                     <span className="text-sm text-ink/55">Quantity fixed to 1 for this item</span>
+                  )}
+                  {listing && item.linkedProjectId && (
+                    <AppButton variant="secondary" onClick={() => setBudgetItem(item)}>
+                      Add to budget
+                    </AppButton>
                   )}
                   <div className="ml-auto">
                     <AppButton variant="ghost" onClick={() => removeMutation.mutate(item.id)}>
@@ -280,30 +322,29 @@ export function CartReviewPage() {
         </div>
       </AppCard>
 
-      <AppCard className="space-y-4">
-        <SectionHeading title="Estimated cost" />
-        <AppPanel tone="butter">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-bold uppercase text-ink/50">Subtotal</p>
-            <p className="text-lg font-extrabold text-ink">
-              {formatCurrency(summary.subtotalCents, summary.currencyCode)}
-            </p>
+      <AppCard className="space-y-4 self-start">
+        <SectionHeading title="Listed prices" />
+        {Object.entries(summary.totals).map(([currency, total]) => (
+          <div
+            key={currency}
+            className="flex items-center justify-between border-b border-border py-2"
+          >
+            <span>{currency}</span>
+            <strong className="tabular-nums">{formatCurrency(total, currency)}</strong>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-xs font-bold uppercase text-ink/50">Tax</p>
-            <p className="text-lg font-extrabold text-ink">
-              {formatCurrency(summary.taxCents, summary.currencyCode)}
-            </p>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-ink/10 pt-3">
-            <p className="text-xs font-bold uppercase text-ink/50">Total</p>
-            <p className="text-2xl font-extrabold text-ink">
-              {formatCurrency(summary.totalCents, summary.currencyCode)}
-            </p>
-          </div>
-        </AppPanel>
-        <p className="text-sm text-ink/70">
-          These items are saved for planning. Contact the supplier to arrange a purchase.
+        ))}
+        {summary.quotes > 0 && (
+          <p className="text-sm">
+            {summary.quotes} item{summary.quotes === 1 ? '' : 's'} need a price from the seller and
+            are not included.
+          </p>
+        )}
+        {summary.from > 0 && (
+          <p className="text-sm">Includes starting prices; the final cost may be higher.</p>
+        )}
+        <p className="text-sm text-ink/65">
+          Saving an item does not reserve it, place an order or change your budget. Choose a project
+          and Add to budget to record an estimate. Confirm delivery costs with the seller.
         </p>
         <Link
           to="/app/marketplace/requests"
@@ -313,6 +354,32 @@ export function CartReviewPage() {
           Requests and quotes
         </Link>
       </AppCard>
+      {budgetItem?.listing && (
+        <AppDialog title="Add to budget" onClose={() => setBudgetItem(null)}>
+          {budgetItem.listing.currencyCode !== 'AUD' && (
+            <p className="mb-4 text-sm">
+              This listing is priced in {budgetItem.listing.currencyCode}. Enter your estimate in
+              AUD for the project budget.
+            </p>
+          )}
+          <MoneyEntryForm
+            listingId={budgetItem.listingId}
+            projectId={budgetItem.linkedProjectId ?? undefined}
+            defaultTitle={budgetItem.listing.title}
+            defaultEstimateCents={
+              budgetItem.listing.pricingMode === 'quote' ||
+              budgetItem.listing.currencyCode !== 'AUD'
+                ? undefined
+                : budgetItem.listing.priceCents * budgetItem.quantity
+            }
+            onCancel={() => setBudgetItem(null)}
+            onSaved={() => {
+              setBudgetItem(null)
+              setBudgetNotice('Cost added to your project budget.')
+            }}
+          />
+        </AppDialog>
+      )}
     </div>
   )
 }
@@ -346,7 +413,9 @@ export function SearchPage() {
   const messageItems = (searchQuery.data?.messages ?? []).map((item) => ({
     id: item.id,
     label: item.title,
-    href: (item.kind === 'post' ? `/app/messages/post/${item.id}` : `/app/messages/dm/${item.id}`) as string,
+    href: (item.kind === 'post'
+      ? `/app/messages/post/${item.id}`
+      : `/app/messages/dm/${item.id}`) as string,
   }))
   const jobItems = (searchQuery.data?.jobs ?? []).map((item) => ({
     id: item.id,
@@ -516,7 +585,9 @@ export function SettingsPage() {
 
       <AppCard className="space-y-4">
         <SectionHeading title="Preferences" />
-        <p className="text-sm text-ink/65">Features you want to use. Save changes with your profile.</p>
+        <p className="text-sm text-ink/65">
+          Features you want to use. Save changes with your profile.
+        </p>
         <div className="flex flex-wrap gap-2">
           {['calendar', 'contacts', 'notifications'].map((item) => (
             <button
@@ -524,7 +595,9 @@ export function SettingsPage() {
               aria-pressed={integrations.includes(item)}
               onClick={() =>
                 setIntegrations((current) =>
-                  current.includes(item) ? current.filter((value) => value !== item) : [...current, item],
+                  current.includes(item)
+                    ? current.filter((value) => value !== item)
+                    : [...current, item],
                 )
               }
               className={
@@ -539,7 +612,8 @@ export function SettingsPage() {
         </div>
         {
           <AppPanel tone="surface" className="text-sm text-ink/65">
-            These preferences do not connect external accounts. Manage external accounts in Connections.
+            These preferences do not connect external accounts. Manage external accounts in
+            Connections.
             <Link to="/app/integrations" className="mt-2 block underline">
               Manage connections
             </Link>

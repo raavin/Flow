@@ -21,6 +21,8 @@ import { localDay, type MoneyRecord } from '@/lib/money'
 export function MoneyEntryForm({
   projectId: initialProject = '',
   expenseId,
+  listingId,
+  defaultEstimateCents,
   record,
   defaultDirection = 'out',
   defaultTitle = '',
@@ -32,6 +34,8 @@ export function MoneyEntryForm({
 }: {
   layout?: 'form' | 'row'
   projectId?: string
+  listingId?: string
+  defaultEstimateCents?: number
   expenseId?: string
   record?: MoneyRecord
   defaultDirection?: 'in' | 'out'
@@ -51,7 +55,11 @@ export function MoneyEntryForm({
   const [counterparty, setCounterparty] = useState(record?.counterparty ?? defaultCounterparty)
   const [date, setDate] = useState(record?.date || localDay())
   const [estimate, setEstimate] = useState(
-    record?.estimate === undefined ? '' : String(record.estimate / 100),
+    record?.estimate === undefined
+      ? defaultEstimateCents === undefined
+        ? ''
+        : String(defaultEstimateCents / 100)
+      : String(record.estimate / 100),
   )
   const [amount, setAmount] = useState(
     record
@@ -71,7 +79,9 @@ export function MoneyEntryForm({
   const [error, setError] = useState('')
   const [saved, setSaved] = useState<ReceiptTarget | null>(null)
   // Editing an existing record preserves its storage model; new project spending is one budget cost.
-  const isCost = record ? record.target.kind === 'expense' : !expenseId && !!projectId && direction === 'out'
+  const isCost = record
+    ? record.target.kind === 'expense'
+    : !expenseId && !!projectId && direction === 'out'
   const allocations = useQuery({
     queryKey: ['allocations', session?.user.id, projectId],
     queryFn: () => fetchAllocations(projectId),
@@ -116,6 +126,7 @@ export function MoneyEntryForm({
               ...input,
               ownerId: session.user.id,
               projectId,
+              linkedListingId: listingId,
             })
             target = { kind: 'expense', id }
           }
@@ -136,6 +147,8 @@ export function MoneyEntryForm({
             const id = await createWalletEntry({
               profileId: session.user.id,
               linkedProjectId: projectId || null,
+              linkedListingId: listingId,
+              transactionType: listingId ? (direction === 'in' ? 'sale' : 'purchase') : undefined,
               entryKind: status === 'paid' ? 'send' : direction === 'in' ? 'request' : 'iou',
               direction,
               amountCents,
@@ -294,7 +307,10 @@ export function MoneyEntryForm({
         <tr className="budget-draft">
           <td colSpan={6} className="!p-0">
             <div className="budget-inline-panel space-y-3 p-3">
-              <fieldset disabled={busy || !!saved} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <fieldset
+                disabled={busy || !!saved}
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+              >
                 <FieldLabel>
                   Status
                   <AppSelect
@@ -329,7 +345,11 @@ export function MoneyEntryForm({
                 </FieldLabel>
                 <FieldLabel>
                   Budget allocation
-                  <AppSelect form={formId} value={allocation} onChange={(e) => setAllocation(e.target.value)}>
+                  <AppSelect
+                    form={formId}
+                    value={allocation}
+                    onChange={(e) => setAllocation(e.target.value)}
+                  >
                     <option value="">No allocation</option>
                     {allocations.data?.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -366,7 +386,10 @@ export function MoneyEntryForm({
         void submit()
       }}
     >
-      <fieldset disabled={busy || !!saved} className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <fieldset
+        disabled={busy || !!saved}
+        className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <FieldLabel>
           Type
           <AppSelect
@@ -426,7 +449,11 @@ export function MoneyEntryForm({
         </FieldLabel>
         <FieldLabel>
           Person or business
-          <AppInput maxLength={200} value={counterparty} onChange={(e) => setCounterparty(e.target.value)} />
+          <AppInput
+            maxLength={200}
+            value={counterparty}
+            onChange={(e) => setCounterparty(e.target.value)}
+          />
         </FieldLabel>
         <FieldLabel>
           Date
@@ -451,13 +478,21 @@ export function MoneyEntryForm({
             </FieldLabel>
             <FieldLabel>
               Estimate (AUD)
-              <AppInput inputMode="decimal" value={estimate} onChange={(e) => setEstimate(e.target.value)} />
+              <AppInput
+                inputMode="decimal"
+                value={estimate}
+                onChange={(e) => setEstimate(e.target.value)}
+              />
             </FieldLabel>
           </>
         ) : null}
         <FieldLabel>
           {isCost ? 'Actual cost (AUD)' : `Amount (${record?.currency ?? 'AUD'})`}
-          <AppInput inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <AppInput
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </FieldLabel>
       </fieldset>
       {allocations.error || projects.error ? (

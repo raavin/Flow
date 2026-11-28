@@ -17,7 +17,7 @@ import { deleteWalletEntry, fetchWalletEntries } from '@/lib/wallet'
 import { filterMoneyRecords, moneyRecords, type MoneyRecord } from '@/lib/money'
 
 export function WalletPage() {
-  const { projectId, fundId, scope, highlight, filter } = walletRoute.useSearch()
+  const { projectId, fundId, scope, highlight, filter, listingId } = walletRoute.useSearch()
   const { session } = useAppStore()
   const navigate = walletRoute.useNavigate()
   const plan = useQuery({
@@ -46,7 +46,7 @@ export function WalletPage() {
         : savedSelection
   function setSelected(ids: string[]) {
     saveSelection(ids)
-    void navigate({ search: { highlight, filter } })
+    void navigate({ search: { highlight, filter, listingId } })
   }
   const budgetView = projectId ? `project:${projectId}` : fundId ? `fund:${fundId}` : undefined
   const [status, setStatus] = useState(filter ?? 'all')
@@ -54,8 +54,11 @@ export function WalletPage() {
   const [editor, setEditor] = useState<MoneyRecord | 'new' | null>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [notice, setNotice] = useState('')
-  const records = moneyRecords(costs.data ?? [], entries.data ?? [])
-  const rows = fundId && !selected.length ? [] : filterMoneyRecords(records, selected, status, search)
+  const records = moneyRecords(costs.data ?? [], entries.data ?? []).filter(
+    (r) => !listingId || r.listingId === listingId,
+  )
+  const rows =
+    fundId && !selected.length ? [] : filterMoneyRecords(records, selected, status, search)
   const remove = useMutation({
     mutationFn: async (row: MoneyRecord) => {
       if (row.target.kind === 'expense') await deleteExpense(row.target.id)
@@ -72,7 +75,7 @@ export function WalletPage() {
       <MoneyViews active="records" budgetView={budgetView} />
       <AppCard className="space-y-2">
         <SectionHeading
-          title={fund ? `${fund.name} activity` : 'Activity'}
+          title={listingId ? 'Listing activity' : fund ? `${fund.name} activity` : 'Activity'}
           action={
             budgetView ? (
               <Link to="/app/budgets" search={{ view: budgetView }} className="text-sm underline">
@@ -81,6 +84,21 @@ export function WalletPage() {
             ) : undefined
           }
         />
+        {listingId && (
+          <p className="text-sm">
+            <Link
+              to="/app/marketplace/listings/$listingId"
+              params={{ listingId }}
+              className="underline"
+            >
+              View listing
+            </Link>{' '}
+            ·{' '}
+            <Link to="/app/wallet" search={{ scope: 'all' }} className="underline">
+              All activity
+            </Link>
+          </p>
+        )}
         <p className="text-sm text-ink/65">
           Project costs, payments and income. Open Receipts on any entry to add a photo or PDF.
         </p>
@@ -128,6 +146,7 @@ export function WalletPage() {
             <MoneyEntryForm
               key={editor === 'new' ? `new-${formVersion}` : editor.id}
               projectId={editor === 'new' && selected.length === 1 ? selected[0] : undefined}
+              listingId={editor === 'new' ? listingId : undefined}
               record={editor === 'new' ? undefined : editor}
               onSaved={() => {
                 setEditor(null)
@@ -148,7 +167,9 @@ export function WalletPage() {
         {fundId && <QueryFeedback query={plan} />}
         {fundId && plan.isSuccess && !fund && <p role="alert">This budget group is unavailable.</p>}
         {remove.error ? (
-          <p role="alert">Could not delete this entry. Remove its receipts first, then try again.</p>
+          <p role="alert">
+            Could not delete this entry. Remove its receipts first, then try again.
+          </p>
         ) : null}
         {highlighted ? <p className="text-sm">Linked record: {highlighted.title}</p> : null}
         {entries.isSuccess && costs.isSuccess && (!fundId || (plan.isSuccess && !!fund)) ? (
@@ -164,11 +185,12 @@ export function WalletPage() {
           />
         ) : null}
         {rows.some(
-          (r) => r.target.kind === 'transaction' && r.direction === 'out' && !r.expenseId && r.projectId,
+          (r) =>
+            r.target.kind === 'transaction' && r.direction === 'out' && !r.expenseId && r.projectId,
         ) ? (
           <p className="text-xs text-ink/65">
-            Separate AUD payments are included in budgets. Use Link to cost when a payment belongs to an
-            existing cost.
+            Separate AUD payments are included in budgets. Use Link to cost when a payment belongs
+            to an existing cost.
           </p>
         ) : null}
       </AppCard>

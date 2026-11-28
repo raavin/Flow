@@ -122,5 +122,27 @@
     "tags": ["messages", "privacy"],
     "keywords": ["private", "public", "audience", "sharing"],
     "route": "/app/messages"
+  },
+  {
+    "id": "marketplace-offers-money",
+    "slug": "marketplace-offers-money",
+    "title": "Selling and recording income",
+    "summary": "Create an offer, agree the details with a buyer, and keep a private money record.",
+    "body": "In Marketplace, open My listings and choose New listing. You can offer items, services, digital items, templates or experiences for free, a fixed price, a starting price or a quoted price. Save a draft to add photos before publishing. Money records are private: leave Personal money selected or choose a project you own. Recording income does not transfer money or change a budget limit. Use Record income on the listing, confirm the amount and status, and attach a receipt if needed. Buyers can save an item and add an estimate to a project budget separately. Flow does not process payments or provide payment protection. Arrange payment and delivery with the seller; confirm funds in your own account before handing over an item. Photos on listings are public; receipts belong in Money. Paid digital and template delivery must currently be arranged directly. Only offer goods or services you have the right to supply, and follow applicable laws and consumer rights.",
+    "tags": [
+      "Marketplace",
+      "Money",
+      "Receipts"
+    ],
+    "keywords": [
+      "sell",
+      "free",
+      "draft",
+      "income",
+      "photos",
+      "price",
+      "payment"
+    ],
+    "route": "/app/marketplace/manage"
   }
 ]

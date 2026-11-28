@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MarketplaceViews } from '@/components/section-views'
-import { AppCard, AppPanel } from '@superapp/ui'
+import { AppCard, AppPanel, AppInput } from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
 import { fetchMarketplaceListingsBrowse, getListingImageUrl } from '@/lib/marketplace'
-import { addToCart, fetchCartCount } from '@/lib/cart'
+import { addToCart, fetchCartCount, fetchCartItems } from '@/lib/cart'
+import { OFFER_KINDS, filterOffers } from '@/lib/marketplace-model'
+import { featureError } from '@/lib/supplier-requests'
 import { formatRating } from '@/lib/reviews'
 import type { BrowseListing, MarketplaceKind } from '@superapp/types'
 
@@ -45,10 +47,12 @@ function ListingCard({
   listing,
   onAddToCart,
   addingId,
+  saved,
 }: {
   listing: BrowseListing
   onAddToCart: (id: string) => void
   addingId: string | null
+  saved: boolean
 }) {
   const imageUrl = listing.coverImagePath ? getListingImageUrl(listing.coverImagePath) : null
 
@@ -59,6 +63,7 @@ function ListingCard({
         <div className="relative aspect-square w-full overflow-hidden bg-cloud border border-border">
           {imageUrl ? (
             <img
+              loading="lazy"
               src={imageUrl}
               alt={listing.title}
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
@@ -88,7 +93,9 @@ function ListingCard({
         </Link>
         {listing.sellerId ? (
           <Link to="/app/marketplace/seller/$sellerId" params={{ sellerId: listing.sellerId }}>
-            <p className="text-xs text-ink/55 hover:text-ink hover:underline">{listing.sellerName}</p>
+            <p className="text-xs text-ink/55 hover:text-ink hover:underline">
+              {listing.sellerName}
+            </p>
           </Link>
         ) : (
           <p className="text-xs text-ink/60">Flow template</p>
@@ -113,10 +120,10 @@ function ListingCard({
         <button
           type="button"
           className="flex-1 border border-border py-1.5 text-xs font-medium text-ink/70 hover:border-ink hover:text-ink transition disabled:opacity-40"
-          disabled={addingId === listing.id}
+          disabled={saved || addingId === listing.id}
           onClick={() => onAddToCart(listing.id)}
         >
-          {addingId === listing.id ? 'Adding…' : 'Save item'}
+          {saved ? 'Saved' : addingId === listing.id ? 'Saving…' : 'Save item'}
         </button>
       </div>
     </div>
@@ -127,12 +134,7 @@ function ListingCard({
 
 type KindFilter = 'all' | MarketplaceKind
 
-const KIND_LABELS: Record<KindFilter, string> = {
-  all: 'All',
-  template: 'Templates',
-  service: 'Services',
-  product: 'Products',
-}
+const KIND_LABELS: Record<KindFilter, string> = { all: 'All', ...OFFER_KINDS }
 
 function FilterChip({
   active,
@@ -163,6 +165,13 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
   const queryClient = useQueryClient()
   const [kindFilter, setKindFilter] = useState<KindFilter>(initialKind)
   const [sort, setSort] = useState<'newest' | 'rating' | 'price_asc' | 'price_desc'>('newest')
+  const [search, setSearch] = useState('')
+  const [freeOnly, setFreeOnly] = useState(false)
+  const savedItems = useQuery({
+    queryKey: ['cart'],
+    queryFn: () => fetchCartItems({ status: 'draft' }),
+    enabled: !!session,
+  })
   const [addingId, setAddingId] = useState<string | null>(null)
 
   const cartCountQuery = useQuery({
@@ -190,25 +199,41 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
     },
   })
 
-  const listings = listingsQuery.data ?? []
+  const listings = filterOffers(listingsQuery.data ?? [], search, freeOnly, sort)
 
   return (
     <div className="space-y-4">
       {/* Header bar */}
       <AppCard className="flex flex-wrap items-center justify-between gap-3">
+        <AppInput
+          aria-label="Search marketplace"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search items, services or sellers"
+          className="w-full"
+        />
         <div>
-          <p className="ui-eyebrow">Flow</p>
           <h1 className="ui-section-title">Marketplace</h1>
         </div>
+        <Link to="/app/marketplace/manage" search={{}} className="ui-button ui-button--primary">
+          Sell or give away
+        </Link>
       </AppCard>
       <MarketplaceViews active="browse" savedCount={cartCountQuery.data ?? 0} />
 
       {/* Filters */}
       <AppCard className="flex flex-wrap items-center justify-between gap-3">
+        <AppInput
+          aria-label="Search marketplace"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search items, services or sellers"
+          className="w-full"
+        />
         <div
           role="group"
           aria-label="Listing type"
-          className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto"
+          className="grid w-full grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:w-auto"
         >
           {(Object.keys(KIND_LABELS) as KindFilter[]).map((k) => (
             <FilterChip key={k} active={kindFilter === k} onClick={() => setKindFilter(k)}>
@@ -216,6 +241,14 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
             </FilterChip>
           ))}
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={freeOnly}
+            onChange={(e) => setFreeOnly(e.target.checked)}
+          />
+          Free only
+        </label>
         <select
           aria-label="Sort listings"
           value={sort}
@@ -229,12 +262,20 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
         </select>
       </AppCard>
 
+      {addToCartMutation.error && <p role="alert">{featureError(addToCartMutation.error)}</p>}
+      {addToCartMutation.isSuccess && (
+        <p role="status" className="text-sm">
+          Item saved.
+        </p>
+      )}
       {/* Grid */}
       <AppCard>
         {listingsQuery.isPending ? (
           <p className="text-sm text-ink/50 py-8 text-center">Loading listings…</p>
         ) : listingsQuery.isError ? (
-          <AppPanel className="text-sm font-mono text-red-700">{String(listingsQuery.error)}</AppPanel>
+          <AppPanel className="text-sm font-mono text-red-700">
+            {String(listingsQuery.error)}
+          </AppPanel>
         ) : listings.length === 0 ? (
           <AppPanel className="text-sm text-ink/60">
             No listings match these filters yet. Check back soon or{' '}
@@ -261,6 +302,7 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
                   if (session) addToCartMutation.mutate(id)
                 }}
                 addingId={addingId}
+                saved={(savedItems.data ?? []).some((item) => item.listingId === listing.id)}
               />
             ))}
           </div>
