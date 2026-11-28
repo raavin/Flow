@@ -26,6 +26,7 @@ Problems found in the code and live interface:
 - Saved totals added an assumed tax amount and combined currencies.
 - Personal sellers without a business profile did not have a usable seller identity.
 - An obsolete purchase check queried the wrong table. The revised check excludes mock orders and explicitly checks the buyer; manual income does not grant purchase access.
+- An unused payment-link RPC allowed buyers to set their own order payment provider. Client access is now revoked, and order tables are read-only to client roles. Only trusted backend processing can record provider references.
 - Image uploads were allowed for any signed-in user without checking ownership of the listing folder.
 
 ## Reference decisions
@@ -104,11 +105,12 @@ Illustrative economics, not a price commitment: the Australian Stripe pricing pa
 
 ## Validation
 
-- 258 tests passed across 38 files, including executable PostgreSQL row-level security tests with separate seller and buyer roles.
+- 259 tests passed across 38 files, including executable PostgreSQL row-level security tests with separate seller and buyer roles.
 - Tests cover private project mappings, another seller's income, image-folder ownership, draft visibility, exact prices, quote/free distinctions and repeat saves.
 - Form tests cover draft/publish validation, template steps, failed saves, linked income with a receipt and buyer estimates.
 - ESLint, TypeScript and the production build passed. The build check confirms 22 page modules remain lazy loaded and the rich editor stays in a separate chunk.
-- The initial signed-in marketplace, item details and seller manager were reviewed in the browser. Deployment checks must confirm the new schema is present before this frontend is released.
+- Production schema checks confirmed owner-only money mappings, invoker functions, no anonymous save access and owner-checked upload folders. Existing listing and financial records were preserved.
+- The initial signed-in marketplace, item details and seller manager were reviewed in the browser. The schema was applied and checked before releasing the frontend.
 
 ## Iteration and outstanding work
 
@@ -119,3 +121,5 @@ Next product iteration: a buyer/seller agreement record with offered/accepted/co
 Payment release remains a separate decision after provider and legal review. No processor account was connected, fee enabled, money moved, or real listing published during development. Tests use synthetic records locally. Existing user financial records are preserved.
 
 The separate [progressive navigation proposal](progressive-navigation.md) is recorded for later. This change keeps current navigation.
+
+Security follow-up: Supabase still reports existing authenticated SECURITY DEFINER functions for review and disabled leaked-password protection. Do not blindly revoke the application’s permission helpers. Review the [function advisory](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [password protection setting](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) before a paid launch. No new SECURITY DEFINER function was introduced here.
