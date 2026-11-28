@@ -93,9 +93,11 @@ export function SalesPage() {
   const projectName = projects.data?.find((p) => p.id === search.projectId)?.title
   return (
     <div className="min-w-0 space-y-4">
-      <MarketplaceViews active="sales" />
       {search.saleId ? (
-        <SaleDetail key={search.saleId} id={search.saleId} projects={projects.data ?? []} />
+        <>
+          <MarketplaceViews active="sales" />
+          <SaleDetail key={search.saleId} id={search.saleId} projects={projects.data ?? []} />
+        </>
       ) : (
         <>
           <AppCard className="space-y-3">
@@ -162,10 +164,11 @@ export function SalesPage() {
               </dl>
             )}
           </AppCard>
+          <MarketplaceViews active="sales" />
           <AppCard className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <FieldLabel>
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
+              <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
+                <FieldLabel className="min-w-0">
                   Search
                   <AppInput
                     placeholder="Sale, customer or item"
@@ -176,7 +179,7 @@ export function SalesPage() {
                     }}
                   />
                 </FieldLabel>
-                <FieldLabel>
+                <FieldLabel className="min-w-0">
                   Status
                   <AppSelect
                     value={status}
@@ -200,7 +203,7 @@ export function SalesPage() {
                     ))}
                   </AppSelect>
                 </FieldLabel>
-                <FieldLabel>
+                <FieldLabel className="min-w-0">
                   Project
                   <AppSelect
                     value={search.projectId ?? ''}
@@ -227,7 +230,7 @@ export function SalesPage() {
               <Link
                 to="/app/marketplace/sales"
                 search={{ ...search, new: true }}
-                className="ui-button ui-button--primary"
+                className="ui-button ui-button--primary shrink-0 self-start xl:self-auto"
               >
                 New sale
               </Link>
@@ -496,7 +499,11 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
           >
             {s.project_id ? 'Project money' : 'Money overview'}
           </Link>
-          <Link to="/app/wallet" search={{ saleId: id, scope: 'all' }} className="underline">
+          <Link
+            to="/app/wallet"
+            search={{ saleId: id, projectId: s.project_id ?? undefined, scope: 'all' }}
+            className="underline"
+          >
             Sale activity
           </Link>
         </div>
@@ -713,7 +720,7 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
                 <tfoot>
                   <tr>
                     <th scope="row" colSpan={2}>
-                      Sales less refunds and item costs
+                      Item margin
                     </th>
                     <td className="budget-money">
                       {s.cost_complete
