@@ -1380,8 +1380,12 @@
 .budget-workspace .budget-add-row td { border-top: 1px dashed rgb(var(--color-ink) / .25); }
 .budget-workspace .budget-draft .budget-actions { min-width: 160px; }
 
+/* Keep these component overrides in Tailwind's component layer. Unlayered rules
+   in an imported stylesheet are emitted before @tailwind components and can be
+   overwritten by the earlier base component definitions during the build. */
+@layer components {
 /* Native select affordance, including Mono: a field must not resemble a tab. */
-.ui-select { appearance: auto; padding-right: 1.75rem; }
+.ui-input.ui-select { appearance: auto; padding-right: 1.75rem; }
 
 /* Shared data tables: compact desktop rows, aligned figures, visible totals. */
 .ui-data-table, .ui-budget-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
@@ -1424,3 +1428,5 @@
 
 .ui-ledger-shell { container-type: inline-size; }
 .table-row-details { position: sticky; left: 0; width: min(100cqw, 64rem); max-width: 100%; white-space: normal; }
+
+}
