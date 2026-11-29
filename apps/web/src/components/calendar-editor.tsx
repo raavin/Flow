@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
 import { AppButton, AppInput, AppSelect, AppTextarea, FieldLabel } from '@superapp/ui'
@@ -30,6 +30,7 @@ export type CalendarDraft = {
 }
 const labels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const calendarQueryKeys = [
+  'calendar-guests',
   'calendar-reminders',
   'calendar-events',
   'calendar-event',
@@ -52,6 +53,10 @@ export function CalendarEditor({
   onClose: () => void
   onSaved?: (id: string) => void
 }) {
+  const titleInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    titleInput.current?.focus()
+  }, [])
   const client = useQueryClient()
   const [scope, setScope] = useState<RecurringEditScope>(
     draft.occurrence?.isRecurring ? 'this' : 'all',
@@ -229,6 +234,7 @@ export function CalendarEditor({
           <FieldLabel>
             Title
             <AppInput
+              ref={titleInput}
               autoFocus
               required
               maxLength={300}
@@ -249,7 +255,7 @@ export function CalendarEditor({
               Starts
               <AppInput
                 required
-                step={event.isAllDay ? undefined : 1}
+                step={event.isAllDay ? undefined : start.length > 16 ? 1 : 60}
                 type={event.isAllDay ? 'date' : 'datetime-local'}
                 value={start}
                 onChange={(e) => {
@@ -269,7 +275,7 @@ export function CalendarEditor({
               {event.isAllDay ? 'Last day' : 'Ends'}
               <AppInput
                 required
-                step={event.isAllDay ? undefined : 1}
+                step={event.isAllDay ? undefined : end.length > 16 ? 1 : 60}
                 type={event.isAllDay ? 'date' : 'datetime-local'}
                 value={end}
                 min={start}

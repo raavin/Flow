@@ -281,16 +281,31 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
         ? old
         : { start: info.start.toISOString(), end: info.end.toISOString() },
     )
-    setPeriod(info.view.title)
-    setDate(
-      DateTime.fromJSDate(api.current?.getApi().getDate() ?? info.view.currentStart, {
-        zone: info.timeZone,
-      }).toISODate()!,
+    const first = DateTime.fromJSDate(info.view.currentStart, { zone: info.timeZone })
+    const last = DateTime.fromJSDate(info.view.currentEnd, { zone: info.timeZone }).minus({
+      days: 1,
+    })
+    setPeriod(
+      info.view.type === 'timeGridWeek'
+        ? `${first.toFormat('d LLL')} – ${last.toFormat('d LLL yyyy')}`
+        : info.view.type === 'timeGridDay'
+          ? first.toFormat('ccc, d LLL yyyy')
+          : first.toFormat('LLLL yyyy'),
     )
+    // The ref is not attached during the first datesSet callback. Keep the
+    // selected date (normally today), rather than replacing it with month start.
+    const current = api.current?.getApi().getDate()
+    if (current) setDate(DateTime.fromJSDate(current, { zone: info.timeZone }).toISODate()!)
     setSettings((old: ReturnType<typeof defaults>) =>
       old.view === info.view.type ? old : { ...old, view: info.view.type },
     )
   }, [])
+  function goToDate(value: string) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value) && DateTime.fromISO(value).isValid) {
+      setDate(value)
+      api.current?.getApi().gotoDate(value)
+    }
+  }
   function newEvent(start?: string, end?: string, allDay = false) {
     const zone = settings.zone
     const begins = start ?? wallToInstant(`${date}T09:00`, zone)
@@ -482,11 +497,9 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             <AppInput
               type="date"
               value={date}
-              onChange={(e) => {
-                if (e.target.value) {
-                  setDate(e.target.value)
-                  api.current?.getApi().gotoDate(e.target.value)
-                }
+              onChange={(e) => goToDate(e.target.value)}
+              onBlur={(e) => {
+                if (e.target.value !== date) goToDate(e.target.value)
               }}
             />
           </FieldLabel>
@@ -597,7 +610,7 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             weekNumbers={settings.weekNumbers}
             weekNumberCalculation="ISO"
             headerToolbar={false}
-            height="auto"
+            height={settings.view.startsWith('timeGrid') ? 'min(70vh, 48rem)' : 'auto'}
             fixedWeekCount={false}
             dayMaxEvents={3}
             eventMaxStack={3}
