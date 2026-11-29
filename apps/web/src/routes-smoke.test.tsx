@@ -502,3 +502,9 @@ it('ignores an external post-login destination', async () => {
   )
   expect(router.state.location.pathname).toBe('/app/messages')
 })
+
+it('keeps activity scoped to the project when leaving a budget allocation', async () => {
+  await openPage('/app/budgets?view=allocation%3Asample-food')
+  const nav = screen.getByRole('navigation', { name: 'Money views' })
+  await waitFor(() => expect(within(nav).getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/app/wallet?projectId=sample-party'))
+})
