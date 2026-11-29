@@ -17,6 +17,8 @@ Flow's calendar shows scheduled work without making people create it twice. The 
 
 Month, Week, Day and Agenda use FullCalendar's standard layout and navigation. Mobile starts with Agenda; a chosen view is remembered. Search, project/source filters, a date picker, display timezone, first weekday, weekends and ISO week numbers are available without changing the app's main navigation. Clicking an entry opens details and links to its source, project, timeline and budget as applicable. Guests do not acquire project access by being invited to an event.
 
+The project task list also reads older tasks that have no plan projection, reusing the project cache. Owners can edit their title, due date, status and assignee; shared readers see the same tasks without edit access. Existing linked tasks are deduplicated.
+
 The timeline keeps one projection for a calendar series, at its original anchor. Its Calendar link opens the canonical series editor. Individual repeating occurrences are expanded in Calendar; they are not materialised as duplicate timeline records.
 
 ## Dates and recurrence
