@@ -1,3 +1,4 @@
+import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
 const RichPostEditor = lazy(() =>
   import('@/components/rich-post-editor').then((m) => ({ default: m.RichPostEditor })),
@@ -130,6 +131,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const { session, profile } = useAppStore()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const sidebar = useNearViewport('0px')
   const [mode, setMode] = useState<FeedMode>('following')
   const [hideReviews, setHideReviews] = useState(false)
   const [body, setBody] = useState('')
@@ -187,21 +189,22 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const projectsQuery = useQuery({
     queryKey: ['projects'],
     queryFn: fetchProjects,
+    enabled: composerOpen || !!flowDraft,
   })
   const dmThreadsQuery = useQuery({
     queryKey: ['dm-threads'],
     queryFn: fetchDmThreads,
-    enabled: Boolean(session?.user.id),
+    enabled: Boolean(session?.user.id) && (sidebar.visible || composerOpen),
   })
   const topicsQuery = useQuery({
     queryKey: ['topics', session?.user.id],
     queryFn: () => fetchTopics(session?.user.id),
-    enabled: Boolean(session?.user.id),
+    enabled: Boolean(session?.user.id) && (sidebar.visible || composerOpen),
   })
   const peopleQuery = useQuery({
     queryKey: ['people-directory', session?.user.id],
     queryFn: () => fetchPeopleDirectory(session!.user.id),
-    enabled: Boolean(session?.user.id),
+    enabled: Boolean(session?.user.id) && (sidebar.visible || composerOpen),
   })
   const feedQuery = useInfiniteQuery({
     initialPageParam: undefined as { sort_at: string; id: string } | undefined,
@@ -212,13 +215,13 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   })
 
   const imagePaths = useMemo(
-    () => (feedQuery.data?.pages.flat() ?? []).flatMap((post) => post.mediaPaths ?? []),
-    [feedQuery.data],
+    () => editingPost?.mediaPaths ?? [],
+    [editingPost],
   )
   const signedImagesQuery = useQuery({
     queryKey: ['post-images', imagePaths],
     queryFn: () => getSignedPostImageUrls(imagePaths),
-    enabled: imagePaths.length > 0,
+    enabled: composerOpen && imagePaths.length > 0,
   })
 
   const createPostMutation = useMutation({
@@ -547,8 +550,8 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
 
           <QueryFeedback query={feedQuery} />
           <div className="ui-feed-shell space-y-0">
-            {filteredFeed.map((post) => (
-              <article key={post.id} className="ui-feed-row">
+            {filteredFeed.map((post, index) => (
+              <article key={post.id} className={`ui-feed-row ${index >= 3 ? "flow-deferred-row" : ""}`}>
                 <div className="flex gap-3">
                   <AvatarBadge label={post.author?.display_name || 'U'} />
                   <div className="relative min-w-0 flex-1">
@@ -700,7 +703,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                           ))}
                         </div>
                       ) : null}
-                      <PostMedia paths={post.mediaPaths ?? []} />
+                      <PostMedia paths={post.mediaPaths ?? []} eager={index < 3} />
                     </div>
                     {post.topics?.length ? (
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -920,7 +923,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
         </div>
 
         {!linkedProjectId && (
-          <div className="relative z-0 hidden space-y-3 xl:block xl:sticky xl:top-3 xl:self-start">
+          <div ref={sidebar.ref} className="relative z-0 hidden space-y-3 xl:block xl:sticky xl:top-3 xl:self-start">
             <AppCard className="space-y-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />

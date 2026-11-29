@@ -61,13 +61,13 @@ export async function fetchFeed(
     p_topic: options?.topic ?? null,
     p_before: options?.before?.sort_at ?? null,
     p_before_id: options?.before?.id ?? null,
-    p_limit: 40,
+    p_limit: 12,
     p_post: options?.postId ?? null,
   })
   if (idsError) throw idsError
   const page = (ids ?? []) as { id: string; sort_at: string }[]
   if (!page.length) return []
-  const nextCursor = page.length === 40 ? page[page.length - 1] : undefined
+  const nextCursor = page.length === 12 ? page[page.length - 1] : undefined
   const { data: roots, error: postsError } = await supabase
     .from('posts')
     .select(

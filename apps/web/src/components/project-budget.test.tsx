@@ -67,7 +67,7 @@ describe('project budget editing', () => {
   it('saves a planned cost as unpaid with exact cents', async () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Add cost' }))
-    fireEvent.change(screen.getByLabelText('Cost name'), {
+    fireEvent.change(await screen.findByLabelText('Cost name'), {
       target: { value: 'Present' },
     })
     fireEvent.change(screen.getByLabelText('Estimate (AUD)'), {
@@ -89,7 +89,7 @@ describe('project budget editing', () => {
   it('requires an actual amount when marking a cost paid', async () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Add cost' }))
-    fireEvent.change(screen.getByLabelText('Cost name'), {
+    fireEvent.change(await screen.findByLabelText('Cost name'), {
       target: { value: 'Present' },
     })
     fireEvent.change(screen.getByLabelText('Status'), {
@@ -127,7 +127,7 @@ describe('project budget editing', () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Details for Drinks' }))
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    fireEvent.change(screen.getByLabelText('Actual cost (AUD)'), {
+    fireEvent.change(await screen.findByLabelText('Actual cost (AUD)'), {
       target: { value: '47.50' },
     })
     fireEvent.change(screen.getByLabelText('Status'), {

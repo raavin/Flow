@@ -10,7 +10,7 @@ export function IntegrationsPage() {
         Flow.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="ui-data-table w-full text-left text-sm">
           <caption className="sr-only">Integration availability</caption>
           <thead>
             <tr className="border-b border-border">

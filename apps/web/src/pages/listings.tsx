@@ -1,3 +1,4 @@
+import { DeferredSection } from '@/components/deferred-section'
 import { listingDetailRoute, sellerProfileRoute, businessProfileRoute } from '@/route-definitions'
 import { ContactSeller } from '@/components/contact-seller'
 import { AppDialog } from '@/components/app-dialog'
@@ -146,6 +147,8 @@ function PhotoGallery({
         {active ? (
           <img
             src={active}
+            fetchPriority="high"
+            decoding="async"
             alt={images[activeIdx]?.altText || title}
             className="h-full w-full object-cover"
           />
@@ -419,6 +422,8 @@ function MoreFromSeller({
                 {url ? (
                   <img
                     src={url}
+                    loading="lazy"
+                    decoding="async"
                     alt={item.title}
                     className="h-full w-full object-cover group-hover:scale-[1.03] transition"
                   />
@@ -836,6 +841,7 @@ export function ListingDetailPage() {
       </div>
 
       {/* Reviews section */}
+      <DeferredSection key={listingId} label="Reviews" minHeight={220}>
       <AppCard className="space-y-5">
         <div className="flex items-center justify-between">
           <SectionHeading
@@ -859,7 +865,9 @@ export function ListingDetailPage() {
         />
       )}
 
+      </DeferredSection>
       {/* More from seller */}
+      <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={260}>
       <AppCard>
         <MoreFromSeller
           sellerId={listing.owner_id}
@@ -867,6 +875,7 @@ export function ListingDetailPage() {
           sellerName={seller?.businessName ?? 'this seller'}
         />
       </AppCard>
+      </DeferredSection>
     </div>
   )
 }

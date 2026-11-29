@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { moneyRecords, filterMoneyRecords, type MoneyRecord } from './money'
+import { moneyRecords, filterMoneyRecords, cashTotals, type MoneyRecord } from './money'
 import type { Expense } from './planning'
 const base: Expense = {
   id: 'cost',
@@ -99,5 +99,36 @@ it('shows sale refunds separately and removes the settled receivable without ena
   expect(rows.every((r) => !r.editable)).toBe(true)
   expect(filterMoneyRecords(rows, [], 'refunded', '')).toEqual([
     expect.objectContaining({ saleId: 'sale', direction: 'out', status: 'refunded', amount: 1000 }),
+  ])
+})
+
+it('keeps cash totals separate by currency and does not count a cost and its payments twice', () => {
+  const row = moneyRecords([{ ...base, actual_cents: 5000 }], [])[0]
+  expect(
+    cashTotals([
+      { ...row, id: 'parent', hasPayments: true },
+      { ...row, id: 'payment', target: { kind: 'transaction', id: 'payment' }, amount: 2000 },
+      { ...row, id: 'unpaid', status: 'pending', amount: 3000 },
+      { ...row, id: 'legacy-paid', amount: 1000 },
+      {
+        ...row,
+        id: 'receipt',
+        target: { kind: 'transaction', id: 'receipt' },
+        direction: 'in',
+        amount: 8000,
+      },
+      {
+        ...row,
+        id: 'refund',
+        target: { kind: 'transaction', id: 'refund' },
+        status: 'refunded',
+        amount: 1000,
+      },
+      { ...row, id: 'usd', currency: 'USD', amount: 500 },
+      { ...row, id: 'receivable', saleEntryKind: 'receivable', amount: 10000 },
+    ]),
+  ).toEqual([
+    { currency: 'AUD', incoming: 8000, outgoing: 4000 },
+    { currency: 'USD', incoming: 0, outgoing: 500 },
   ])
 })

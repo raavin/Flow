@@ -185,11 +185,23 @@ export async function fetchBusinessListings(ownerId: string): Promise<ListingDet
       .select('*')
       .eq('owner_id', ownerId)
       .order('created_at', { ascending: false }),
-    supabase.from('listing_money_links').select('listing_id,project_id').eq('owner_id', ownerId),
+    (async () => {
+      const rows: { listing_id: string; project_id: string | null }[] = []
+      for (let start = 0; ; start += 500) {
+        const { data, error } = await supabase!
+          .from('listing_money_links')
+          .select('listing_id,project_id')
+          .eq('owner_id', ownerId)
+          .order('listing_id')
+          .range(start, start + 499)
+        if (error) throw error
+        rows.push(...data)
+        if (data.length < 500) return rows
+      }
+    })(),
   ])
   if (error) throw error
-  if (links.error) throw links.error
-  const byListing = new Map((links.data ?? []).map((l) => [l.listing_id, l.project_id]))
+  const byListing = new Map(links.map((l) => [l.listing_id, l.project_id]))
   return (data ?? []).map((l) => ({
     ...l,
     workspace_project_id: byListing.get(l.id) ?? null,
@@ -285,12 +297,10 @@ export async function fetchMarketplaceListingsBrowse(
 
   // Fetch business names for all owner IDs in one round-trip
   const ownerIds = [...new Set(data.map((r) => r.owner_id as string).filter(Boolean))]
-  const { data: bpData } = ownerIds.length
-    ? await supabase.from('business_profiles').select('id, business_name').in('id', ownerIds)
-    : { data: [] as { id: string; business_name: string }[] }
-  const { data: social } = ownerIds.length
-    ? await supabase.from('social_profiles').select('id,display_name,handle').in('id', ownerIds)
-    : { data: [] }
+  const [{ data: bpData }, { data: social }] = await Promise.all([
+    supabase.from('business_profiles').select('id, business_name').in('id', ownerIds),
+    supabase.from('social_profiles').select('id,display_name,handle').in('id', ownerIds),
+  ])
   const bpMap = new Map(
     (social ?? []).map((p) => [p.id, p.display_name || p.handle || 'Flow seller']),
   )
@@ -382,6 +392,7 @@ export async function uploadListingImage(
   listingId: string,
   file: File,
   sortOrder: number,
+  imageId: string = crypto.randomUUID(),
 ): Promise<string> {
   if (!supabase) throw new Error('Supabase not configured')
   const extensions: Record<string, string> = {
@@ -392,22 +403,31 @@ export async function uploadListingImage(
   const ext = extensions[file.type]
   if (!ext || file.size > 10 * 1024 * 1024)
     throw new Error('Choose a JPG, PNG or WebP image up to 10 MB.')
-  const path = `${listingId}/${crypto.randomUUID()}.${ext}`
+  const path = `${listingId}/${imageId}.${ext}`
   const { error: uploadError } = await supabase.storage
     .from('listing-images')
     .upload(path, file, { upsert: false })
-  if (uploadError) throw uploadError
+  // A retry uses the same file ID, including when the upload succeeded but its response was lost.
+  if (
+    uploadError &&
+    String(uploadError.statusCode) !== '409' &&
+    uploadError.message !== 'The resource already exists'
+  )
+    throw uploadError
 
-  const { error: insertError } = await supabase.from('listing_images').insert({
-    listing_id: listingId,
-    storage_path: path,
-    alt_text: file.name.replace(/\.[^.]+$/, ''),
-    sort_order: sortOrder,
-  })
-  if (insertError) {
-    await supabase.storage.from('listing-images').remove([path])
-    throw insertError
-  }
+  const { error: insertError } = await supabase.from('listing_images').upsert(
+    {
+      id: imageId,
+      listing_id: listingId,
+      storage_path: path,
+      alt_text: file.name.replace(/\.[^.]+$/, ''),
+      sort_order: sortOrder,
+    },
+    { onConflict: 'id', ignoreDuplicates: true },
+  )
+  // Do not delete on an unknown response: the row may already have committed.
+  // Retrying repairs either the metadata or cover without duplicating the photo.
+  if (insertError) throw insertError
 
   // Update cover_image_path if this is the first image
   if (sortOrder === 0) {
@@ -540,9 +560,13 @@ export async function updateListingPublished(listingId: string, isPublished: boo
   return optimisticWrite(
     'listing:' + listingId,
     [
-      editRows(['project-listings', 'business-listings', 'listing'], listingId, {
-        is_published: isPublished,
-      }),
+      editRows(
+        ['project-listings', 'business-listings', 'managed-listings', 'listing'],
+        listingId,
+        {
+          is_published: isPublished,
+        },
+      ),
     ],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
@@ -553,4 +577,46 @@ export async function updateListingPublished(listingId: string, isPublished: boo
       if (error) throw error
     },
   )
+}
+
+export type ManagedListing = Pick<
+  ListingDetail,
+  'id' | 'title' | 'kind' | 'price_label' | 'is_published' | 'workspace_project_id'
+>
+/** Only table columns; descriptions, template payloads and photos load on expansion. */
+export async function fetchManagedListings(ownerId: string): Promise<ManagedListing[]> {
+  if (!supabase) return []
+  const [items, links] = await Promise.all([
+    (async () => {
+      const rows: Omit<ManagedListing, 'workspace_project_id'>[] = []
+      for (let start = 0; ; start += 500) {
+        const { data, error } = await supabase!
+          .from('marketplace_listings')
+          .select('id,title,kind,price_label,is_published')
+          .eq('owner_id', ownerId)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(start, start + 499)
+        if (error) throw error
+        rows.push(...(data as typeof rows))
+        if (data.length < 500) return rows
+      }
+    })(),
+    (async () => {
+      const rows: { listing_id: string; project_id: string | null }[] = []
+      for (let start = 0; ; start += 500) {
+        const { data, error } = await supabase!
+          .from('listing_money_links')
+          .select('listing_id,project_id')
+          .eq('owner_id', ownerId)
+          .order('listing_id')
+          .range(start, start + 499)
+        if (error) throw error
+        rows.push(...data)
+        if (data.length < 500) return rows
+      }
+    })(),
+  ])
+  const projects = new Map(links.map((link) => [link.listing_id, link.project_id]))
+  return items.map((item) => ({ ...item, workspace_project_id: projects.get(item.id) ?? null }))
 }

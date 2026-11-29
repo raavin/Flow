@@ -6,7 +6,7 @@ import { AppButton, AppCard, AppInput, AppSelect, FieldLabel, SectionHeading } f
 
 import { MoneyViews } from '@/components/section-views'
 import { MoneyActivityTable } from '@/components/money-activity'
-import { MoneyEntryForm } from '@/components/money-entry-form'
+import { MoneyEntryForm } from '@/components/lazy-money-entry'
 import { MoneyProjectFilter, useMoneyScope } from '@/components/money-scope'
 import { useAppStore } from '@/hooks/useAppStore'
 import { fetchBudgetPlan } from '@/lib/budget-ledger'

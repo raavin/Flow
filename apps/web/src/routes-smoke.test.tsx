@@ -309,9 +309,9 @@ it('closes the project chooser on Escape or an outside click', async () => {
 })
 
 it('keeps owner-only budgets out of both project navigation layouts for collaborators', async () => {
-  const detail = await projectApi.fetchProjectDetail('sample-party')
+  const detail = await projectApi.fetchProjectHeader('sample-party')
   if (!detail) throw new Error('Project fixture is missing')
-  vi.spyOn(projectApi, 'fetchProjectDetail').mockResolvedValue({
+  vi.spyOn(projectApi, 'fetchProjectHeader').mockResolvedValue({
     ...detail,
     ownerId: 'another-owner',
   })

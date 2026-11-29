@@ -16,4 +16,7 @@ for (const key of eager) {
 const pages = Object.keys(manifest).filter((key) => key.startsWith('src/pages/'))
 assert(pages.length >= 20, `Expected feature chunks; found only ${pages.length}`)
 assert(manifest['src/components/rich-post-editor.tsx']?.isDynamicEntry, 'Editor must load on demand')
-console.log(`Verified ${pages.length} lazy page modules and a separate editor chunk.`)
+for (const form of ['marketplace-offer-form', 'sale-editor', 'money-entry-form']) {
+  assert(manifest[`src/components/${form}.tsx`]?.isDynamicEntry, `${form} must load on demand`)
+}
+console.log(`Verified ${pages.length} lazy page modules and separate editor/form chunks.`)
