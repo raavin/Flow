@@ -49,6 +49,9 @@ it('opens the event form on demand, focuses it and closes it without saving', as
   expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'New event' }))
   expect(screen.getByLabelText('Title')).toHaveFocus()
+  expect(screen.getByLabelText('Starts')).toHaveValue(
+    new Date().toLocaleDateString('en-CA') + 'T09:00',
+  )
   expect(screen.getByRole('button', { name: 'New event' })).toBeDisabled()
   fireEvent.change(screen.getByLabelText('Title'), {
     target: { value: 'Draft event' },
@@ -107,6 +110,7 @@ it('moves Day and Week by their own periods and keeps the date picker in sync', 
   })
   fireEvent.click(screen.getByRole('button', { name: 'Day' }))
   expect(screen.getByLabelText('Go to date')).toHaveValue('2026-10-14')
+  expect(screen.getByRole('heading', { name: 'Wed, 14 Oct 2026' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Next period' }))
   expect(screen.getByLabelText('Go to date')).toHaveValue('2026-10-15')
   fireEvent.click(screen.getByRole('button', { name: 'Previous period' }))
