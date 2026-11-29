@@ -1,3 +1,4 @@
+import { queryClient } from './query-client'
 import { supabase } from './supabase'
 import { assertBudgetAmount, parseBudgetAmount } from './budget'
 
@@ -217,6 +218,7 @@ export function createSaleCommand() {
       p_request: requests.get(key),
     })
     if (error) throw error
+    void queryClient.invalidateQueries({ queryKey: ['calendar-linked'] })
     return result as string
   }
 }

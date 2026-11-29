@@ -1,10 +1,10 @@
-import { optimisticWrite, editRows, removeRows, insertRow } from './optimistic'
-import { RRule, RRuleSet, rrulestr } from 'rrule'
+import { DateTime } from 'luxon'
 import { supabase } from './supabase'
-import { syncCalendarCoordinationObject } from './coordination-objects'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
+import { optimisticWrite, editRows, insertRow, removeRows } from './optimistic'
+import { dateOnlyEnd, overlaps, recurringStarts, shiftDay, validateRule } from './calendar-dates'
+export { buildRRule, describeRRule, toIsoDate } from './calendar-dates'
+export type { RecurrenceConfig } from './calendar-dates'
+export type RecurringEditScope = 'this' | 'future' | 'all'
 export type CalendarEventRow = {
   id: string
   projectId: string | null
@@ -17,559 +17,299 @@ export type CalendarEventRow = {
   isAllDay: boolean
   color: string | null
   timezone: string
+  location: string
+  meetingUrl: string
+  availability: 'busy' | 'free'
+  reminderMinutes: number | null
+  version: number
 }
-
 export type CalendarEventException = {
   id: string
   eventId: string
-  originalDate: string // YYYY-MM-DD
+  originalDate: string
   exceptionType: 'deleted' | 'modified'
   newTitle: string | null
   newStartsAt: string | null
   newEndsAt: string | null
   newNotes: string | null
+  overrides?: Partial<CalendarEventRow>
 }
-
-// A single calendar occurrence — may be the master event or an expanded instance
-export type CalendarOccurrence = {
-  // Unique per occurrence: eventId for one-off; eventId_YYYY-MM-DD for recurring
+export type CalendarOccurrence = CalendarEventRow & {
   key: string
   eventId: string
-  instanceDate: string // YYYY-MM-DD of this occurrence
-  title: string
-  startsAt: string
-  endsAt: string
-  notes: string | null
-  isAllDay: boolean
-  color: string | null
-  projectId: string | null
-  rrule: string | null // null for one-off or expanded exceptions
+  instanceDate: string
   isRecurring: boolean
+  originalStartsAt: string
 }
-
-// Scope for editing/deleting a recurring event occurrence
-export type RecurringEditScope = 'this' | 'future' | 'all'
-
-// ─── Supabase helpers ─────────────────────────────────────────────────────────
-
-function mapRow(row: Record<string, unknown>): CalendarEventRow {
+export type EventInput = Omit<CalendarEventRow, 'id' | 'version'>
+function mapRow(r: Record<string, unknown>): CalendarEventRow {
   return {
-    id: row.id as string,
-    projectId: (row.project_id as string | null) ?? null,
-    ownerId: row.owner_id as string,
-    title: row.title as string,
-    startsAt: row.starts_at as string,
-    endsAt: row.ends_at as string,
-    notes: (row.notes as string | null) ?? null,
-    rrule: (row.rrule as string | null) ?? null,
-    isAllDay: (row.is_all_day as boolean) ?? false,
-    color: (row.color as string | null) ?? null,
-    timezone: (row.timezone as string) ?? 'UTC',
+    id: r.id as string,
+    projectId: r.project_id as string | null,
+    ownerId: r.owner_id as string,
+    title: r.title as string,
+    startsAt: r.starts_at as string,
+    endsAt: r.ends_at as string,
+    notes: r.notes as string | null,
+    rrule: r.rrule as string | null,
+    isAllDay: Boolean(r.is_all_day),
+    color: r.color as string | null,
+    timezone: (r.timezone as string) || 'UTC',
+    location: (r.location as string) || '',
+    meetingUrl: (r.meeting_url as string) || '',
+    availability: r.availability === 'free' ? 'free' : 'busy',
+    reminderMinutes: (r.reminder_minutes as number | null) ?? null,
+    version: (r.version as number) || 1,
   }
 }
-
-function mapException(row: Record<string, unknown>): CalendarEventException {
-  return {
-    id: row.id as string,
-    eventId: row.event_id as string,
-    originalDate: row.original_date as string,
-    exceptionType: row.exception_type as 'deleted' | 'modified',
-    newTitle: (row.new_title as string | null) ?? null,
-    newStartsAt: (row.new_starts_at as string | null) ?? null,
-    newEndsAt: (row.new_ends_at as string | null) ?? null,
-    newNotes: (row.new_notes as string | null) ?? null,
-  }
-}
-
-// ─── Fetch ────────────────────────────────────────────────────────────────────
-
 export async function fetchCalendarEventsInRange(
-  rangeStart: string,
-  rangeEnd: string,
+  start: string,
+  end: string,
+  signal?: AbortSignal,
+  remindersFor?: string,
 ): Promise<CalendarEventRow[]> {
-  // Fetch events that either:
-  // - start within range (one-off)
-  // - are recurring (we expand client-side)
-  // - started before range end (for multi-day events)
-  const { data, error } = await supabase!
-    .from('calendar_events')
-    .select('*')
-    .or(`rrule.not.is.null,and(starts_at.lte.${rangeEnd},ends_at.gte.${rangeStart})`)
-    .order('starts_at', { ascending: true })
-
-  if (error) throw error
-  return (data ?? []).map(mapRow)
+  if (!supabase) return []
+  const rows: CalendarEventRow[] = []
+  for (let page = 0; ; page++) {
+    let q = supabase
+      .from('calendar_events')
+      .select('*')
+      .or(`rrule.not.is.null,and(starts_at.lt.${end},ends_at.gt.${start})`)
+      .order('id')
+      .range(page * 500, page * 500 + 499)
+    if (remindersFor) q = q.eq('owner_id', remindersFor).not('reminder_minutes', 'is', null)
+    if (signal) q = q.abortSignal(signal)
+    const { data, error } = await q
+    if (error) throw error
+    rows.push(...(data ?? []).map(mapRow))
+    if ((data?.length ?? 0) < 500) return rows
+  }
 }
-
 export async function fetchAllCalendarEvents(): Promise<CalendarEventRow[]> {
-  const { data, error } = await supabase!
-    .from('calendar_events')
-    .select('*')
-    .order('starts_at', { ascending: true })
-
-  if (error) throw error
-  return (data ?? []).map(mapRow)
+  return fetchCalendarEventsInRange('1900-01-01T00:00:00Z', '2101-01-01T00:00:00Z')
 }
-
-export async function fetchExceptionsForEvents(eventIds: string[]): Promise<CalendarEventException[]> {
-  if (!eventIds.length) return []
-  const { data, error } = await supabase!
-    .from('calendar_event_exceptions')
-    .select('*')
-    .in('event_id', eventIds)
-
+export async function fetchCalendarEvent(id: string) {
+  const { data, error } = await supabase!.from('calendar_events').select('*').eq('id', id).single()
   if (error) throw error
-  return (data ?? []).map(mapException)
+  return mapRow(data)
 }
-
-// ─── Occurrence expansion ─────────────────────────────────────────────────────
-
-/**
- * Expands a list of CalendarEventRow records (including recurring) into
- * individual CalendarOccurrence objects for the given date range.
- * Applies exceptions (deleted/modified occurrences) before returning.
- */
+export async function fetchExceptionsForEvents(
+  ids: string[],
+  signal?: AbortSignal,
+): Promise<CalendarEventException[]> {
+  if (!supabase || !ids.length) return []
+  const rows: CalendarEventException[] = []
+  for (let i = 0; i < ids.length; i += 100)
+    for (let page = 0; ; page++) {
+      let q = supabase
+        .from('calendar_event_exceptions')
+        .select('*')
+        .in('event_id', ids.slice(i, i + 100))
+        .order('id')
+        .range(page * 500, page * 500 + 499)
+      if (signal) q = q.abortSignal(signal)
+      const { data, error } = await q
+      if (error) throw error
+      rows.push(
+        ...(data ?? []).map((r) => ({
+          id: r.id,
+          eventId: r.event_id,
+          originalDate: r.original_date,
+          exceptionType: r.exception_type,
+          newTitle: r.new_title,
+          newStartsAt: r.new_starts_at,
+          newEndsAt: r.new_ends_at,
+          newNotes: r.new_notes,
+          overrides: r.overrides ?? {},
+        })),
+      )
+      if ((data?.length ?? 0) < 500) break
+    }
+  return rows
+}
 export function expandOccurrences(
   events: CalendarEventRow[],
   exceptions: CalendarEventException[],
-  rangeStart: Date,
-  rangeEnd: Date,
+  from: Date,
+  to: Date,
 ): CalendarOccurrence[] {
-  const exMap = new Map<string, CalendarEventException>()
-  for (const ex of exceptions) {
-    exMap.set(`${ex.eventId}_${ex.originalDate}`, ex)
-  }
-
-  const results: CalendarOccurrence[] = []
-
+  const out: CalendarOccurrence[] = []
+  const exByEvent = new Map<string, CalendarEventException[]>()
+  for (const ex of exceptions) exByEvent.set(ex.eventId, [...(exByEvent.get(ex.eventId) ?? []), ex])
   for (const event of events) {
-    if (!event.rrule) {
-      // One-off event: include if it overlaps the range
-      const start = new Date(event.startsAt)
-      const end = new Date(event.endsAt)
-      if (start <= rangeEnd && end >= rangeStart) {
-        results.push(oneOffOccurrence(event))
-      }
-      continue
+    const base = {
+      ...event,
+      endsAt: event.isAllDay ? `${dateOnlyEnd(event.endsAt)}T00:00:00.000Z` : event.endsAt,
     }
-
-    // Recurring event: expand using rrule
-    const masterStart = new Date(event.startsAt)
-    const masterEnd = new Date(event.endsAt)
-    const durationMs = masterEnd.getTime() - masterStart.getTime()
-
-    let occurrenceDates: Date[]
+    const duration = new Date(base.endsAt).getTime() - new Date(base.startsAt).getTime()
+    const zone = base.isAllDay ? 'UTC' : base.timezone
+    const exs = exByEvent.get(base.id) ?? []
+    const map = new Map(exs.map((ex) => [ex.originalDate, ex]))
+    let dates: Date[]
     try {
-      const rule = rrulestr(event.rrule, { dtstart: masterStart, forceset: true }) as RRuleSet
-      // Add EXDATE for deleted occurrences so rrule itself skips them
-      // (we'll also filter below, but this avoids showing deleted ones)
-      occurrenceDates = rule.between(rangeStart, rangeEnd, true)
+      dates = base.rrule
+        ? recurringStarts(
+            base.rrule,
+            base.startsAt,
+            zone,
+            new Date(from.getTime() - Math.max(0, duration) - 86400000),
+            new Date(to.getTime() + 86400000),
+          )
+        : [new Date(base.startsAt)]
     } catch {
-      // Fallback: just include the master start if in range
-      occurrenceDates = masterStart >= rangeStart && masterStart <= rangeEnd ? [masterStart] : []
+      dates = [new Date(base.startsAt)]
     }
-
-    for (const occDate of occurrenceDates) {
-      const dateKey = toIsoDate(occDate)
-      const exKey = `${event.id}_${dateKey}`
-      const exception = exMap.get(exKey)
-
-      if (exception?.exceptionType === 'deleted') continue
-
-      const occStart = exception?.newStartsAt ? new Date(exception.newStartsAt) : occDate
-      const occEnd = exception?.newEndsAt
-        ? new Date(exception.newEndsAt)
-        : new Date(occDate.getTime() + durationMs)
-
-      results.push({
-        key: `${event.id}_${dateKey}`,
-        eventId: event.id,
-        instanceDate: dateKey,
-        title: exception?.newTitle ?? event.title,
-        startsAt: occStart.toISOString(),
-        endsAt: occEnd.toISOString(),
-        notes: exception?.newNotes ?? event.notes,
-        isAllDay: event.isAllDay,
-        color: event.color,
-        projectId: event.projectId,
-        rrule: event.rrule,
-        isRecurring: true,
-      })
+    const seen = new Set<string>()
+    function add(date: Date, ex?: CalendarEventException) {
+      const day = DateTime.fromJSDate(date, { zone }).toISODate()!
+      if (seen.has(day) || ex?.exceptionType === 'deleted') return
+      seen.add(day)
+      const occurrence = {
+        ...base,
+        ...ex?.overrides,
+        title: ex?.newTitle ?? base.title,
+        notes: ex?.newNotes ?? base.notes,
+        startsAt: ex?.newStartsAt ?? date.toISOString(),
+        endsAt: ex?.newEndsAt ?? new Date(date.getTime() + duration).toISOString(),
+      }
+      if (ex?.overrides) Object.assign(occurrence, ex.overrides)
+      if (occurrence.isAllDay) occurrence.endsAt = `${dateOnlyEnd(occurrence.endsAt)}T00:00:00.000Z`
+      if (overlaps(occurrence.startsAt, occurrence.endsAt, from, to))
+        out.push({
+          ...occurrence,
+          key: base.rrule ? `${base.id}_${day}` : base.id,
+          eventId: base.id,
+          instanceDate: day,
+          isRecurring: Boolean(base.rrule),
+          originalStartsAt: date.toISOString(),
+        })
     }
+    dates.forEach((date) => add(date, map.get(DateTime.fromJSDate(date, { zone }).toISODate()!)))
+    // A moved exception may enter this window from a different month/year.
+    for (const ex of exs)
+      if (
+        ex.exceptionType === 'modified' &&
+        ex.newStartsAt &&
+        ex.newEndsAt &&
+        overlaps(ex.newStartsAt, ex.newEndsAt, from, to)
+      ) {
+        const original = DateTime.fromISO(
+          `${ex.originalDate}T${DateTime.fromISO(base.startsAt, { zone }).toFormat('HH:mm:ss')}`,
+          { zone },
+        ).toJSDate()
+        add(original, ex)
+      }
   }
-
-  return results.sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.title.localeCompare(b.title))
 }
-
-function oneOffOccurrence(event: CalendarEventRow): CalendarOccurrence {
+export function calendarPayload(event: EventInput) {
   return {
-    key: event.id,
-    eventId: event.id,
-    instanceDate: event.startsAt.slice(0, 10),
-    title: event.title,
-    startsAt: event.startsAt,
-    endsAt: event.endsAt,
+    title: event.title.trim(),
+    starts_at: event.startsAt,
+    ends_at: event.endsAt,
+    project_id: event.projectId,
     notes: event.notes,
-    isAllDay: event.isAllDay,
+    rrule: event.rrule,
+    is_all_day: event.isAllDay,
     color: event.color,
-    projectId: event.projectId,
-    rrule: null,
-    isRecurring: false,
+    timezone: event.timezone,
+    location: event.location,
+    meeting_url: event.meetingUrl,
+    availability: event.availability,
+    reminder_minutes: event.reminderMinutes,
   }
 }
-
-// ─── RRULE builder ────────────────────────────────────────────────────────────
-
-export type RecurrenceConfig = {
-  freq: 'daily' | 'weekly' | 'monthly' | 'yearly'
-  interval: number
-  byweekday?: number[] // 0=Mon … 6=Sun
-  endType: 'never' | 'date' | 'count'
-  until?: string // YYYY-MM-DD
-  count?: number
+export type CalendarWrite = {
+  id: string
+  version: number
+  action: 'save' | 'delete'
+  scope: RecurringEditScope
+  event?: EventInput
+  instanceDate?: string
+  originalStartsAt?: string
+  beforeRule?: string
+  newId?: string
 }
-
-const FREQ_MAP = {
-  daily: RRule.DAILY,
-  weekly: RRule.WEEKLY,
-  monthly: RRule.MONTHLY,
-  yearly: RRule.YEARLY,
-} as const
-
-const WEEKDAY_MAP = [RRule.MO, RRule.TU, RRule.WE, RRule.TH, RRule.FR, RRule.SA, RRule.SU]
-
-export function buildRRule(config: RecurrenceConfig, dtstart: Date): string {
-  const options: ConstructorParameters<typeof RRule>[0] = {
-    freq: FREQ_MAP[config.freq],
-    interval: config.interval,
-    dtstart,
-  }
-
-  if (config.byweekday?.length) {
-    options.byweekday = config.byweekday.map((d) => WEEKDAY_MAP[d])
-  }
-
-  if (config.endType === 'date' && config.until) {
-    options.until = new Date(`${config.until}T23:59:59Z`)
-  } else if (config.endType === 'count' && config.count) {
-    options.count = config.count
-  }
-
-  return new RRule(options).toString()
-}
-
-export function describeRRule(rruleStr: string): string {
-  try {
-    return rrulestr(rruleStr).toText()
-  } catch {
-    return rruleStr
-  }
-}
-
-// ─── Create ───────────────────────────────────────────────────────────────────
-
-export async function createCalendarEvent(params: {
-  ownerId: string
-  title: string
-  startsAt: string
-  endsAt: string
-  projectId?: string | null
-  notes?: string | null
-  rrule?: string | null
-  isAllDay?: boolean
-  color?: string | null
-  timezone?: string
-}): Promise<CalendarEventRow> {
-  const id = crypto.randomUUID()
-
-  return optimisticWrite(
-    'new-event:' + id,
-    [
-      insertRow(['calendar-events'], {
-        id,
-        ...params,
-        projectId: params.projectId ?? null,
-        rrule: params.rrule ?? null,
-        notes: params.notes ?? null,
-        color: params.color ?? null,
-        isAllDay: params.isAllDay ?? false,
-        timezone: params.timezone ?? 'UTC',
-        _pending: true,
-      }),
-    ],
-    async () => {
-      const { data, error } = await supabase!
-        .from('calendar_events')
-        .insert({
-          id,
-          owner_id: params.ownerId,
-          title: params.title,
-          starts_at: params.startsAt,
-          ends_at: params.endsAt,
-          project_id: params.projectId ?? null,
-          notes: params.notes ?? null,
-          rrule: params.rrule ?? null,
-          is_all_day: params.isAllDay ?? false,
-          color: params.color ?? null,
-          timezone: params.timezone ?? 'UTC',
-        })
-        .select()
-        .single()
-
-      if (error) throw error
-      const event = mapRow(data as Record<string, unknown>)
-      await syncCalendarCoordinationObject({
-        eventId: event.id,
-        ownerId: params.ownerId,
-        title: event.title,
-        startsAt: event.startsAt,
-        endsAt: event.endsAt,
-        projectId: event.projectId,
-      })
-      return event
-    },
-  )
-}
-
-// ─── Update ───────────────────────────────────────────────────────────────────
-
-/**
- * Update a calendar event.
- * For recurring events, scope controls which occurrences are affected:
- *   'all'    — update the master record (affects all future un-excepted occurrences)
- *   'future' — split: create exception (deleted) for all from instanceDate, create new event
- *   'this'   — create a 'modified' exception for just this occurrence date
- */
-export async function updateCalendarEvent(params: {
-  eventId: string
-  ownerId: string
-  title: string
-  startsAt: string
-  endsAt: string
-  projectId?: string | null
-  notes?: string | null
-  rrule?: string | null
-  isAllDay?: boolean
-  color?: string | null
-  timezone?: string
-  scope?: RecurringEditScope
-  instanceDate?: string // required when scope is 'this' or 'future'
-}): Promise<void> {
-  return optimisticWrite(
-    'event:' + params.eventId,
-    !params.scope || params.scope === 'all' || !params.instanceDate
-      ? [
-          editRows(['calendar-events', 'project-detail'], params.eventId, {
-            ...params,
-            projectId: params.projectId ?? null,
-            notes: params.notes ?? null,
-            rrule: params.rrule ?? null,
-            color: params.color ?? null,
-            isAllDay: params.isAllDay ?? false,
-          }),
+export async function writeCalendarEvent(input: CalendarWrite) {
+  if (input.event) validateRule(input.event.rrule)
+  const patch = input.event ? { ...input.event, version: input.version + 1 } : {}
+  const changes =
+    input.scope === 'all'
+      ? input.action === 'delete'
+        ? [removeRows(['calendar-events'], input.id)]
+        : input.version === 0
+          ? [insertRow(['calendar-events'], { id: input.id, ...patch })]
+          : [editRows(['calendar-events'], input.id, patch)]
+      : []
+  if (input.scope === 'this' && input.instanceDate)
+    changes.push({
+      keys: ['calendar-exceptions'],
+      apply(data) {
+        const rows = Array.isArray(data) ? (data as CalendarEventException[]) : []
+        return [
+          ...rows.filter((r) => r.eventId !== input.id || r.originalDate !== input.instanceDate),
+          {
+            id: `${input.id}_${input.instanceDate}`,
+            eventId: input.id,
+            originalDate: input.instanceDate,
+            exceptionType: input.action === 'delete' ? 'deleted' : 'modified',
+            newTitle: input.event?.title ?? null,
+            newStartsAt: input.event?.startsAt ?? null,
+            newEndsAt: input.event?.endsAt ?? null,
+            newNotes: input.event?.notes ?? null,
+            overrides: input.event ?? {},
+          },
         ]
-      : [],
-    async () => {
-      const scope = params.scope ?? 'all'
-
-      if (scope === 'all' || !params.instanceDate) {
-        // Just update the master row
-        const { error } = await supabase!
-          .from('calendar_events')
-          .update({
-            title: params.title,
-            starts_at: params.startsAt,
-            ends_at: params.endsAt,
-            project_id: params.projectId ?? null,
-            notes: params.notes ?? null,
-            rrule: params.rrule ?? null,
-            is_all_day: params.isAllDay ?? false,
-            color: params.color ?? null,
-            timezone: params.timezone ?? 'UTC',
-          })
-          .eq('id', params.eventId)
-
-        if (error) throw error
-        await syncCalendarCoordinationObject({
-          eventId: params.eventId,
-          ownerId: params.ownerId,
-          title: params.title,
-          startsAt: params.startsAt,
-          endsAt: params.endsAt,
-          projectId: params.projectId ?? null,
-        })
-        return
-      }
-
-      if (scope === 'this') {
-        // Upsert a 'modified' exception for this specific occurrence
-        const { error } = await supabase!.from('calendar_event_exceptions').upsert(
-          {
-            event_id: params.eventId,
-            original_date: params.instanceDate,
-            exception_type: 'modified',
-            new_title: params.title,
-            new_starts_at: params.startsAt,
-            new_ends_at: params.endsAt,
-            new_notes: params.notes ?? null,
-          },
-          { onConflict: 'event_id,original_date' },
-        )
-
-        if (error) throw error
-        return
-      }
-
-      // scope === 'future': terminate original series before instanceDate, create new series
-      if (scope === 'future') {
-        // Fetch the original master to get its rrule
-        const { data: master, error: fetchErr } = await supabase!
-          .from('calendar_events')
-          .select('*')
-          .eq('id', params.eventId)
-          .single()
-
-        if (fetchErr || !master) throw fetchErr ?? new Error('Event not found')
-
-        // Set UNTIL on the original rrule to the day before instanceDate
-        const until = new Date(`${params.instanceDate}T00:00:00Z`)
-        until.setDate(until.getDate() - 1)
-
-        let updatedOriginalRRule: string | null = master.rrule as string | null
-        if (updatedOriginalRRule) {
-          try {
-            const parsed = rrulestr(updatedOriginalRRule)
-            const opts = { ...parsed.options, until }
-            opts.count = null
-            updatedOriginalRRule = new RRule(opts).toString()
-          } catch {
-            updatedOriginalRRule = null
-          }
-        }
-
-        // Update original to end before instanceDate
-        const { error: updateErr } = await supabase!
-          .from('calendar_events')
-          .update({ rrule: updatedOriginalRRule })
-          .eq('id', params.eventId)
-
-        if (updateErr) throw updateErr
-
-        // Create new event starting from instanceDate
-        await createCalendarEvent({
-          ownerId: params.ownerId,
-          title: params.title,
-          startsAt: params.startsAt,
-          endsAt: params.endsAt,
-          projectId: params.projectId ?? null,
-          notes: params.notes ?? null,
-          rrule: params.rrule ?? null,
-          isAllDay: params.isAllDay ?? false,
-          color: params.color ?? null,
-          timezone: params.timezone ?? 'UTC',
-        })
-      }
-    },
-  )
-}
-
-// ─── Delete ───────────────────────────────────────────────────────────────────
-
-export async function deleteCalendarEvent(
-  eventId: string,
-  scope: RecurringEditScope = 'all',
-  instanceDate?: string,
-): Promise<void> {
-  return optimisticWrite(
-    'event:' + eventId,
-    scope === 'all' ? [removeRows(['calendar-events', 'project-detail'], eventId)] : [],
-    async () => {
-      if (scope === 'all') {
-        const { error } = await supabase!.from('calendar_events').delete().eq('id', eventId)
-        if (error) throw error
-        return
-      }
-
-      if (scope === 'this' && instanceDate) {
-        // Insert a 'deleted' exception
-        const { error } = await supabase!.from('calendar_event_exceptions').upsert(
-          {
-            event_id: eventId,
-            original_date: instanceDate,
-            exception_type: 'deleted',
-          },
-          { onConflict: 'event_id,original_date' },
-        )
-
-        if (error) throw error
-        return
-      }
-
-      if (scope === 'future' && instanceDate) {
-        // Set UNTIL on original rrule to the day before instanceDate
-        const { data: master, error: fetchErr } = await supabase!
-          .from('calendar_events')
-          .select('rrule')
-          .eq('id', eventId)
-          .single()
-
-        if (fetchErr || !master) throw fetchErr ?? new Error('Event not found')
-
-        const until = new Date(`${instanceDate}T00:00:00Z`)
-        until.setDate(until.getDate() - 1)
-
-        let updatedRRule: string | null = master.rrule as string | null
-        if (updatedRRule) {
-          try {
-            const parsed = rrulestr(updatedRRule)
-            const opts = { ...parsed.options, until }
-            opts.count = null
-            updatedRRule = new RRule(opts).toString()
-          } catch {
-            updatedRRule = null
-          }
-        }
-
-        const { error } = await supabase!
-          .from('calendar_events')
-          .update({ rrule: updatedRRule })
-          .eq('id', eventId)
-
-        if (error) throw error
-      }
-    },
-  )
-}
-
-// ─── Guests ───────────────────────────────────────────────────────────────────
-
-export async function addGuest(eventId: string, profileId: string, displayName: string): Promise<void> {
-  const { error } = await supabase!.from('calendar_event_guests').insert({
-    event_id: eventId,
-    profile_id: profileId,
-    display_name: displayName,
+      },
+    })
+  return optimisticWrite('event:' + input.id, changes, async () => {
+    const { data, error } = await supabase!.rpc('manage_calendar_event', {
+      p_id: input.id,
+      p_version: input.version,
+      p_action: input.action,
+      p_scope: input.scope,
+      p_data: input.event ? calendarPayload(input.event) : {},
+      p_instance: input.instanceDate ?? null,
+      p_before_rule: input.beforeRule ?? null,
+      p_new_id: input.newId ?? null,
+    })
+    if (error) throw error
+    return data as string
   })
-  if (error && !error.message.includes('unique')) throw error
 }
-
-export async function updateGuestRsvp(
-  guestId: string,
-  rsvpState: 'accepted' | 'declined' | 'tentative',
-): Promise<void> {
-  const { error } = await supabase!
-    .from('calendar_event_guests')
-    .update({ rsvp_state: rsvpState })
-    .eq('id', guestId)
-  if (error) throw error
+// Compatibility for AI-created events; all paths use the same validated command.
+export async function createCalendarEvent(
+  p: Partial<EventInput> & Pick<EventInput, 'ownerId' | 'title' | 'startsAt' | 'endsAt'>,
+) {
+  const id = crypto.randomUUID()
+  const event: EventInput = {
+    projectId: null,
+    notes: null,
+    rrule: null,
+    isAllDay: false,
+    color: null,
+    timezone: 'UTC',
+    location: '',
+    meetingUrl: '',
+    availability: 'busy',
+    reminderMinutes: null,
+    ...p,
+  }
+  await writeCalendarEvent({
+    id,
+    version: 0,
+    action: 'save',
+    scope: 'all',
+    event,
+  })
+  return { id, version: 1, ...event }
 }
-
-// ─── Utility ──────────────────────────────────────────────────────────────────
-
-function toIsoDate(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+export function occurrenceOnDay(o: CalendarOccurrence, day: string, zone: string) {
+  if (o.isAllDay) return o.startsAt.slice(0, 10) <= day && dateOnlyEnd(o.endsAt) > day
+  return overlaps(
+    o.startsAt,
+    o.endsAt,
+    DateTime.fromISO(day, { zone }).toJSDate(),
+    DateTime.fromISO(shiftDay(day, 1), { zone }).toJSDate(),
+  )
 }
-
-export { toIsoDate }

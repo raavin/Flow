@@ -37,6 +37,7 @@ export const jobDetailRoute = createRoute({
 export const calendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'calendar',
+  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined, eventId: typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined}),
   component: lazyRouteComponent(() => import('@/pages/calendar'), 'CalendarPage'),
 })
 
@@ -272,6 +273,7 @@ export const projectConversationRoute = createRoute({
 export const projectCalendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'projects/$projectId/calendar',
+  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined, eventId: typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined}),
   component: lazyRouteComponent(() => import('@/pages/projects'), 'ProjectCalendarPage'),
 })
 

@@ -111,6 +111,9 @@ export class OptimisticWrites {
     let success = false
     try {
       const result = await work
+      if (changes.some(change => change.keys.some(key => ['project-detail','projects','coordination-objects','calendar-events','calendar-exceptions'].includes(key)))) {
+        void this.client.invalidateQueries({ queryKey: ['calendar-linked'] })
+      }
       success = true
       return result
     } finally {

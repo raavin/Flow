@@ -12,8 +12,6 @@ import type { CalendarEvent, Milestone, Project } from '@superapp/types'
 import { supabase } from './supabase'
 import { createActivity, createNotification } from './coordination'
 import {
-  archiveCoordinationObjectBySource,
-  syncCalendarCoordinationObject,
   syncProjectCoordinationObject,
   syncTaskCoordinationObject,
 } from './coordination-objects'
@@ -479,54 +477,9 @@ export async function resizeMilestoneBoundary(milestoneId: string, boundary: 'st
   )
 }
 
-export async function createCalendarEvent(input: {
-  ownerId: string
-  title: string
-  startsAt: string
-  endsAt: string
-  projectId?: string | null
-  notes?: string
-}) {
-  if (!supabase) throw new Error('Supabase is not configured.')
-  const { data: event, error } = await supabase
-    .from('calendar_events')
-    .insert({
-      owner_id: input.ownerId,
-      title: input.title,
-      starts_at: input.startsAt,
-      ends_at: input.endsAt,
-      project_id: input.projectId ?? null,
-      notes: input.notes ?? null,
-    })
-    .select('id, project_id, title, starts_at, ends_at, notes')
-    .single<EventRow>()
-  if (error) throw error
-  await createNotification({
-    profileId: input.ownerId,
-    title: 'Event added',
-    body: input.title,
-    kind: 'projects',
-    linkUrl: input.projectId ? `/app/projects/${input.projectId}/calendar` : '/app/calendar',
-  })
-  if (input.projectId) {
-    await createActivity({
-      ownerId: input.ownerId,
-      projectId: input.projectId,
-      activityType: 'event_created',
-      title: 'Calendar event added',
-      detail: input.title,
-    })
-  }
-
-  await syncCalendarCoordinationObject({
-    ownerId: input.ownerId,
-    eventId: event.id,
-    title: event.title,
-    startsAt: event.starts_at,
-    endsAt: event.ends_at,
-    projectId: event.project_id,
-    notes: event.notes,
-  })
+export async function createCalendarEvent(input: {ownerId:string;title:string;startsAt:string;endsAt:string;projectId?:string|null;notes?:string}) {
+  const calendar = await import('./calendar')
+  return calendar.createCalendarEvent(input)
 }
 
 export async function fetchCalendarEvents() {
@@ -549,41 +502,15 @@ export async function updateCalendarEvent(input: {
   projectId?: string | null
   notes?: string
 }) {
-  if (!supabase) throw new Error('Supabase is not configured.')
-
-  const { data: event, error } = await supabase
-    .from('calendar_events')
-    .update({
-      title: input.title,
-      starts_at: input.startsAt,
-      ends_at: input.endsAt,
-      project_id: input.projectId ?? null,
-      notes: input.notes ?? null,
-    })
-    .eq('id', input.eventId)
-    .select('id, project_id, title, starts_at, ends_at, notes')
-    .single<EventRow>()
-
-  if (error) throw error
-
-  await syncCalendarCoordinationObject({
-    ownerId: input.ownerId,
-    eventId: event.id,
-    title: event.title,
-    startsAt: event.starts_at,
-    endsAt: event.ends_at,
-    projectId: event.project_id,
-    notes: event.notes,
-  })
+  const calendar = await import('./calendar')
+  const master = await calendar.fetchCalendarEvent(input.eventId)
+  await calendar.writeCalendarEvent({id:master.id,version:master.version,action:'save',scope:'all',event:{...master,title:input.title,startsAt:input.startsAt,endsAt:input.endsAt,projectId:input.projectId??master.projectId,notes:input.notes??master.notes}})
 }
 
 export async function deleteCalendarEvent(eventId: string) {
-  if (!supabase) throw new Error('Supabase is not configured.')
-
-  const { error } = await supabase.from('calendar_events').delete().eq('id', eventId)
-  if (error) throw error
-
-  await archiveCoordinationObjectBySource('calendar_events', eventId)
+  const calendar = await import('./calendar')
+  const master = await calendar.fetchCalendarEvent(eventId)
+  await calendar.writeCalendarEvent({id:eventId,version:master.version,action:'delete',scope:'all'})
 }
 
 export async function attachListingToProject(projectId: string, listingId: string) {

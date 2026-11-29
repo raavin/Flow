@@ -814,6 +814,7 @@ function BoardSection({
                 >
                   Open plan
                 </Link>
+                {item.sourceTable==='calendar_events'&&item.sourceId?<Link to="/app/calendar" search={{eventId:item.sourceId}} className="ui-button ui-button--secondary">Open event</Link>:<>
                 {item.state !== 'active' ? (
                   <AppButton variant="ghost" onClick={() => onStateChange(item.id, 'active')}>
                     Start
@@ -854,7 +855,8 @@ function BoardSection({
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                )}
+                )}</>}
+
               </div>
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-ink/60">
@@ -1128,6 +1130,7 @@ export function CoordinationDetailPage() {
         </div>
       </AppCard>
 
+      {flowQuery.data?.sourceTable === 'calendar_events' && flowQuery.data.sourceId ? <AppCard><Link to="/app/calendar" search={{eventId:flowQuery.data.sourceId}} className="ui-button ui-button--secondary">Open event in Calendar</Link></AppCard> : null}
       <QueryFeedback query={flowQuery} />
       <MutationFeedback mutation={createProjectMutation} />
       <MutationFeedback mutation={addParticipantMutation} />

@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { CoordinationObject } from '@superapp/types'
 const formatters = new Map<string, Intl.DateTimeFormat>()
 export function calendarDay(
@@ -25,6 +26,6 @@ export function coordinationDays(item: Pick<CoordinationObject, 'time' | 'metada
     legacyAllDay ? value?.slice(0, 10) : calendarDay(value, timeZone)
   return {
     start: day(item.time.startsAt ?? item.time.dueAt),
-    end: day(item.time.endsAt ?? item.time.startsAt ?? item.time.dueAt),
+    end: item.metadata?.calendarExclusiveEnd && item.time.endsAt ? (item.time.isAllDay ? DateTime.fromISO(item.time.endsAt, { zone: 'UTC' }).minus({ days: 1 }).toISODate()! : calendarDay(new Date(new Date(item.time.endsAt).getTime() - 1).toISOString(), timeZone)) : day(item.time.endsAt ?? item.time.startsAt ?? item.time.dueAt),
   }
 }
