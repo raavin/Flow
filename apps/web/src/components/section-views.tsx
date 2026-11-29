@@ -6,10 +6,15 @@ const inactiveClass = 'border-transparent text-ink/65 hover:border-ink/30 hover:
 export function MoneyViews({
   active,
   budgetView,
+  activityProjectId,
 }: {
   active: 'budgets' | 'records'
   budgetView?: string
+  activityProjectId?: string
 }) {
+  const projectId = budgetView?.startsWith('project:') ? budgetView.slice(8) : activityProjectId
+  const fundId = budgetView?.startsWith('fund:') ? budgetView.slice(5) : undefined
+  const waitingForProject = budgetView?.startsWith('allocation:') && !projectId
   return (
     <nav aria-label="Money views" className="flex border-b border-border">
       <Link
@@ -20,21 +25,18 @@ export function MoneyViews({
       >
         Overview
       </Link>
-      <Link
+      {waitingForProject ? <span aria-disabled="true" className={`${linkClass} ${inactiveClass}`}>Activity</span> : <Link
         to="/app/wallet"
         search={{
-          projectId: budgetView?.startsWith('project:') ? budgetView.slice(8) : undefined,
-          fundId: budgetView?.startsWith('fund:') ? budgetView.slice(5) : undefined,
-          scope:
-            budgetView?.startsWith('project:') || budgetView?.startsWith('fund:')
-              ? undefined
-              : 'all',
+          projectId,
+          fundId,
+          scope: projectId || fundId ? undefined : 'all',
         }}
         className={`${linkClass} ${active === 'records' ? activeClass : inactiveClass}`}
         aria-current={active === 'records' ? 'page' : undefined}
       >
         Activity
-      </Link>
+      </Link>}
     </nav>
   )
 }

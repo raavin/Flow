@@ -320,7 +320,7 @@ export function BudgetLedger({
             </button>
           ) : (
             <span className="budget-row-name font-semibold" title={row.name}>
-              {total ? 'Total' : row.name}
+              {total ? 'Budget total' : row.name}
             </span>
           )}
           {row.pending && <span className="ml-2 text-xs font-normal">Saving…</span>}

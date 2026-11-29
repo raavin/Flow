@@ -39,8 +39,10 @@ export function MoneyProjectFilter({
   const { session } = useAppStore()
   const client = useQueryClient()
   const [name, setName] = useState('')
+  const [open, setOpen] = useState(false)
   const groups = useQuery({
     queryKey: ['budget-groups', session?.user.id],
+    enabled: open && !!session,
     queryFn: async () => {
       if (!supabase) return []
       const { data, error } = await supabase.from('budget_groups').select('id,name,project_ids').order('name')
@@ -66,7 +68,7 @@ export function MoneyProjectFilter({
     },
   })
   return (
-    <details className="relative w-full max-w-full sm:w-auto">
+    <details className="relative w-full max-w-full sm:w-auto" onToggle={e => setOpen(e.currentTarget.open)}>
       <summary className="ui-button ui-button--secondary cursor-pointer">
         {label ??
           (!selected.length

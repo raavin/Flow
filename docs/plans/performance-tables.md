@@ -51,6 +51,14 @@ Regression tests cover deferred mounting, details refreshed on reopening, financ
 
 Baseline main JavaScript: approximately 545 kB minified / 160 kB gzip. The main application bundle remains approximately this size; this change primarily removes avoidable requests, delays secondary work and reduces rendering rather than claiming a root bundle reduction. Production round-trip latency and Core Web Vitals need field measurements; no percentage speedup is claimed from synthetic estimates.
 
+## Live verification
+
+The production pass measured budget data rows at **45 px**, down from **89–90 px** in the same desktop Mono view. The native select arrow is visible. Cost details and private receipt controls expand in the table; listing details fetch correctly, and the new-listing form shows Add photos / Take photo before a first save. No test listings, sales or payments were added to the live account.
+
+A follow-up corrects Tailwind's output order, which initially overrode the compact table spacing and select appearance. The inline panel also leaves room for cell padding so it does not force a needless horizontal scrollbar. Activity opened from an allocation stays scoped to that allocation's project.
+
+Direct-path refresh still returns a hosting 404. The Render connector requires confirmation of “Jason Keenan's Workspace” before the existing site's rewrite can be applied. The request is pending; application navigation does work. See [the routing diagnosis](../performance-and-loading.md#render-refresh-issue).
+
 ## References
 
 - [web.dev: The performance effects of too much lazy loading](https://web.dev/articles/lcp-lazy-loading) — eagerly load visible content; reserve lazy loading for offscreen content.
