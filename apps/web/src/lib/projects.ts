@@ -830,10 +830,21 @@ export async function deleteMilestone(milestoneId: string) {
   )
 }
 
-export async function updateTask(taskId: string, input: { title?: string }) {
+export async function updateTask(
+  taskId: string,
+  input: {
+    title?: string
+    dueOn?: string | null
+    assigneeName?: string | null
+    status?: 'todo' | 'doing' | 'done'
+  },
+) {
   if (!supabase) throw new Error('Supabase is not configured.')
   const payload: Record<string, unknown> = {}
   if (input.title !== undefined) payload.title = input.title.trim() || 'Task'
+  if ('dueOn' in input) payload.due_on = input.dueOn || null
+  if ('assigneeName' in input) payload.assignee_name = input.assigneeName || null
+  if (input.status !== undefined) payload.status = input.status
 
   return optimisticWrite('task:' + taskId, [editRows(['project-detail'], taskId, payload)], async () => {
     if (!supabase) throw new Error('Supabase is not configured.')

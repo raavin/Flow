@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppCard, AppInput, AppSelect, SectionHeading } from '@superapp/ui'
 import { AppDialog } from './app-dialog'
+import { ProjectTaskEditor, type ProjectTask } from './project-task-editor'
 import { QueryFeedback, MutationFeedback } from './request-feedback'
 import { useAppStore } from '@/hooks/useAppStore'
 import {
@@ -11,7 +12,7 @@ import {
   fetchCoordinationObjects,
   updateCoordinationObjectState,
 } from '@/lib/coordination-objects'
-import { updateTaskStatus } from '@/lib/projects'
+import { fetchProjectDetail, updateTaskStatus } from '@/lib/projects'
 import { groupCoordinationObjects } from '@/lib/task-groups'
 import type { CoordinationObject } from '@superapp/types'
 
@@ -19,6 +20,12 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
   const { session } = useAppStore()
   const client = useQueryClient()
   const [adding, setAdding] = useState(false)
+  const [editingTask, setEditingTask] = useState<ProjectTask | null>(null)
+  const project = useQuery({
+    queryKey: ['project-detail', projectId],
+    queryFn: () => fetchProjectDetail(projectId!),
+    enabled: !!projectId && !parentId,
+  })
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
   const [filter, setFilter] = useState('open')
@@ -58,6 +65,22 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
         await updateTaskStatus(item.sourceId, done ? 'done' : 'todo')
       await updateCoordinationObjectState(item.id, done ? 'completed' : 'pending')
     },
+    onSuccess: refresh,
+  })
+  const represented = new Set(
+    (tasks.data ?? []).filter((t) => t.sourceTable === 'tasks').map((t) => t.sourceId),
+  )
+  const originalTasks: ProjectTask[] = !parentId
+    ? (project.data?.tasks ?? []).filter((t) => !represented.has(t.id))
+    : []
+  const originals = originalTasks.filter(
+    (t) =>
+      t.title.toLowerCase().includes(search.toLowerCase()) &&
+      (filter === 'all' || (filter === 'done' ? t.status === 'done' : t.status !== 'done')),
+  )
+  const originalStatus = useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      updateTaskStatus(id, done ? 'done' : 'todo'),
     onSuccess: refresh,
   })
   const matches = (tasks.data ?? []).filter(
@@ -102,6 +125,46 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
       </div>
       <QueryFeedback query={tasks} />
       <MutationFeedback mutation={status} />
+      <MutationFeedback mutation={originalStatus} />
+      {projectId && !parentId ? <QueryFeedback query={project} /> : null}
+      {originals.length ? (
+        <ul className="divide-y divide-border" aria-label="Project tasks">
+          {originals.map((task) => (
+            <li key={task.id} className="flex items-center gap-3 py-3">
+              <input
+                type="checkbox"
+                className="h-5 w-5"
+                aria-label={`Complete ${task.title}`}
+                checked={task.status === 'done'}
+                disabled={project.data?.ownerId !== session?.user.id || originalStatus.isPending}
+                onChange={(e) => originalStatus.mutate({ id: task.id, done: e.target.checked })}
+              />
+              <button
+                type="button"
+                className="min-w-0 flex-1 break-words text-left font-medium hover:underline"
+                onClick={() => setEditingTask(task)}
+              >
+                {task.title}
+              </button>
+              <span className="text-xs text-ink/65">
+                {task.due_on
+                  ? new Date(task.due_on + 'T12:00:00').toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'short',
+                    })
+                  : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {editingTask ? (
+        <ProjectTaskEditor
+          task={editingTask}
+          canEdit={project.data?.ownerId === session?.user.id}
+          onClose={() => setEditingTask(null)}
+        />
+      ) : null}
       {(['now', 'next', 'backlog', 'done'] as const).map(
         (key) =>
           groups[key].length > 0 && (
@@ -146,10 +209,13 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
                     )}
                     <span className="text-xs text-ink/65">
                       {item.time.dueAt || item.time.startsAt
-                        ? new Date((item.time.dueAt || item.time.startsAt)!).toLocaleDateString(undefined, {
-                            day: 'numeric',
-                            month: 'short',
-                          })
+                        ? new Date((item.time.dueAt || item.time.startsAt)!).toLocaleDateString(
+                            undefined,
+                            {
+                              day: 'numeric',
+                              month: 'short',
+                            },
+                          )
                         : ''}
                     </span>
                   </li>
@@ -158,11 +224,19 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
             </section>
           ),
       )}
-      {!tasks.isPending && !tasks.isError && !matches.length && (
-        <p className="py-4 text-sm text-ink/65">
-          {search ? 'No matching tasks.' : filter === 'done' ? 'No completed tasks.' : 'No tasks here yet.'}
-        </p>
-      )}
+      {!tasks.isPending &&
+        !tasks.isError &&
+        !matches.length &&
+        !originals.length &&
+        !(projectId && !parentId && project.isPending) && (
+          <p className="py-4 text-sm text-ink/65">
+            {search
+              ? 'No matching tasks.'
+              : filter === 'done'
+                ? 'No completed tasks.'
+                : 'No tasks here yet.'}
+          </p>
+        )}
       {adding && (
         <AppDialog title="Add task" onClose={() => setAdding(false)}>
           <form
@@ -174,7 +248,12 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
           >
             <label className="grid gap-1">
               Task
-              <AppInput autoFocus required value={title} onChange={(e) => setTitle(e.target.value)} />
+              <AppInput
+                autoFocus
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
             </label>
             <label className="grid gap-1">
               Due date (optional)
