@@ -6,6 +6,7 @@ Start here when reviewing Flow's planned work. These are proposals unless marked
 | --- | --- | --- |
 | [Marketplace: offers, money and payments](marketplace.md) | Foundation implemented; payments proposed | Broad listings, private money links, and a staged payment and revenue model. |
 | [Sales and ongoing management](sales.md) | Implemented | Private sale records, stock, payments, refunds, receipts and project money. |
+| [Calendar](calendar.md) | Implemented | Recurring events, linked work, imports/exports, reminders, access controls and loading strategy. |
 | [Progressive navigation](progressive-navigation.md) | Recorded for later | A social-first starting point that reveals tools through use, while keeping them discoverable. |
 | [Optional AI integration](../openrouter-ai-plan.md) | Planned | OpenRouter in Integrations, user permissions, model choice and spending controls. |
 | [Earlier product review](../comms-first-product-review.md) | Reference | Communications first, with an optional path from discussion to action. |

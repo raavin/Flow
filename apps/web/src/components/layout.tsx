@@ -2,7 +2,7 @@ import { AccountError } from './account-error'
 import { appDestination } from '@/lib/navigation'
 import { navSection } from './section-views'
 import { WriteStatus } from './write-status'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Link,
   Outlet,
@@ -32,6 +32,8 @@ import { AppDialog } from './app-dialog'
 import { AppStoreProvider, useAppStore } from '@/hooks/useAppStore'
 
 import { THEME_LABELS, useTheme } from '@/hooks/useTheme'
+
+const CalendarReminders = lazy(() => import('./calendar-reminders'))
 
 function RootComponent() {
   return (
@@ -353,6 +355,7 @@ function AppLayout() {
       ) : null}
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
         <WriteStatus />
+      <Suspense fallback={null}><CalendarReminders key={session.user.id} ownerId={session.user.id}/></Suspense>
         <Outlet />
       </main>
     </div>

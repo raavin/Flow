@@ -1,3 +1,4 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { coordinationDays } from '@/lib/coordination-dates'
 import { ScheduleViews } from '@/components/section-views'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -34,6 +35,7 @@ type GanttItem = {
   isTask: boolean
   source: 'milestone' | 'task' | 'coordination'
   scheduleMode: 'range' | 'due'
+  calendarEventId?: string
   linkedProjectId?: string
   linkedProjectTitle?: string
 }
@@ -63,6 +65,7 @@ const HEADER_HEIGHT = 72
 
 export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null } = {}) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const projectsQuery = useQuery({
     queryKey: ['projects'],
     queryFn: fetchProjects,
@@ -154,6 +157,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
             lane,
             isTask: dueOnly || startDay === endDay,
             source: 'coordination',
+            calendarEventId: item.sourceTable === 'calendar_events' ? item.sourceId ?? undefined : undefined,
             scheduleMode: dueOnly ? 'due' : 'range',
             linkedProjectId,
             linkedProjectTitle: linkedProjectId ? (projectMap.get(linkedProjectId) ?? undefined) : undefined,
@@ -190,6 +194,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
       }))
 
     const coordItems = (projectCoordinationQuery.data ?? [])
+      .filter(item => item.sourceTable !== 'tasks')
       .map((item) => {
         const startDay = coordinationDays(item).start
         const endDay = coordinationDays(item).end
@@ -211,6 +216,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
           lane,
           isTask: dueOnly || startDay === endDay,
           source: 'coordination' as const,
+          calendarEventId: item.sourceTable === 'calendar_events' ? item.sourceId ?? undefined : undefined,
           scheduleMode: dueOnly ? 'due' : 'range',
         } satisfies GanttItem
       })
@@ -284,6 +290,8 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
     })
     void queryClient.invalidateQueries({ queryKey: ['projects'] })
     void queryClient.invalidateQueries({ queryKey: ['coordination-objects'] })
+    void queryClient.invalidateQueries({ queryKey: ['calendar-linked'] })
+    void queryClient.invalidateQueries({ queryKey: ['calendar-events'] })
   }
 
   const shiftMutation = useMutation({
@@ -390,6 +398,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
   })
 
   function beginLabelEdit(item: GanttItem) {
+    if (item.calendarEventId) { void navigate({to:'/app/calendar',search:{eventId:item.calendarEventId,date:item.startsOn}}); return }
     setEditingItemId(item.id)
     setEditItemValue(item.title)
     setTimeout(() => labelEditRef.current?.select(), 0)
@@ -417,6 +426,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
 
   // Attach window listeners synchronously inside pointerdown — no useEffect gap
   function startDrag(event: React.PointerEvent<HTMLButtonElement>, item: GanttItem, mode: DragMode) {
+    if (item.calendarEventId) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
 
@@ -798,7 +808,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                         </p>
                       </div>
                       <div className="ml-1 shrink-0">
-                        {deleteConfirmItemId === item.id ? (
+                        {item.calendarEventId ? <Link to="/app/calendar" search={{eventId:item.calendarEventId,date:item.startsOn}} className="text-xs underline">Calendar</Link> : deleteConfirmItemId === item.id ? (
                           <span className="flex items-center gap-1">
                             <button
                               type="button"
@@ -858,7 +868,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                             boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
                           }}
                         >
-                          {!item.isTask ? (
+                          {!item.isTask && !item.calendarEventId ? (
                             <Handle
                               side="start"
                               label={`Resize start for ${item.title}`}
@@ -870,12 +880,13 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                             type="button"
                             className="flex min-w-0 flex-1 cursor-grab items-center px-2 active:cursor-grabbing"
                             onPointerDown={(event) => startDrag(event, item, 'move')}
-                            aria-label={`Move ${item.title}`}
+                            onClick={() => { if (item.calendarEventId) void navigate({to:"/app/calendar",search:{eventId:item.calendarEventId,date:item.startsOn}}) }}
+                            aria-label={`${item.calendarEventId ? "Open" : "Move"} ${item.title}`}
                           >
                             <span className="truncate text-[11px] font-bold text-white">{item.title}</span>
                           </button>
 
-                          {!item.isTask ? (
+                          {!item.isTask && !item.calendarEventId ? (
                             <Handle
                               side="end"
                               label={`Resize end for ${item.title}`}
