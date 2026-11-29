@@ -48,22 +48,25 @@ function ListingCard({
   onAddToCart,
   addingId,
   saved,
+  eager = false,
 }: {
   listing: BrowseListing
   onAddToCart: (id: string) => void
   addingId: string | null
   saved: boolean
+  eager?: boolean
 }) {
   const imageUrl = listing.coverImagePath ? getListingImageUrl(listing.coverImagePath) : null
 
   return (
-    <div className="group flex flex-col">
+    <div className={`group flex flex-col ${eager ? "" : "flow-deferred-row"}`}>
       {/* Image */}
       <Link to="/app/marketplace/listings/$listingId" params={{ listingId: listing.id }}>
         <div className="relative aspect-square w-full overflow-hidden bg-cloud border border-border">
           {imageUrl ? (
             <img
-              loading="lazy"
+              loading={eager ? "eager" : "lazy"}
+              decoding="async"
               src={imageUrl}
               alt={listing.title}
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
@@ -287,10 +290,11 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
           </AppPanel>
         ) : (
           <div className="grid gap-x-4 gap-y-8 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {listings.map((listing) => (
+            {listings.map((listing, index) => (
               <ListingCard
                 key={listing.id}
                 listing={listing}
+                eager={index < 4}
                 onAddToCart={(id) => {
                   if (session) addToCartMutation.mutate(id)
                 }}

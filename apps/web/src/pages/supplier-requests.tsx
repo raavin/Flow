@@ -560,7 +560,7 @@ export function RequestDetail() {
       {!quotes.isPending && !quotes.error && !quotes.data?.length ? <p>No quotes yet.</p> : null}
       {owner && !!quotes.data?.length && (
         <div className="overflow-x-auto">
-          <table className="budget-table w-full">
+          <table className="ui-data-table budget-table w-full">
             <caption className="sr-only">Supplier quote comparison, amounts in AUD</caption>
             <thead>
               <tr>

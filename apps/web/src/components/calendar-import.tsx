@@ -113,7 +113,7 @@ export default function CalendarImport({
               {items.length} events or series · Times without a zone use {zone}.
             </p>
             <div className="max-h-72 overflow-auto">
-              <table className="w-full text-left text-sm">
+              <table className="ui-data-table w-full text-left text-sm">
                 <thead>
                   <tr>
                     <th>Event</th>

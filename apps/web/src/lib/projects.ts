@@ -11,10 +11,7 @@ import { assertBudgetAmount } from './budget'
 import type { CalendarEvent, Milestone, Project } from '@superapp/types'
 import { supabase } from './supabase'
 import { createActivity, createNotification } from './coordination'
-import {
-  syncProjectCoordinationObject,
-  syncTaskCoordinationObject,
-} from './coordination-objects'
+import { syncProjectCoordinationObject, syncTaskCoordinationObject } from './coordination-objects'
 
 type ProjectRow = {
   id: string
@@ -66,17 +63,22 @@ async function fetchProjectBudgetLimits(projectId?: string) {
 export async function fetchProjects() {
   if (!supabase) return []
 
-  const { data, error } = await supabase
-    .from('projects')
-    .select('id, owner_id, title, category, status, project_kind, target_date')
-    .order('created_at', { ascending: false })
-
+  const [
+    { data, error },
+    {
+      data: { session },
+    },
+    budgetLimits,
+  ] = await Promise.all([
+    supabase
+      .from('projects')
+      .select('id, owner_id, title, category, status, project_kind, target_date')
+      .order('created_at', { ascending: false }),
+    supabase.auth.getSession(),
+    fetchProjectBudgetLimits(),
+  ])
   if (error) throw error
-
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  const limits = new Map((await fetchProjectBudgetLimits()).map((row) => [row.project_id, row.budget_cents]))
+  const limits = new Map(budgetLimits.map((row) => [row.project_id, row.budget_cents]))
   return (data as ProjectRow[]).map((project) => ({
     id: project.id,
     isOwner: project.owner_id === session?.user.id,
@@ -133,7 +135,8 @@ export async function createProject(input: {
         .single<ProjectRow>()
 
       if (error) throw error
-      if (input.budgetCents !== undefined) await updateProject(project.id, { budgetCents: input.budgetCents })
+      if (input.budgetCents !== undefined)
+        await updateProject(project.id, { budgetCents: input.budgetCents })
 
       // A blank project stays lightweight; templates create intentional dated steps.
 
@@ -187,7 +190,10 @@ export async function createProjectFromTemplate(input: {
   const milestoneRows = (input.templatePayload.milestones ?? []).map((milestone) => ({
     title: milestone.title,
     starts_on: shiftDate(input.startDate, milestone.offsetDays),
-    ends_on: shiftDate(input.startDate, milestone.offsetDays + Math.max(0, milestone.durationDays - 1)),
+    ends_on: shiftDate(
+      input.startDate,
+      milestone.offsetDays + Math.max(0, milestone.durationDays - 1),
+    ),
     lane: milestone.lane,
     progress: 0,
   }))
@@ -256,6 +262,28 @@ export async function createProjectFromTemplate(input: {
     targetDate: project.target_date,
     budgetCents: null,
   } satisfies Project
+}
+
+export async function fetchProjectHeader(projectId: string) {
+  if (!supabase) return null
+  const { data: project, error } = await supabase
+    .from('projects')
+    .select('id, owner_id, title, category, status, project_kind, target_date')
+    .eq('id', projectId)
+    .single<ProjectRow>()
+  if (error) throw error
+  return {
+    ownerId: project.owner_id,
+    project: {
+      id: project.id,
+      title: project.title,
+      category: project.category,
+      status: project.status,
+      projectKind: project.project_kind,
+      targetDate: project.target_date,
+      budgetCents: null,
+    } satisfies Project,
+  }
 }
 
 export async function fetchProjectDetail(projectId: string) {
@@ -331,7 +359,7 @@ export async function updateProject(
 ) {
   return optimisticWrite(
     'project:' + projectId,
-    [editRows(['projects', 'project-detail'], projectId, input)],
+    [editRows(['projects', 'project-header', 'project-detail'], projectId, input)],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const updates: Record<string, unknown> = {}
@@ -343,7 +371,10 @@ export async function updateProject(
         if (input.budgetCents !== null) assertBudgetAmount(input.budgetCents)
         const { error } = await supabase
           .from('project_budget_limits')
-          .upsert({ project_id: projectId, budget_cents: input.budgetCents }, { onConflict: 'project_id' })
+          .upsert(
+            { project_id: projectId, budget_cents: input.budgetCents },
+            { onConflict: 'project_id' },
+          )
         if (error) throw error
       }
       if (!Object.keys(updates).length) return
@@ -354,14 +385,21 @@ export async function updateProject(
 }
 
 export async function deleteProject(projectId: string) {
-  return optimisticWrite('project:' + projectId, [removeRows(['projects'], projectId)], async () => {
-    if (!supabase) throw new Error('Supabase is not configured.')
-    const { error } = await supabase.from('projects').delete().eq('id', projectId)
-    if (error) throw error
-  })
+  return optimisticWrite(
+    'project:' + projectId,
+    [removeRows(['projects'], projectId)],
+    async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { error } = await supabase.from('projects').delete().eq('id', projectId)
+      if (error) throw error
+    },
+  )
 }
 
-export async function setProjectKind(projectId: string, projectKind: NonNullable<Project['projectKind']>) {
+export async function setProjectKind(
+  projectId: string,
+  projectKind: NonNullable<Project['projectKind']>,
+) {
   return optimisticWrite(
     'project:' + projectId,
     [editRows(['projects', 'project-detail'], projectId, { projectKind })],
@@ -423,7 +461,11 @@ export async function shiftMilestone(milestoneId: string, days: number) {
   )
 }
 
-export async function resizeMilestoneBoundary(milestoneId: string, boundary: 'start' | 'end', days: number) {
+export async function resizeMilestoneBoundary(
+  milestoneId: string,
+  boundary: 'start' | 'end',
+  days: number,
+) {
   const row = cachedRow(['project-detail'], milestoneId)
 
   return optimisticWrite(
@@ -477,7 +519,14 @@ export async function resizeMilestoneBoundary(milestoneId: string, boundary: 'st
   )
 }
 
-export async function createCalendarEvent(input: {ownerId:string;title:string;startsAt:string;endsAt:string;projectId?:string|null;notes?:string}) {
+export async function createCalendarEvent(input: {
+  ownerId: string
+  title: string
+  startsAt: string
+  endsAt: string
+  projectId?: string | null
+  notes?: string
+}) {
   const calendar = await import('./calendar')
   return calendar.createCalendarEvent(input)
 }
@@ -504,13 +553,31 @@ export async function updateCalendarEvent(input: {
 }) {
   const calendar = await import('./calendar')
   const master = await calendar.fetchCalendarEvent(input.eventId)
-  await calendar.writeCalendarEvent({id:master.id,version:master.version,action:'save',scope:'all',event:{...master,title:input.title,startsAt:input.startsAt,endsAt:input.endsAt,projectId:input.projectId??master.projectId,notes:input.notes??master.notes}})
+  await calendar.writeCalendarEvent({
+    id: master.id,
+    version: master.version,
+    action: 'save',
+    scope: 'all',
+    event: {
+      ...master,
+      title: input.title,
+      startsAt: input.startsAt,
+      endsAt: input.endsAt,
+      projectId: input.projectId ?? master.projectId,
+      notes: input.notes ?? master.notes,
+    },
+  })
 }
 
 export async function deleteCalendarEvent(eventId: string) {
   const calendar = await import('./calendar')
   const master = await calendar.fetchCalendarEvent(eventId)
-  await calendar.writeCalendarEvent({id:eventId,version:master.version,action:'delete',scope:'all'})
+  await calendar.writeCalendarEvent({
+    id: eventId,
+    version: master.version,
+    action: 'delete',
+    scope: 'all',
+  })
 }
 
 export async function attachListingToProject(projectId: string, listingId: string) {
@@ -553,7 +620,8 @@ export async function createTask(input: {
       {
         keys: ['project-detail'],
         apply: (data, key) => {
-          if (!key.includes(input.projectId) || !isObject(data) || !Array.isArray(data.tasks)) return data
+          if (!key.includes(input.projectId) || !isObject(data) || !Array.isArray(data.tasks))
+            return data
           return {
             ...data,
             tasks: data.tasks.some((row) => isObject(row) && row.id === optimisticId)
@@ -681,7 +749,11 @@ export async function updateTaskStatus(taskId: string, status: 'todo' | 'doing' 
         apply: (data) =>
           mapRecords(data, (row) =>
             row.sourceTable === 'tasks' && row.sourceId === taskId
-              ? { ...row, state: status === 'done' ? 'completed' : status === 'doing' ? 'active' : 'pending' }
+              ? {
+                  ...row,
+                  state:
+                    status === 'done' ? 'completed' : status === 'doing' ? 'active' : 'pending',
+                }
               : row,
           ),
       },
@@ -694,7 +766,10 @@ export async function updateTaskStatus(taskId: string, status: 'todo' | 'doing' 
         .eq('id', taskId)
         .single()
       if (error) throw error
-      const { error: updateError } = await supabase.from('tasks').update({ status }).eq('id', taskId)
+      const { error: updateError } = await supabase
+        .from('tasks')
+        .update({ status })
+        .eq('id', taskId)
       if (updateError) throw updateError
       const userId = await currentUserId()
       if (userId) {
@@ -775,7 +850,12 @@ export async function createProjectNote(input: {
 export async function updateProjectNote(input: { noteId: string; title: string; body: string }) {
   return optimisticWrite(
     'note:' + input.noteId,
-    [editRows(['project-notes'], input.noteId, { title: input.title.trim() || 'Note', body: input.body })],
+    [
+      editRows(['project-notes'], input.noteId, {
+        title: input.title.trim() || 'Note',
+        body: input.body,
+      }),
+    ],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const { data, error } = await supabase
@@ -801,7 +881,10 @@ export async function deleteProjectNote(noteId: string) {
   })
 }
 
-export async function updateMilestone(milestoneId: string, input: { title?: string; lane?: string }) {
+export async function updateMilestone(
+  milestoneId: string,
+  input: { title?: string; lane?: string },
+) {
   if (!supabase) throw new Error('Supabase is not configured.')
   const payload: Record<string, unknown> = {}
   if (input.title !== undefined) payload.title = input.title.trim() || 'Milestone'
@@ -846,11 +929,15 @@ export async function updateTask(
   if ('assigneeName' in input) payload.assignee_name = input.assigneeName || null
   if (input.status !== undefined) payload.status = input.status
 
-  return optimisticWrite('task:' + taskId, [editRows(['project-detail'], taskId, payload)], async () => {
-    if (!supabase) throw new Error('Supabase is not configured.')
-    const { error } = await supabase.from('tasks').update(payload).eq('id', taskId)
-    if (error) throw error
-  })
+  return optimisticWrite(
+    'task:' + taskId,
+    [editRows(['project-detail'], taskId, payload)],
+    async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { error } = await supabase.from('tasks').update(payload).eq('id', taskId)
+      if (error) throw error
+    },
+  )
 }
 
 export async function deleteTask(taskId: string) {
@@ -880,7 +967,10 @@ export async function moveTaskDueDate(taskId: string, days: number) {
       if (!data.due_on) throw new Error('This task does not have a scheduled date yet.')
 
       const dueOn = shiftDate(data.due_on, days)
-      const { error: updateError } = await supabase.from('tasks').update({ due_on: dueOn }).eq('id', taskId)
+      const { error: updateError } = await supabase
+        .from('tasks')
+        .update({ due_on: dueOn })
+        .eq('id', taskId)
       if (updateError) throw updateError
 
       const userId = await currentUserId()

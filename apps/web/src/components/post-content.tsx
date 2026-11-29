@@ -1,3 +1,4 @@
+import { useNearViewport } from './deferred-section'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { sanitizeHtml } from '@/lib/post-content'
@@ -35,15 +36,16 @@ export function PostText({ body, mentionMap }: { body: string; mentionMap?: Reco
     </p>
   )
 }
-export function PostMedia({ paths }: { paths: string[] }) {
+export function PostMedia({ paths, eager = false }: { paths: string[]; eager?: boolean }) {
+  const viewport = useNearViewport()
   const query = useQuery({
     queryKey: ['post-media', paths],
     queryFn: () => getSignedPostImageUrls(paths),
-    enabled: paths.length > 0,
+    enabled: paths.length > 0 && (eager || viewport.visible),
   })
   if (!paths.length) return null
   return (
-    <div className="mt-3 grid gap-3">
+    <div ref={viewport.ref} className="mt-3 grid gap-3" style={query.data ? undefined : { minHeight: 180 }}>
       {paths.map((path, i) => {
         const src = query.data?.[path]
         if (!src) return null
@@ -60,6 +62,7 @@ export function PostMedia({ paths }: { paths: string[] }) {
               key={path}
               src={src}
               controls
+              preload="none"
               aria-label={`Audio attachment ${i + 1}`}
               className="w-full"
             />
@@ -79,7 +82,7 @@ export function PostMedia({ paths }: { paths: string[] }) {
                 src={`https://www.youtube-nocookie.com/embed/${id}`}
                 className="aspect-video w-full"
                 allowFullScreen
-                loading="lazy"
+                loading={eager ? "eager" : "lazy"}
               />
             )
           return <video key={path} src={src} controls preload="metadata" className="max-h-96 w-full" />
@@ -89,7 +92,7 @@ export function PostMedia({ paths }: { paths: string[] }) {
             <img
               src={src}
               alt={`Post attachment ${i + 1}`}
-              loading="lazy"
+              loading={eager ? "eager" : "lazy"}
               className="max-h-96 w-full rounded-lg object-contain"
             />
           </a>

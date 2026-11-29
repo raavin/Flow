@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { Fragment, lazy, Suspense, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { TablePagination } from '@/components/table-pagination'
 import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,8 +17,10 @@ import { useAppStore } from '@/hooks/useAppStore'
 import { AppDialog } from '@/components/app-dialog'
 import { MarketplaceViews } from '@/components/section-views'
 import { QueryFeedback } from '@/components/request-feedback'
-import { SaleEditor } from '@/components/sale-editor'
-import { MoneyEntryForm } from '@/components/money-entry-form'
+const SaleEditor = lazy(() =>
+  import('@/components/sale-editor').then((m) => ({ default: m.SaleEditor })),
+)
+import { MoneyEntryForm } from '@/components/lazy-money-entry'
 import { MoneyActivityTable } from '@/components/money-activity'
 import { fetchMarketplaceProjects } from '@/lib/marketplace'
 import { fetchWalletEntries } from '@/lib/wallet'
@@ -69,6 +73,8 @@ export function SalesPage() {
   const [status, setStatus] = useState('all'),
     [needle, setNeedle] = useState(''),
     [page, setPage] = useState(0)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const toggle = (id: string) => setExpanded((current) => (current === id ? null : id))
   const selected = (sales.data ?? []).filter(
     (s) =>
       (!search.fundId || (!!s.project_id && fundProjects.has(s.project_id))) &&
@@ -89,6 +95,10 @@ export function SalesPage() {
         s.status === status)
     )
   })
+  const rowTotals = saleSummary(rows)
+  const grossTotal = rows
+    .filter((s) => !['draft', 'cancelled'].includes(s.status))
+    .reduce((sum, s) => sum + s.total_cents, 0)
   const currentPage = Math.min(page, Math.max(0, Math.ceil(rows.length / 25) - 1))
   const projectName = projects.data?.find((p) => p.id === search.projectId)?.title
   return (
@@ -256,6 +266,7 @@ export function SalesPage() {
                     <thead>
                       <tr>
                         <th scope="col">Sale</th>
+                        <th scope="col">Date</th>
                         <th scope="col">Customer</th>
                         <th scope="col" className="budget-money">
                           Total
@@ -272,66 +283,79 @@ export function SalesPage() {
                     </thead>
                     <tbody>
                       {rows.slice(currentPage * 25, currentPage * 25 + 25).map((s) => (
-                        <tr key={s.id}>
-                          <th scope="row" className="text-left">
-                            <Link
-                              to="/app/marketplace/sales"
-                              search={{ ...search, saleId: s.id }}
-                              className="font-semibold underline"
-                            >
-                              S-{s.number}
-                            </Link>
-                            <p className="text-xs font-normal text-ink/65">
-                              {dateLabel(s.sale_on)}
-                            </p>
-                            <p
-                              className="mt-1 max-w-[260px] truncate text-xs font-normal"
-                              title={s.marketplace_sale_lines.map((l) => l.title).join(', ')}
-                            >
-                              {s.marketplace_sale_lines.map((l) => l.title).join(', ')}
-                            </p>
-                          </th>
-                          <td>
-                            {s.customer_name}
-                            <p className="text-xs text-ink/65">
-                              {projects.data?.find((p) => p.id === s.project_id)?.title ??
-                                (s.project_id ? 'Project' : 'Personal')}
-                            </p>
-                          </td>
-                          <td className="budget-money">{formatCurrency(s.total_cents)}</td>
-                          <td className="budget-money">
-                            {formatCurrency(s.received_cents - s.refunded_cents)}
-                            {s.refunded_cents > 0 && (
-                              <p className="text-xs text-ink/65">
-                                {formatCurrency(s.refunded_cents)} refunded
-                              </p>
-                            )}
-                          </td>
-                          <td className="budget-money">
-                            {formatCurrency(saleOwing(s))}
-                            {saleOwing(s) > 0 && s.due_on && (
-                              <p
-                                className={`text-xs ${s.due_on < localDay() ? 'text-berry' : 'text-ink/65'}`}
+                        <Fragment key={s.id}>
+                          <tr
+                            className="cursor-pointer"
+                            onClick={(e) => {
+                              if (!(e.target as Element).closest('a,button,input,select'))
+                                toggle(s.id)
+                            }}
+                          >
+                            <th scope="row">
+                              <button
+                                type="button"
+                                className="budget-drill"
+                                aria-label={`Details for sale S-${s.number}`}
+                                aria-expanded={expanded === s.id}
+                                aria-controls={`sale-details-${s.id}`}
+                                onClick={() => toggle(s.id)}
                               >
-                                {s.due_on < localDay() ? 'Overdue' : 'Due'} {dateLabel(s.due_on)}
-                              </p>
-                            )}
-                          </td>
-                          <td>
-                            {SALE_STATUS[s.status]}
-                            <p className="text-xs text-ink/65">{salePaymentLabel(s)}</p>
-                          </td>
-                          <td>
-                            {['draft', 'cancelled'].includes(s.status)
-                              ? '—'
-                              : FULFILLMENT[s.fulfillment]}
-                            {s.deliver_on && (
-                              <p className="text-xs text-ink/65">{dateLabel(s.deliver_on)}</p>
-                            )}
-                          </td>
-                        </tr>
+                                S-{s.number}
+                                {expanded === s.id ? (
+                                  <ChevronDown size={16} />
+                                ) : (
+                                  <ChevronRight size={16} />
+                                )}
+                              </button>
+                            </th>
+                            <td className="whitespace-nowrap">{dateLabel(s.sale_on)}</td>
+                            <td>
+                              <span className="table-truncate" title={s.customer_name}>
+                                {s.customer_name}
+                              </span>
+                            </td>
+                            <td className="budget-money">{formatCurrency(s.total_cents)}</td>
+                            <td className="budget-money">
+                              {formatCurrency(s.received_cents - s.refunded_cents)}
+                            </td>
+                            <td
+                              className={`budget-money ${saleOwing(s) > 0 && s.due_on && s.due_on < localDay() ? 'text-berry' : ''}`}
+                              title={s.due_on ? `Due ${dateLabel(s.due_on)}` : undefined}
+                            >
+                              {formatCurrency(saleOwing(s))}
+                            </td>
+                            <td className="whitespace-nowrap">{SALE_STATUS[s.status]}</td>
+                            <td className="whitespace-nowrap">
+                              {['draft', 'cancelled'].includes(s.status)
+                                ? '—'
+                                : FULFILLMENT[s.fulfillment]}
+                            </td>
+                          </tr>
+                          {expanded === s.id && (
+                            <tr>
+                              <td colSpan={8} className="!p-0">
+                                <SaleRowDetails id={s.id} projects={projects.data ?? []} />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ))}
                     </tbody>
+                    {rows.length > 0 && (
+                      <tfoot>
+                        <tr>
+                          <th scope="row" colSpan={3}>
+                            Confirmed totals · AUD
+                          </th>
+                          <td className="budget-money">{formatCurrency(grossTotal)}</td>
+                          <td className="budget-money">{formatCurrency(rowTotals.received)}</td>
+                          <td className="budget-money">{formatCurrency(rowTotals.owing)}</td>
+                          <td colSpan={2} className="text-xs font-normal">
+                            Drafts and cancelled sales excluded
+                          </td>
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                   {!rows.length && (
                     <div className="p-6">
@@ -346,28 +370,7 @@ export function SalesPage() {
                     </div>
                   )}
                 </div>
-                {rows.length > 25 && (
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <AppButton
-                      variant="secondary"
-                      disabled={currentPage === 0}
-                      onClick={() => setPage(currentPage - 1)}
-                    >
-                      Previous
-                    </AppButton>
-                    <span>
-                      {currentPage * 25 + 1}–{Math.min((currentPage + 1) * 25, rows.length)} of{' '}
-                      {rows.length}
-                    </span>
-                    <AppButton
-                      variant="secondary"
-                      disabled={(currentPage + 1) * 25 >= rows.length}
-                      onClick={() => setPage(currentPage + 1)}
-                    >
-                      Next
-                    </AppButton>
-                  </div>
-                )}
+                <TablePagination count={rows.length} page={currentPage} onPage={setPage} />
               </>
             )}
           </AppCard>
@@ -379,14 +382,85 @@ export function SalesPage() {
           wide
           onClose={() => void navigate({ search: { ...search, new: undefined } })}
         >
-          <SaleEditor
-            projectId={search.projectId}
-            listingId={search.listingId}
-            onCancel={() => void navigate({ search: { ...search, new: undefined } })}
-            onSaved={(id) => void navigate({ search: { ...search, new: undefined, saleId: id } })}
-          />
+          <Suspense fallback={<p role="status">Loading sale editor…</p>}>
+            <SaleEditor
+              projectId={search.projectId}
+              listingId={search.listingId}
+              onCancel={() => void navigate({ search: { ...search, new: undefined } })}
+              onSaved={(id) => void navigate({ search: { ...search, new: undefined, saleId: id } })}
+            />
+          </Suspense>
         </AppDialog>
       )}
+    </div>
+  )
+}
+export function SaleRowDetails({
+  id,
+  projects,
+}: {
+  id: string
+  projects: { id: string; title: string }[]
+}) {
+  const search = salesRoute.useSearch()
+  const detail = useQuery({
+    queryKey: ['sale', id],
+    queryFn: () => fetchSale(id),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+  const s = detail.data
+  return (
+    <div id={`sale-details-${id}`} className="table-row-details space-y-3 bg-cloud/40 p-4">
+      <QueryFeedback query={detail} />
+      {s && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-semibold">
+              S-{s.number} · {s.customer_name}
+            </h3>
+            <Link
+              to="/app/marketplace/sales"
+              search={{ ...search, saleId: id }}
+              className="ui-button ui-button--secondary"
+            >
+              Open sale
+            </Link>
+          </div>
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Project', projects.find((p) => p.id === s.project_id)?.title ?? 'Personal'],
+              ['Payment', salePaymentLabel(s)],
+              ['Due', dateLabel(s.due_on)],
+              ['Delivery', dateLabel(s.deliver_on)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-ink/65">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="space-y-1 text-sm">
+            {[...s.marketplace_sale_lines]
+              .sort((a, b) => a.position - b.position)
+              .map((line) => (
+                <li key={line.id} className="flex justify-between gap-4">
+                  <span>
+                    {line.quantity} × {line.title}
+                  </span>
+                  <span className="tabular-nums whitespace-nowrap">
+                    {formatCurrency(line.quantity * line.unit_price_cents)}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          {s.notes && <p className="whitespace-pre-wrap text-sm">{s.notes}</p>}
+          {s.refunded_cents > 0 && (
+            <p className="text-sm">Refunded: {formatCurrency(s.refunded_cents)}</p>
+          )}
+        </>
+      )}
+      {detail.isSuccess && !s && <p>This sale is unavailable.</p>}
     </div>
   )
 }
@@ -856,15 +930,17 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
           title={editor === 'edit' ? 'Edit draft' : 'Repeat sale'}
           onClose={() => setEditor(null)}
         >
-          <SaleEditor
-            sale={editor === 'edit' ? s : undefined}
-            repeat={editor === 'repeat' ? s : undefined}
-            onCancel={() => setEditor(null)}
-            onSaved={(next) => {
-              setEditor(null)
-              void navigate({ search: { ...search, saleId: next } })
-            }}
-          />
+          <Suspense fallback={<p role="status">Loading sale editor…</p>}>
+            <SaleEditor
+              sale={editor === 'edit' ? s : undefined}
+              repeat={editor === 'repeat' ? s : undefined}
+              onCancel={() => setEditor(null)}
+              onSaved={(next) => {
+                setEditor(null)
+                void navigate({ search: { ...search, saleId: next } })
+              }}
+            />
+          </Suspense>
         </AppDialog>
       )}
       {payment && (

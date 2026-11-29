@@ -1,28 +1,40 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppInput, AppSelect, AppTextarea, FieldLabel } from '@superapp/ui'
 import type { MarketplaceKind, PricingMode } from '@superapp/types'
 import { useAppStore } from '@/hooks/useAppStore'
 import {
   fetchMarketplaceProjects,
   saveMarketplaceOffer,
+  fetchListingImages,
+  uploadListingImage,
   type ListingDetail,
 } from '@/lib/marketplace'
 import { OFFER_KINDS, PRICE_MODES, DELIVERY_METHODS } from '@/lib/marketplace-model'
 import { featureError } from '@/lib/supplier-requests'
+import { ListingPhotoField, type PendingListingPhoto } from './listing-photo-field'
 
 export function MarketplaceOfferForm({
   listing,
   initialProject = '',
   onSaved,
   onCancel,
+  onBusyChange,
 }: {
   listing?: ListingDetail
   initialProject?: string
   onSaved: (id: string) => void
   onCancel: () => void
+  onBusyChange?: (busy: boolean) => void
 }) {
   const { session } = useAppStore()
+  const client = useQueryClient()
+  const savedId = useRef<string | undefined>(listing?.id)
+  const [photoListingId, setPhotoListingId] = useState(listing?.id)
+  const [photos, setPhotos] = useState<PendingListingPhoto[]>([])
+  const uploaded = useRef(new Map<string, string>())
+  const uploadOrders = useRef(new Map<string, number>())
+  const [progress, setProgress] = useState('')
   const projects = useQuery({
     queryKey: ['marketplace-projects', session?.user.id],
     queryFn: () => fetchMarketplaceProjects(session!.user.id),
@@ -65,6 +77,7 @@ export function MarketplaceOfferForm({
     if (busy) return
     setError('')
     setBusy(true)
+    onBusyChange?.(true)
     try {
       if (!title.trim()) throw new Error('Enter a title.')
       if (publish && !summary.trim())
@@ -80,8 +93,8 @@ export function MarketplaceOfferForm({
         )
       )
         throw new Error('Use whole days for each step, with a duration of at least one day.')
-      const id = await saveMarketplaceOffer({
-        listingId: listing?.id,
+      const offer = {
+        listingId: savedId.current,
         title,
         summary,
         kind,
@@ -97,12 +110,59 @@ export function MarketplaceOfferForm({
         deliveryNotes,
         returnPolicy,
         templatePayload: { milestones: steps },
+      }
+      const pending = photos.filter((photo) => !uploaded.current.has(photo.id))
+      // A new listing stays a draft until every selected photo is attached.
+      // Keep its ID and successful uploads when retrying a partial failure.
+      setProgress('Saving listing…')
+      const id = await saveMarketplaceOffer({
+        ...offer,
+        isPublished: pending.length && !listing?.is_published ? false : publish,
       })
+      savedId.current = id
+      setPhotoListingId(id)
+      if (pending.length) {
+        const existing = await fetchListingImages(id)
+        const newPhotoCount = pending.filter(
+          (photo) => !existing.some((image) => image.id === photo.id),
+        ).length
+        if (existing.length + newPhotoCount > 10)
+          throw new Error('Use up to 10 photos per listing.')
+        const firstOrder = existing.length
+          ? Math.max(...existing.map((image) => image.sortOrder)) + 1
+          : 0
+        for (let i = 0; i < pending.length; i++) {
+          const photo = pending[i]
+          setProgress(`Uploading photo ${i + 1} of ${pending.length}…`)
+          if (!uploadOrders.current.has(photo.id))
+            uploadOrders.current.set(photo.id, firstOrder + i)
+          const path = await uploadListingImage(
+            id,
+            photo.file,
+            uploadOrders.current.get(photo.id)!,
+            photo.id,
+          )
+          uploaded.current.set(photo.id, path)
+          setPhotos((current) =>
+            current.map((item) => (item.id === photo.id ? { ...item, uploadedPath: path } : item)),
+          )
+        }
+        if (publish && !listing?.is_published) {
+          setProgress('Publishing listing…')
+          await saveMarketplaceOffer({ ...offer, listingId: id, isPublished: true })
+        }
+      }
       onSaved(id)
     } catch (e) {
-      setError(featureError(e))
+      setError(
+        `${savedId.current && !listing ? 'Your draft is saved. ' : ''}${featureError(e)}${photos.length ? ' Retry to finish saving the remaining photos.' : ''}`,
+      )
     } finally {
+      if (savedId.current)
+        void client.invalidateQueries({ queryKey: ['listing-images', savedId.current] })
       setBusy(false)
+      onBusyChange?.(false)
+      setProgress('')
     }
   }
   return (
@@ -154,6 +214,14 @@ export function MarketplaceOfferForm({
             className="min-h-28"
           />
         </FieldLabel>
+        <div className="sm:col-span-2">
+          <ListingPhotoField
+            listingId={photoListingId}
+            photos={photos}
+            onChange={setPhotos}
+            busy={busy}
+          />
+        </div>
         <FieldLabel>
           Price type
           <AppSelect
@@ -336,8 +404,10 @@ export function MarketplaceOfferForm({
           conversations, budget or receipts with buyers.
         </p>
       </fieldset>
-      {!listing && (
-        <p className="text-sm text-ink/65">Save a draft to add photos before publishing.</p>
+      {progress && (
+        <p role="status" className="text-sm">
+          {progress}
+        </p>
       )}
       {projects.error && <p role="alert">Could not load your projects. Try again before saving.</p>}
       {error && (

@@ -121,3 +121,17 @@ export function filterMoneyRecords(
 export function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+
+/** Cash totals for the supplied filter, never both an expense and its linked payments. */
+export function cashTotals(rows: MoneyRecord[]) {
+  const totals = new Map<string, { currency: string; incoming: number; outgoing: number }>()
+  for (const row of rows) {
+    if (!['paid', 'refunded'].includes(row.status) || row.saleEntryKind === 'receivable') continue
+    if (row.target.kind === 'expense' && row.hasPayments) continue
+    const total = totals.get(row.currency) ?? { currency: row.currency, incoming: 0, outgoing: 0 }
+    if (row.direction === 'in') total.incoming += row.amount
+    else total.outgoing += row.amount
+    totals.set(row.currency, total)
+  }
+  return [...totals.values()].sort((a, b) => a.currency.localeCompare(b.currency))
+}

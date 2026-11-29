@@ -254,7 +254,7 @@ export function SaleDraftForm({
         and private.
       </p>
       <div className="ui-ledger-shell" role="region" aria-label="Sale items" tabIndex={0}>
-        <table className="ui-budget-table min-w-[760px]">
+        <table className="ui-data-table ui-budget-table min-w-[760px]">
           <thead>
             <tr>
               <th scope="col">Item</th>

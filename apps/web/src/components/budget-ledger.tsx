@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppCard, AppInput, AppSelect, FieldLabel } from '@superapp/ui'
-import { ChevronRight, Pencil } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil } from 'lucide-react'
 import { useAppStore } from '@/hooks/useAppStore'
 import { fetchProjects, updateProject } from '@/lib/projects'
 import { fetchExpenses, deleteExpense } from '@/lib/planning'
@@ -24,8 +24,9 @@ import {
   type BudgetNode,
 } from '@/lib/budget-ledger'
 import type { MoneyRecord } from '@/lib/money'
-import { MoneyEntryForm } from './money-entry-form'
+import { MoneyEntryForm } from './lazy-money-entry'
 import { ReceiptPanel } from './money-activity'
+import { TablePagination } from './table-pagination'
 import { CostPayment } from './cost-payment'
 import { BudgetLineRow } from './budget-line-row'
 
@@ -141,6 +142,7 @@ export function BudgetLedger({
   const [addingProject, setAddingProject] = useState(false)
   const [projectToAdd, setProjectToAdd] = useState('')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
   const [details, setDetails] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<MoneyRecord | null>(null)
   const [remove, setRemove] = useState<BudgetNode | null>(null)
@@ -153,12 +155,16 @@ export function BudgetLedger({
       ),
     )
   }
-  const root = buildBudgetTree(
-    projects.data ?? [],
-    costs.data ?? [],
-    payments.data ?? [],
-    allocations.data ?? [],
-    plan.data ?? { budget: null, funds: [], memberships: [] },
+  const root = useMemo(
+    () =>
+      buildBudgetTree(
+        projects.data ?? [],
+        costs.data ?? [],
+        payments.data ?? [],
+        allocations.data ?? [],
+        plan.data ?? { budget: null, funds: [], memberships: [] },
+      ),
+    [projects.data, costs.data, payments.data, allocations.data, plan.data],
   )
   const path = budgetPath(root, focus)
   const node = path?.at(-1)
@@ -171,6 +177,8 @@ export function BudgetLedger({
   useEffect(() => {
     if (previousFocus.current !== focus) {
       setForm(null)
+      setPage(0)
+      setSearch('')
       setAddingProject(false)
       setProjectToAdd('')
       setEditing(null)
@@ -264,10 +272,17 @@ export function BudgetLedger({
   const matches = (row: BudgetNode): boolean =>
     row.name.toLowerCase().includes(search.trim().toLowerCase()) || row.children.some(matches)
   const visibleRows = node.children.filter(matches)
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(visibleRows.length / 25) - 1))
   const selectedProject = budgetPath(root, `project:${projectToAdd}`)?.at(-1)
   const go = (id: string) => {
     mutation.reset()
     onFocus(id)
+  }
+  function toggleDetails(id: string) {
+    setDetails((current) => (current === id ? null : id))
+    setEditing(null)
+    setReceipt(null)
+    setRemove(null)
   }
   function rowCells(row: BudgetNode, total = false) {
     const balance = row.budget === null ? null : row.budget - row.expected
@@ -281,39 +296,34 @@ export function BudgetLedger({
               onClick={() => go(row.id)}
               aria-label={`Open ${row.name} budget`}
             >
-              {row.name}
+              <span className="budget-row-name" title={row.name}>
+                {row.name}
+              </span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
+          ) : !total && row.record ? (
+            <button
+              type="button"
+              className="budget-drill"
+              disabled={row.pending}
+              aria-expanded={details === row.id}
+              aria-controls={`budget-details-${row.id}`}
+              onClick={() => toggleDetails(row.id)}
+            >
+              <span className="flex min-w-0 items-center">
+                <span className="budget-row-name" title={row.name}>
+                  {row.name}
+                </span>
+                {!row.pending && <span className="budget-status">{row.record.status}</span>}
+              </span>
+              {details === row.id ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            </button>
           ) : (
-            <span className="font-semibold">{total ? node!.name : row.name}</span>
+            <span className="budget-row-name font-semibold" title={row.name}>
+              {total ? 'Total' : row.name}
+            </span>
           )}
-          <span className="block text-xs font-normal text-ink/60 mt-1">
-            {row.pending
-              ? 'Saving…'
-              : row.kind === 'overall'
-                ? 'All projects · AUD'
-                : row.kind === 'fund'
-                  ? `${row.children.length} projects`
-                  : row.kind === 'project'
-                    ? 'Project'
-                    : row.kind === 'allocation'
-                      ? 'Allocation'
-                      : row.kind === 'payment'
-                        ? row.record?.status === 'paid'
-                          ? 'Paid expense'
-                          : 'Unpaid expense'
-                        : row.record?.status === 'paid'
-                          ? 'Paid'
-                          : row.actual > 0 && row.paid === 0
-                            ? 'Unpaid'
-                            : row.record?.status === 'committed'
-                              ? row.estimatedCount
-                                ? 'Planned cost'
-                                : 'Unpaid'
-                              : row.record?.status === 'part paid'
-                                ? 'Part paid'
-                                : 'Planned cost'}
-          </span>
+          {row.pending && <span className="ml-2 text-xs font-normal">Saving…</span>}
         </th>
         <td className="budget-money">
           {row.kind === 'cost' ? (
@@ -332,14 +342,6 @@ export function BudgetLedger({
           ) : (
             <BudgetAmount key={row.id} node={row} onSave={(value) => saveBudget(row, value)} />
           )}
-          {!row.record && row.budget !== null && (
-            <span
-              className={`block mt-1 text-xs font-normal ${row.assigned > row.budget ? 'text-berry' : 'text-ink/60'}`}
-            >
-              {formatCurrency(Math.abs(row.budget - row.assigned))}{' '}
-              {row.assigned > row.budget ? 'overallocated' : 'unallocated'}
-            </span>
-          )}
         </td>
         <td className="budget-money">
           {row.record && row.estimatedCount ? (
@@ -347,18 +349,12 @@ export function BudgetLedger({
           ) : (
             formatCurrency(row.actual)
           )}
-          {row.paid > 0 && (
-            <span className="block text-xs font-normal text-ink/60">
-              {formatCurrency(row.paid)} paid
-            </span>
-          )}
         </td>
         <td className="budget-money">{formatCurrency(row.expected)}</td>
         <td
           className={`budget-money ${balance !== null && balance < 0 ? 'text-berry font-semibold' : ''}`}
         >
           {balance === null ? '—' : formatCurrency(balance)}
-          {balance !== null && balance < 0 && <span className="block text-xs">Over budget</span>}
         </td>
         <td className="budget-actions">
           {row.record && (
@@ -443,11 +439,11 @@ export function BudgetLedger({
       )}
       {node.kind === 'project' && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <label className="flex flex-wrap items-center gap-2">
-            Group
+          <FieldLabel className="min-w-48 max-w-full">
+            Budget group
             <AppSelect
               aria-label="Project budget group"
-              className="!w-auto max-w-full"
+              className="max-w-full"
               value={parentFund?.sourceId ?? ''}
               disabled={mutation.isPending}
               onChange={(e) => {
@@ -455,14 +451,14 @@ export function BudgetLedger({
                 mutation.mutate(() => moveProjectToFund(node.sourceId, id))
               }}
             >
-              <option value="">No group</option>
+              <option value="">Ungrouped</option>
               {plan.data?.funds.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
                 </option>
               ))}
             </AppSelect>
-          </label>
+          </FieldLabel>
           {!projectContextId && (
             <Link
               to="/app/projects/$projectId"
@@ -479,13 +475,31 @@ export function BudgetLedger({
           {featureError(mutation.error)}
         </p>
       )}
+      <dl className="budget-summary" aria-label="Budget summary">
+        {[
+          ['Budget', node.budget],
+          ['Allocated', node.assigned],
+          [
+            leftToAssign !== null && leftToAssign < 0 ? 'Overallocated' : 'Unallocated',
+            leftToAssign === null ? null : Math.abs(leftToAssign),
+          ],
+        ].map(([label, value]) => (
+          <div key={String(label)}>
+            <dt>{label}</dt>
+            <dd>{value === null ? 'Not set' : formatCurrency(Number(value))}</dd>
+          </div>
+        ))}
+      </dl>
       {(node.children.length > 5 || search) && (
-        <FieldLabel>
+        <FieldLabel className="max-w-md">
           Find a project or cost
           <AppInput
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(0)
+            }}
             placeholder="Search this budget"
           />
         </FieldLabel>
@@ -536,10 +550,8 @@ export function BudgetLedger({
                 onCancel={() => setForm(null)}
                 onRemove={() => setRemove(node)}
               />
-            ) : (
-              <tr className="budget-total">{rowCells(node, true)}</tr>
-            )}
-            {visibleRows.map((row) => (
+            ) : null}
+            {visibleRows.slice(currentPage * 25, currentPage * 25 + 25).map((row) => (
               <Fragment key={row.id}>
                 {editing &&
                 editing !== 'new' &&
@@ -554,7 +566,15 @@ export function BudgetLedger({
                     onCancel={() => setEditing(null)}
                   />
                 ) : (
-                  <tr>{rowCells(row)}</tr>
+                  <tr
+                    className={row.record ? 'cursor-pointer' : undefined}
+                    onClick={(e) => {
+                      if (row.record && !(e.target as Element).closest('a,button,input,select'))
+                        toggleDetails(row.id)
+                    }}
+                  >
+                    {rowCells(row)}
+                  </tr>
                 )}
                 {details === row.id &&
                   row.record &&
@@ -566,7 +586,10 @@ export function BudgetLedger({
                   ) && (
                     <tr>
                       <td colSpan={6} className="!p-0">
-                        <div className="budget-inline-panel space-y-3 p-4">
+                        <div
+                          id={`budget-details-${row.id}`}
+                          className="budget-inline-panel space-y-3 p-4"
+                        >
                           <div className="flex flex-wrap justify-between gap-3">
                             <div>
                               <h3 className="font-semibold">{row.name}</h3>
@@ -852,8 +875,12 @@ export function BudgetLedger({
               </tr>
             )}
           </tbody>
+          <tfoot>
+            <tr className="budget-total">{rowCells(node, true)}</tr>
+          </tfoot>
         </table>
       </div>
+      <TablePagination count={visibleRows.length} page={currentPage} onPage={setPage} />
       {node.children.length > 0 && !visibleRows.length && (
         <p className="text-sm">
           No matching rows.{' '}
@@ -874,12 +901,6 @@ export function BudgetLedger({
         </p>
       )}
       <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <p className={leftToAssign !== null && leftToAssign < 0 ? 'text-berry' : 'text-ink/70'}>
-          {formatCurrency(node.assigned)} allocated
-          {leftToAssign !== null
-            ? ` · ${formatCurrency(Math.abs(leftToAssign))} ${leftToAssign < 0 ? 'overallocated' : 'left to allocate'}`
-            : ' · Set a budget to see what is left to allocate'}
-        </p>
         <Link
           to="/app/wallet"
           search={{

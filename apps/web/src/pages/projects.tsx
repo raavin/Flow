@@ -176,11 +176,12 @@ export function ProjectsPage() {
         </div>
         <QueryFeedback query={projects} />
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="ui-data-table min-w-[600px] w-full text-left text-sm">
             <thead className="border-b border-border text-ink/60">
               <tr>
                 <th className="py-3 pr-3">Project</th>
-                <th className="py-3 pr-3">Target date</th>
+                <th scope="col">Category</th>
+                <th scope="col" className="py-3 pr-3">Target date</th>
                 <th className="py-3">Status</th>
               </tr>
             </thead>
@@ -194,16 +195,16 @@ export function ProjectsPage() {
                       </span>
                     ) : (
                       <Link
-                        className="font-semibold hover:underline"
+                        className="table-truncate font-semibold hover:underline" title={p.title}
                         to="/app/projects/$projectId"
                         params={{ projectId: p.id }}
                       >
                         {p.title}
                       </Link>
                     )}
-                    <p className="mt-1 text-xs text-ink/60">{p.category}</p>
                   </td>
-                  <td className="py-4 pr-3">
+                  <td><span className="table-truncate">{p.category || '—'}</span></td>
+                  <td className="py-4 pr-3 whitespace-nowrap">
                     {p.targetDate
                       ? new Date(`${p.targetDate}T12:00:00`).toLocaleDateString(undefined, {
                           day: 'numeric',

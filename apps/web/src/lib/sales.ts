@@ -74,11 +74,13 @@ export const FULFILLMENT = {
   in_progress: 'In progress',
   fulfilled: 'Fulfilled',
 }
-export const saleOwing = (sale: Sale) =>
+export const saleOwing = (sale: Pick<Sale, 'status' | 'total_cents' | 'received_cents'>) =>
   sale.status === 'confirmed' || sale.status === 'completed'
     ? Math.max(0, sale.total_cents - sale.received_cents)
     : 0
-export function salePaymentLabel(sale: Sale) {
+export function salePaymentLabel(
+  sale: Pick<Sale, 'status' | 'total_cents' | 'received_cents' | 'refunded_cents'>,
+) {
   if (sale.status === 'draft') return 'Not confirmed'
   if (sale.total_cents === 0) return 'Free'
   if (sale.refunded_cents > 0)
@@ -86,7 +88,7 @@ export function salePaymentLabel(sale: Sale) {
   if (!sale.received_cents) return 'Unpaid'
   return sale.received_cents >= sale.total_cents ? 'Paid' : 'Part paid'
 }
-export function saleSummary(sales: Sale[]) {
+export function saleSummary(sales: SaleOverview[]) {
   return sales
     .filter((s) => s.status !== 'draft' && s.status !== 'cancelled')
     .reduce(
@@ -134,20 +136,38 @@ export function draftTotals(lines: DraftLine[]) {
   return { total, cost, complete: values.every((l) => l.unit_cost_cents !== null) }
 }
 
-export async function fetchSales(ownerId: string): Promise<Sale[]> {
+export type SaleOverview = Pick<
+  Sale,
+  | 'id'
+  | 'number'
+  | 'project_id'
+  | 'customer_name'
+  | 'status'
+  | 'fulfillment'
+  | 'currency_code'
+  | 'sale_on'
+  | 'due_on'
+  | 'total_cents'
+  | 'received_cents'
+  | 'refunded_cents'
+> & { marketplace_sale_lines: Pick<SaleLine, 'listing_id' | 'title'>[] }
+
+export async function fetchSales(ownerId: string): Promise<SaleOverview[]> {
   if (!supabase || !ownerId) return []
-  const rows: Sale[] = []
+  const rows: SaleOverview[] = []
   // Page the API as well as the table so totals never silently stop at Supabase's row limit.
   for (let start = 0; ; start += 500) {
     const { data, error } = await supabase
       .from('marketplace_sales')
-      .select('*,marketplace_sale_lines(*)')
+      .select(
+        'id,number,project_id,customer_name,status,fulfillment,currency_code,sale_on,due_on,total_cents,received_cents,refunded_cents,marketplace_sale_lines(listing_id,title)',
+      )
       .eq('owner_id', ownerId)
       .order('created_at', { ascending: false })
       .order('id')
       .range(start, start + 499)
     if (error) throw error
-    rows.push(...(data as Sale[]))
+    rows.push(...(data as SaleOverview[]))
     if (data.length < 500) return rows
   }
 }
@@ -254,3 +274,14 @@ export const SALES_QUERY_KEYS = [
   'projects',
   'project-detail',
 ]
+
+export async function fetchListingInventory(listingId: string): Promise<Inventory | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('marketplace_inventory')
+    .select('listing_id,enabled,available,unit_cost_cents,version')
+    .eq('listing_id', listingId)
+    .maybeSingle()
+  if (error) throw error
+  return data ?? null
+}

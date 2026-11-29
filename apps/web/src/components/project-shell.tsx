@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
 import { AppButton, AppCard, AppPill, AppSelect } from '@superapp/ui'
-import { deleteProject, fetchProjectDetail, updateProject } from '@/lib/projects'
+import { deleteProject, fetchProjectHeader, updateProject } from '@/lib/projects'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
 import { PageNavigation } from '@/components/page-navigation'
 import { useAppStore } from '@/hooks/useAppStore'
@@ -35,8 +35,8 @@ export function ProjectShell({
   const navigate = useNavigate()
 
   const detailQuery = useQuery({
-    queryKey: ['project-detail', projectId],
-    queryFn: () => fetchProjectDetail(projectId),
+    queryKey: ['project-header', projectId],
+    queryFn: () => fetchProjectHeader(projectId),
   })
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export function ProjectShell({
     mutationFn: (input: Parameters<typeof updateProject>[1]) => updateProject(projectId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ['project-detail', projectId],
+        queryKey: ['project-header', projectId],
       })
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
     },

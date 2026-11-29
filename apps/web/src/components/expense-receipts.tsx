@@ -23,6 +23,8 @@ export function ExpenseReceipts({
   const queryKey = ['expense-receipts', ownerId, parent.kind, parent.id]
   const receipts = useQuery({
     queryKey,
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: async () => {
       const { data, error } = await database()
         .from('expense_receipts')

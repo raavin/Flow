@@ -8,12 +8,14 @@ export function AppDialog({
   children,
   wide = false,
   flush = false,
+  busy = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   wide?: boolean
   flush?: boolean
+  busy?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   // Capture before child autoFocus runs; otherwise closing can focus a removed input.
@@ -35,7 +37,7 @@ export function AppDialog({
     <dialog
       ref={ref}
       aria-labelledby={headingId}
-      onCancel={onClose}
+      onCancel={e => { e.preventDefault(); if (!busy) onClose() }}
       className={`ui-dialog ${wide ? 'ui-dialog--wide' : ''}`}
     >
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface p-4">
@@ -46,6 +48,7 @@ export function AppDialog({
           type="button"
           aria-label="Close"
           className="inline-flex min-h-11 min-w-11 items-center justify-center"
+          disabled={busy}
           onClick={onClose}
         >
           <X size={20} />
