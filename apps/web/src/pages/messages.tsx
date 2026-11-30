@@ -1,10 +1,18 @@
+import { useFeedPreferences } from '@/hooks/useFeedPreferences'
+const DiscoverFeed = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.DiscoverFeed,
+  })),
+)
 import { ReflowButton } from '@/components/reflow-button'
 import { useDmRealtime } from '@/hooks/use-dm-realtime'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
 const RichPostEditor = lazy(() =>
-  import('@/components/rich-post-editor').then((m) => ({ default: m.RichPostEditor })),
+  import('@/components/rich-post-editor').then((m) => ({
+    default: m.RichPostEditor,
+  })),
 )
 import {
   projectMessagesRoute,
@@ -107,9 +115,9 @@ function MediaPill({
   onRemove: () => void
 }) {
   const colors = {
-    blue: 'bg-blue-50 border-blue-200 text-blue-600',
-    orange: 'bg-orange-50 border-orange-200 text-orange-600',
-    green: 'bg-green-50 border-green-200 text-green-600',
+    blue: 'bg-info-surface border-info-border text-info',
+    orange: 'bg-warning-surface border-warning-border text-warning',
+    green: 'bg-success-surface border-success-border text-success',
   }
   return (
     <span
@@ -146,7 +154,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const sidebar = useNearViewport('0px')
-  const [mode, setMode] = useState<FeedMode>('following')
+  const feedPreferences = useFeedPreferences()
+  const [selectedMode, setMode] = useState<FeedMode | null>(null)
+  const mode = linkedProjectId
+    ? 'following'
+    : (selectedMode ?? feedPreferences.preferences.default_feed)
   const browsing = useBrowsing()
   const hideReviews = browsing.preferences.showReviews === false
   const setHideReviews = (fn: (current: boolean) => boolean) =>
@@ -231,7 +243,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
     queryKey: ['social-feed', session?.user.id, mode, linkedProjectId ?? 'all'],
     queryFn: ({ pageParam }) =>
       fetchFeed(session!.user.id, mode, { linkedProjectId, before: pageParam }),
-    enabled: Boolean(session?.user.id),
+    enabled:
+      Boolean(session?.user.id) &&
+      mode !== 'discover' &&
+      (Boolean(linkedProjectId) || (feedPreferences.ready && !feedPreferences.pending)),
   })
 
   const imagePaths = useMemo(() => editingPost?.mediaPaths ?? [], [editingPost])
@@ -355,7 +370,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
       field: 'liked' | 'reposted' | 'bookmarked'
     }) => togglePostEngagement({ postId, userId: session!.user.id, field }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['browsing-state', session?.user.id] })
+      void queryClient.invalidateQueries({
+        queryKey: ['browsing-state', session?.user.id],
+      })
       void queryClient.invalidateQueries({ queryKey: ['social-feed'] })
     },
   })
@@ -526,7 +543,17 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     <AppButton
                       key={item}
                       variant={mode === item ? 'primary' : 'ghost'}
-                      onClick={() => setMode(item)}
+                      disabled={feedPreferences.pending || !feedPreferences.ready}
+                      onClick={() => {
+                        setMode(item)
+                        if (item !== 'bookmarks')
+                          void feedPreferences
+                            .change({
+                              ...feedPreferences.preferences,
+                              default_feed: item,
+                            })
+                            .catch(() => {})
+                      }}
                     >
                       {item === 'following'
                         ? 'Following'
@@ -535,26 +562,31 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                           : 'Saved'}
                     </AppButton>
                   ))}
-                  <button
-                    type="button"
-                    className={`ui-chip-toggle ${hideReviews ? 'ui-chip-toggle--active' : ''} flex items-center gap-1.5`}
-                    onClick={() => setHideReviews((v) => !v)}
-                    title={hideReviews ? 'Show reviews' : 'Hide reviews'}
-                  >
-                    <Star className="h-3.5 w-3.5" />
-                    Reviews
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNotesOnly((v) => !v)}
-                    className={
-                      notesOnly
-                        ? 'ui-chip-toggle ui-chip-toggle--active'
-                        : 'ui-chip-toggle ui-chip-toggle--inactive'
-                    }
-                  >
-                    Notes
-                  </button>
+                  {mode !== 'discover' && (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className={`ui-chip-toggle ${hideReviews ? 'ui-chip-toggle--active' : ''} flex items-center gap-1.5`}
+                        onClick={() => setHideReviews((v) => !v)}
+                        title={hideReviews ? 'Show reviews' : 'Hide reviews'}
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                        Reviews
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNotesOnly((v) => !v)}
+                        className={
+                          notesOnly
+                            ? 'ui-chip-toggle ui-chip-toggle--active'
+                            : 'ui-chip-toggle ui-chip-toggle--inactive'
+                        }
+                      >
+                        Notes
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
               <Link to="/app/messages/dm" className="ui-button ui-button--secondary">
@@ -585,391 +617,442 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
               </AppButton>
             </div>
           </AppCard>
-
-          <QueryFeedback query={feedQuery} />
-          <div className="ui-feed-shell space-y-0">
-            {filteredFeed.map((post, index) => (
-              <article
-                key={post.id}
-                className={`ui-feed-row ${index >= 3 ? 'flow-deferred-row' : ''}`}
-              >
-                <div className="flex gap-3">
-                  <AvatarBadge label={post.author?.display_name || 'U'} />
-                  <div className="relative min-w-0 flex-1">
-                    <div className="absolute right-0 top-0">
-                      {post.content_kind !== 'note' && post.content_kind !== 'update' && (
-                        <LabelBadge
-                          kind={post.content_kind}
-                          reviewState={post.review_state}
-                          flagCount={post.mislabel_flag_count}
-                          interactive
-                          viewerFlagged={Boolean(post.viewerLabelFlag)}
-                          isOwnPost={post.author_id === session?.user.id}
-                          onClick={() => {
-                            setLabelReviewDraft({
-                              postId: post.id,
-                              currentKind: post.content_kind,
-                              currentFlag: post.viewerLabelFlag,
-                              isOwnPost: post.author_id === session?.user.id,
-                              peerReasons: post.labelReasons ?? [],
-                            })
-                            setLabelReason('')
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-6 text-sm text-ink/55">
-                      {post.repostedBy?.handle && post.repostedBy.id !== post.author_id ? (
-                        <>
+          {mode !== 'discover' && !linkedProjectId && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <Link to="/app/settings/feed" className="inline-flex min-h-10 items-center underline">
+                Feed settings
+              </Link>
+              {feedPreferences.canUndo && (
+                <button
+                  className="min-h-10 underline"
+                  disabled={feedPreferences.pending}
+                  onClick={() => void feedPreferences.undo().catch(() => {})}
+                >
+                  Undo last feed preference change
+                </button>
+              )}
+              {feedPreferences.error && <p role="alert">{feedPreferences.error}</p>}
+            </div>
+          )}
+          {mode === 'discover' && !linkedProjectId ? (
+            <Suspense fallback={<p>Loading Discover…</p>}>
+              <DiscoverFeed />
+            </Suspense>
+          ) : (
+            <>
+              <QueryFeedback query={feedQuery} />
+              <div className="ui-feed-shell space-y-0">
+                {filteredFeed.map((post, index) => (
+                  <article
+                    key={post.id}
+                    className={`ui-feed-row ${index >= 3 ? 'flow-deferred-row' : ''}`}
+                  >
+                    <div className="flex gap-3">
+                      <AvatarBadge label={post.author?.display_name || 'U'} />
+                      <div className="relative min-w-0 flex-1">
+                        <div className="absolute right-0 top-0">
+                          {post.content_kind !== 'note' && post.content_kind !== 'update' && (
+                            <LabelBadge
+                              kind={post.content_kind}
+                              reviewState={post.review_state}
+                              flagCount={post.mislabel_flag_count}
+                              interactive
+                              viewerFlagged={Boolean(post.viewerLabelFlag)}
+                              isOwnPost={post.author_id === session?.user.id}
+                              onClick={() => {
+                                setLabelReviewDraft({
+                                  postId: post.id,
+                                  currentKind: post.content_kind,
+                                  currentFlag: post.viewerLabelFlag,
+                                  isOwnPost: post.author_id === session?.user.id,
+                                  peerReasons: post.labelReasons ?? [],
+                                })
+                                setLabelReason('')
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-6 text-sm text-ink/55">
+                          {post.repostedBy?.handle && post.repostedBy.id !== post.author_id ? (
+                            <>
+                              <Link
+                                to="/app/messages/profile/$profileId"
+                                params={{ profileId: post.repostedBy.id }}
+                                className="font-bold text-teal"
+                              >
+                                @{post.repostedBy.handle}
+                              </Link>
+                              <span>reflowed</span>
+                              <span>·</span>
+                            </>
+                          ) : null}
                           <Link
                             to="/app/messages/profile/$profileId"
-                            params={{ profileId: post.repostedBy.id }}
-                            className="font-bold text-teal"
+                            params={{ profileId: post.author_id }}
+                            className="font-extrabold text-ink"
                           >
-                            @{post.repostedBy.handle}
+                            {post.author?.display_name || 'User'}
                           </Link>
-                          <span>reflowed</span>
+                          <span>@{post.author?.handle || 'user'}</span>
                           <span>·</span>
-                        </>
-                      ) : null}
-                      <Link
-                        to="/app/messages/profile/$profileId"
-                        params={{ profileId: post.author_id }}
-                        className="font-extrabold text-ink"
-                      >
-                        {post.author?.display_name || 'User'}
-                      </Link>
-                      <span>@{post.author?.handle || 'user'}</span>
-                      <span>·</span>
-                      <time
-                        dateTime={post.feedSortAt ?? post.created_at}
-                        title={new Date(post.feedSortAt ?? post.created_at).toLocaleString()}
-                      >
-                        {timeAgo(post.feedSortAt ?? post.created_at)}
-                      </time>
-                      {isEditedPost(post.metadata) ? (
-                        <span className="group relative inline-flex items-center">
-                          <span>·</span>
-                          <span className="ml-2 font-bold text-ink/65">edited</span>
-                          <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max max-w-[220px] -translate-x-1/2 rounded-[16px] border border-ink/10 bg-white px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition duration-150 ease-out group-hover:translate-y-1 group-hover:opacity-100">
-                            Edited {formatEditedAt(post.metadata)}
-                            <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-white" />
-                          </span>
-                        </span>
-                      ) : null}
-                    </div>
-                    {post.linked_project_id && post.linkedProjectTitle ? (
-                      <div className="mt-2 flex items-center gap-2">
-                        <Link
-                          to="/app/projects/$projectId/conversation"
-                          params={{ projectId: post.linked_project_id }}
-                          className="ui-pill ui-pill--teal text-xs font-black uppercase tracking-[0.18em]"
-                        >
-                          Project · {post.linkedProjectTitle}
-                        </Link>
-                        {(post as { is_promoted?: boolean }).is_promoted ? (
-                          <span className="ui-pill ui-pill--butter text-xs font-black uppercase tracking-[0.18em] flex items-center gap-1">
-                            <Globe className="h-3 w-3" />{' '}
-                            {post.web_public ? 'Public' : 'Flow members'}
+                          <time
+                            dateTime={post.feedSortAt ?? post.created_at}
+                            title={new Date(post.feedSortAt ?? post.created_at).toLocaleString()}
+                          >
+                            {timeAgo(post.feedSortAt ?? post.created_at)}
+                          </time>
+                          {isEditedPost(post.metadata) ? (
+                            <span className="group relative inline-flex items-center">
+                              <span>·</span>
+                              <span className="ml-2 font-bold text-ink/65">edited</span>
+                              <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max max-w-[220px] -translate-x-1/2 rounded-[16px] border border-ink/10 bg-surface px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition duration-150 ease-out group-hover:translate-y-1 group-hover:opacity-100">
+                                Edited {formatEditedAt(post.metadata)}
+                                <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
+                              </span>
+                            </span>
+                          ) : null}
+                        </div>
+                        {post.linked_project_id && post.linkedProjectTitle ? (
+                          <div className="mt-2 flex items-center gap-2">
+                            <Link
+                              to="/app/projects/$projectId/conversation"
+                              params={{ projectId: post.linked_project_id }}
+                              className="ui-pill ui-pill--teal text-xs font-black uppercase tracking-[0.18em]"
+                            >
+                              Project · {post.linkedProjectTitle}
+                            </Link>
+                            {(post as { is_promoted?: boolean }).is_promoted ? (
+                              <span className="ui-pill ui-pill--butter text-xs font-black uppercase tracking-[0.18em] flex items-center gap-1">
+                                <Globe className="h-3 w-3" />{' '}
+                                {post.web_public ? 'Public' : 'Flow members'}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {post.visibility === 'private' ? (
+                          <span className="ui-pill text-xs font-semibold flex items-center gap-1">
+                            🔒 Private
                           </span>
                         ) : null}
-                      </div>
-                    ) : null}
-                    {post.visibility === 'private' ? (
-                      <span className="ui-pill text-xs font-semibold flex items-center gap-1">
-                        🔒 Private
-                      </span>
-                    ) : null}
-                    {post.content_kind === 'note' && post.visibility !== 'private' ? (
-                      <span className="ui-pill text-xs font-semibold">📝 Note</span>
-                    ) : null}
-                    <div className="mt-2 space-y-3">
-                      {post.content_kind === 'review' && extractReviewMeta(post.metadata) ? (
-                        (() => {
-                          const rm = extractReviewMeta(post.metadata)!
-                          const lines = post.body.split('\n').filter(Boolean)
-                          const reviewText = lines.slice(1).join('\n').trim() || lines[0] || ''
-                          return (
-                            <div className="ui-panel ui-panel--surface mt-2 space-y-2">
-                              <div className="flex items-center justify-between gap-3">
-                                <ReviewStars rating={rm.rating} />
-                                <Link
-                                  to="/app/marketplace/listings/$listingId"
-                                  params={{ listingId: rm.listingId }}
-                                  className="ui-pill ui-pill--teal text-xs font-black uppercase tracking-[0.18em]"
-                                >
-                                  {rm.listingTitle ?? 'View listing'}
-                                </Link>
-                              </div>
-                              {reviewText ? (
-                                <p className="text-[15px] leading-7 text-ink">{reviewText}</p>
-                              ) : null}
-                            </div>
-                          )
-                        })()
-                      ) : post.content_kind === 'note' ? (
-                        <div
-                          className="rich-content mt-2 text-sm text-ink/85 leading-relaxed space-y-1"
-                          dangerouslySetInnerHTML={{
-                            __html: sanitizeHtml(post.body),
-                          }}
-                        />
-                      ) : post.body.includes('<') ? (
-                        <div
-                          className="rich-content mt-2 text-[17px] leading-8 text-ink"
-                          dangerouslySetInnerHTML={{
-                            __html: sanitizeHtml(post.body),
-                          }}
-                        />
-                      ) : (
-                        <div className="mt-2 text-[17px] leading-8 text-ink">
-                          <PostText body={post.body} mentionMap={post.mentionMap} />
-                        </div>
-                      )}
-                      {post.quotePost ? (
-                        <div className="ui-quote-card mt-3">
-                          <p className="text-sm font-bold text-ink">
-                            @{post.quotePost.author?.handle || 'user'}
-                          </p>
-                          <div className="mt-2 line-clamp-4 text-sm text-ink/75">
-                            <PostText
-                              body={post.quotePost.body}
-                              mentionMap={post.quoteMentionMap}
+                        {post.content_kind === 'note' && post.visibility !== 'private' ? (
+                          <span className="ui-pill text-xs font-semibold">📝 Note</span>
+                        ) : null}
+                        <div className="mt-2 space-y-3">
+                          {post.content_kind === 'review' && extractReviewMeta(post.metadata) ? (
+                            (() => {
+                              const rm = extractReviewMeta(post.metadata)!
+                              const lines = post.body.split('\n').filter(Boolean)
+                              const reviewText = lines.slice(1).join('\n').trim() || lines[0] || ''
+                              return (
+                                <div className="ui-panel ui-panel--surface mt-2 space-y-2">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <ReviewStars rating={rm.rating} />
+                                    <Link
+                                      to="/app/marketplace/listings/$listingId"
+                                      params={{ listingId: rm.listingId }}
+                                      className="ui-pill ui-pill--teal text-xs font-black uppercase tracking-[0.18em]"
+                                    >
+                                      {rm.listingTitle ?? 'View listing'}
+                                    </Link>
+                                  </div>
+                                  {reviewText ? (
+                                    <p className="text-[15px] leading-7 text-ink">{reviewText}</p>
+                                  ) : null}
+                                </div>
+                              )
+                            })()
+                          ) : post.content_kind === 'note' ? (
+                            <div
+                              className="rich-content mt-2 text-sm text-ink/85 leading-relaxed space-y-1"
+                              dangerouslySetInnerHTML={{
+                                __html: sanitizeHtml(post.body),
+                              }}
                             />
+                          ) : post.body.includes('<') ? (
+                            <div
+                              className="rich-content mt-2 text-[17px] leading-8 text-ink"
+                              dangerouslySetInnerHTML={{
+                                __html: sanitizeHtml(post.body),
+                              }}
+                            />
+                          ) : (
+                            <div className="mt-2 text-[17px] leading-8 text-ink">
+                              <PostText body={post.body} mentionMap={post.mentionMap} />
+                            </div>
+                          )}
+                          {post.quotePost ? (
+                            <div className="ui-quote-card mt-3">
+                              <p className="text-sm font-bold text-ink">
+                                @{post.quotePost.author?.handle || 'user'}
+                              </p>
+                              <div className="mt-2 line-clamp-4 text-sm text-ink/75">
+                                <PostText
+                                  body={post.quotePost.body}
+                                  mentionMap={post.quoteMentionMap}
+                                />
+                              </div>
+                            </div>
+                          ) : null}
+                          {extractSupportingLinks(post.metadata).length ? (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {extractSupportingLinks(post.metadata).map((link, index) => (
+                                <a
+                                  key={`${post.id}-source-${index}`}
+                                  href={link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="ui-pill ui-pill--teal text-xs hover:underline"
+                                >
+                                  Source {index + 1}
+                                </a>
+                              ))}
+                            </div>
+                          ) : null}
+                          <PostMedia paths={post.mediaPaths ?? []} eager={index < 3} />
+                        </div>
+                        {post.topics?.length ? (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {post.topics.map(
+                              (topic: { id: string; slug: string; label: string }) => (
+                                <Link
+                                  key={topic.id}
+                                  to="/app/messages/topics/$slug"
+                                  params={{ slug: topic.slug }}
+                                  className="text-xs font-bold text-sky"
+                                >
+                                  #{topic.label}
+                                </Link>
+                              ),
+                            )}
                           </div>
-                        </div>
-                      ) : null}
-                      {extractSupportingLinks(post.metadata).length ? (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {extractSupportingLinks(post.metadata).map((link, index) => (
-                            <a
-                              key={`${post.id}-source-${index}`}
-                              href={link}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ui-pill ui-pill--teal text-xs hover:underline"
-                            >
-                              Source {index + 1}
-                            </a>
-                          ))}
-                        </div>
-                      ) : null}
-                      <PostMedia paths={post.mediaPaths ?? []} eager={index < 3} />
-                    </div>
-                    {post.topics?.length ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {post.topics.map((topic: { id: string; slug: string; label: string }) => (
-                          <Link
-                            key={topic.id}
-                            to="/app/messages/topics/$slug"
-                            params={{ slug: topic.slug }}
-                            className="text-xs font-bold text-sky"
-                          >
-                            #{topic.label}
-                          </Link>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="mt-3 flex flex-wrap items-center gap-1 text-ink/60">
-                      <ActionButton
-                        icon={<MessageCircle className="h-5 w-5" />}
-                        label="Reply"
-                        count={post.replyCount}
-                        onClick={() =>
-                          navigate({
-                            to: '/app/messages/post/$postId',
-                            params: { postId: post.id },
-                          })
-                        }
-                      />
-                      <ReflowButton post={post} />
-                      <ActionButton
-                        icon={
-                          <Heart
-                            className={`h-5 w-5 ${post.viewerLiked ? 'fill-current text-berry' : ''}`}
-                          />
-                        }
-                        label={post.viewerLiked ? 'Unlike' : 'Like'}
-                        count={post.likeCount}
-                        onClick={() =>
-                          engagementMutation.mutate({
-                            postId: post.id,
-                            field: 'liked',
-                          })
-                        }
-                      />
-                      <details className="relative ml-auto">
-                        <summary
-                          className="cursor-pointer min-h-11 min-w-11 px-3 py-2"
-                          aria-label="More post actions"
-                        >
-                          •••
-                        </summary>
-                        <div className="absolute right-0 bottom-full z-30 flex w-64 flex-wrap gap-2 border border-border bg-white p-3 shadow-lg">
+                        ) : null}
+                        <div className="mt-3 flex flex-wrap items-center gap-1 text-ink/60">
                           <ActionButton
-                            icon={
-                              <Bookmark
-                                className={`h-5 w-5 ${post.viewerBookmarked ? 'fill-current text-ink' : ''}`}
-                              />
-                            }
-                            label={post.viewerBookmarked ? 'Unsave' : 'Save'}
+                            icon={<MessageCircle className="h-5 w-5" />}
+                            label="Reply"
+                            count={post.replyCount}
                             onClick={() =>
-                              engagementMutation.mutate({
-                                postId: post.id,
-                                field: 'bookmarked',
+                              navigate({
+                                to: '/app/messages/post/$postId',
+                                params: { postId: post.id },
                               })
                             }
                           />
-                          {post.author_id !== session?.user.id ? (
-                            <ActionButton
-                              icon={<Send className="h-5 w-5" />}
-                              label="Direct message"
-                              onClick={() =>
-                                setDmDraft({
-                                  profileId: post.author_id,
-                                  displayName:
-                                    post.author?.display_name ||
-                                    post.author?.handle ||
-                                    'Direct message',
-                                })
-                              }
-                            />
-                          ) : null}
+                          <ReflowButton post={post} />
                           <ActionButton
-                            icon={<Waves className="h-5 w-5" />}
-                            label="Create task, event or project"
-                            onClick={() => setFlowDraft({ postId: post.id, body: post.body })}
-                          />
-                          <ActionButton
-                            icon={<Share2 className="h-5 w-5" />}
-                            label="Copy link"
+                            icon={
+                              <Heart
+                                className={`h-5 w-5 ${post.viewerLiked ? 'fill-current text-berry' : ''}`}
+                              />
+                            }
+                            label={post.viewerLiked ? 'Unlike' : 'Like'}
+                            count={post.likeCount}
                             onClick={() =>
-                              navigator.clipboard.writeText(
-                                `${window.location.origin}${post.web_public ? '/post/' : '/app/messages/post/'}${post.id}`,
-                              )
+                              engagementMutation.mutate({
+                                postId: post.id,
+                                field: 'liked',
+                              })
                             }
                           />
-                          {post.author_id === session?.user.id ? (
-                            <>
+                          <details className="relative ml-auto">
+                            <summary
+                              className="cursor-pointer min-h-11 min-w-11 px-3 py-2"
+                              aria-label="More post actions"
+                            >
+                              •••
+                            </summary>
+                            <div className="absolute right-0 bottom-full z-30 flex w-64 flex-wrap gap-2 border border-border bg-surface p-3 shadow-lg">
                               <ActionButton
-                                icon={<Pencil className="h-5 w-5" />}
-                                label="Edit post"
-                                onClick={() => {
-                                  setEditingPost({
-                                    id: post.id,
-                                    mediaPaths: post.mediaPaths ?? [],
+                                icon={
+                                  <Bookmark
+                                    className={`h-5 w-5 ${post.viewerBookmarked ? 'fill-current text-ink' : ''}`}
+                                  />
+                                }
+                                label={post.viewerBookmarked ? 'Unsave' : 'Save'}
+                                onClick={() =>
+                                  engagementMutation.mutate({
+                                    postId: post.id,
+                                    field: 'bookmarked',
                                   })
-                                  setEditingMediaPaths(post.mediaPaths ?? [])
-                                  setBody(post.body)
-                                  setProjectId(post.linked_project_id ?? '')
-                                  setContentKind(post.content_kind)
-                                  setClaimLinksText(
-                                    extractSupportingLinks(post.metadata).join('\n'),
-                                  )
-                                  setSelectedImages([])
-                                  setSelectedVideoFiles([])
-                                  setSelectedAudioFiles([])
-                                  setVideoLinkInput('')
-                                  setAudioLinkInput('')
-                                  setPostVisibility(
-                                    (post.visibility as
-                                      'private' | 'public' | 'followers' | 'project') ??
-                                      'followers',
-                                  )
-                                  setWebPublic(post.web_public === true)
-                                  setQuoteTarget(null)
-                                  setComposerError(null)
-                                  setComposerOpen(true)
-                                }}
+                                }
                               />
-                              {deleteConfirmPostId === post.id ? (
-                                <span className="flex items-center gap-1">
-                                  <span className="text-xs font-bold text-berry">Delete?</span>
-                                  <button
-                                    type="button"
-                                    className="text-xs font-bold text-berry hover:underline"
-                                    onClick={() => deletePostMutation.mutate(post.id)}
-                                    disabled={deletePostMutation.isPending}
-                                  >
-                                    Yes
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="text-xs text-ink/60 hover:underline"
-                                    onClick={() => setDeleteConfirmPostId(null)}
-                                  >
-                                    No
-                                  </button>
-                                </span>
-                              ) : (
+                              {post.author_id !== session?.user.id ? (
                                 <ActionButton
-                                  icon={<Trash2 className="h-5 w-5" />}
-                                  label="Delete post"
-                                  onClick={() => setDeleteConfirmPostId(post.id)}
-                                />
-                              )}
-                              {post.linked_project_id ? (
-                                <ActionButton
-                                  icon={<Globe className="h-5 w-5" />}
-                                  label={
-                                    (post as { is_promoted?: boolean }).is_promoted
-                                      ? 'Remove from feed'
-                                      : 'Promote to feed'
-                                  }
+                                  icon={<Send className="h-5 w-5" />}
+                                  label="Direct message"
                                   onClick={() =>
-                                    promoteMutation.mutate({
-                                      postId: post.id,
-                                      promoted: !(post as { is_promoted?: boolean }).is_promoted,
+                                    setDmDraft({
+                                      profileId: post.author_id,
+                                      displayName:
+                                        post.author?.display_name ||
+                                        post.author?.handle ||
+                                        'Direct message',
                                     })
                                   }
                                 />
                               ) : null}
-                            </>
-                          ) : null}
-                          <button
-                            type="button"
-                            className="group relative ui-action-button text-xs font-bold"
-                            onClick={() => {
-                              setQuoteTarget({
-                                id: post.id,
-                                body: post.body,
-                                author: post.author?.handle || 'user',
-                              })
-                              setComposerOpen(true)
-                            }}
-                          >
-                            Quote
-                            <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max -translate-x-1/2 rounded-[16px] border border-ink/10 bg-white px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition-all duration-150 ease-out delay-500 group-hover:translate-y-1 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">
-                              Quote post
-                              <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-white" />
-                            </span>
-                          </button>
-                          <PostSafety postId={post.id} authorId={post.author_id} />
+                              <ActionButton
+                                icon={<Waves className="h-5 w-5" />}
+                                label="Create task, event or project"
+                                onClick={() =>
+                                  setFlowDraft({
+                                    postId: post.id,
+                                    body: post.body,
+                                  })
+                                }
+                              />
+                              <ActionButton
+                                icon={<Share2 className="h-5 w-5" />}
+                                label="Copy link"
+                                onClick={() =>
+                                  navigator.clipboard.writeText(
+                                    `${window.location.origin}${post.web_public ? '/post/' : '/app/messages/post/'}${post.id}`,
+                                  )
+                                }
+                              />
+                              {post.author_id === session?.user.id ? (
+                                <>
+                                  <ActionButton
+                                    icon={<Pencil className="h-5 w-5" />}
+                                    label="Edit post"
+                                    onClick={() => {
+                                      setEditingPost({
+                                        id: post.id,
+                                        mediaPaths: post.mediaPaths ?? [],
+                                      })
+                                      setEditingMediaPaths(post.mediaPaths ?? [])
+                                      setBody(post.body)
+                                      setProjectId(post.linked_project_id ?? '')
+                                      setContentKind(post.content_kind)
+                                      setClaimLinksText(
+                                        extractSupportingLinks(post.metadata).join('\n'),
+                                      )
+                                      setSelectedImages([])
+                                      setSelectedVideoFiles([])
+                                      setSelectedAudioFiles([])
+                                      setVideoLinkInput('')
+                                      setAudioLinkInput('')
+                                      setPostVisibility(
+                                        (post.visibility as
+                                          'private' | 'public' | 'followers' | 'project') ??
+                                          'followers',
+                                      )
+                                      setWebPublic(post.web_public === true)
+                                      setQuoteTarget(null)
+                                      setComposerError(null)
+                                      setComposerOpen(true)
+                                    }}
+                                  />
+                                  {deleteConfirmPostId === post.id ? (
+                                    <span className="flex items-center gap-1">
+                                      <span className="text-xs font-bold text-berry">Delete?</span>
+                                      <button
+                                        type="button"
+                                        className="text-xs font-bold text-berry hover:underline"
+                                        onClick={() => deletePostMutation.mutate(post.id)}
+                                        disabled={deletePostMutation.isPending}
+                                      >
+                                        Yes
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="text-xs text-ink/60 hover:underline"
+                                        onClick={() => setDeleteConfirmPostId(null)}
+                                      >
+                                        No
+                                      </button>
+                                    </span>
+                                  ) : (
+                                    <ActionButton
+                                      icon={<Trash2 className="h-5 w-5" />}
+                                      label="Delete post"
+                                      onClick={() => setDeleteConfirmPostId(post.id)}
+                                    />
+                                  )}
+                                  {post.linked_project_id ? (
+                                    <ActionButton
+                                      icon={<Globe className="h-5 w-5" />}
+                                      label={
+                                        (post as { is_promoted?: boolean }).is_promoted
+                                          ? 'Remove from feed'
+                                          : 'Promote to feed'
+                                      }
+                                      onClick={() =>
+                                        promoteMutation.mutate({
+                                          postId: post.id,
+                                          promoted: !(post as { is_promoted?: boolean })
+                                            .is_promoted,
+                                        })
+                                      }
+                                    />
+                                  ) : null}
+                                </>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="group relative ui-action-button text-xs font-bold"
+                                onClick={() => {
+                                  setQuoteTarget({
+                                    id: post.id,
+                                    body: post.body,
+                                    author: post.author?.handle || 'user',
+                                  })
+                                  setComposerOpen(true)
+                                }}
+                              >
+                                Quote
+                                <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max -translate-x-1/2 rounded-[16px] border border-ink/10 bg-surface px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition-all duration-150 ease-out delay-500 group-hover:translate-y-1 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">
+                                  Quote post
+                                  <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
+                                </span>
+                              </button>
+                              {post.repostedBy && (
+                                <button
+                                  type="button"
+                                  disabled={feedPreferences.pending}
+                                  onClick={() =>
+                                    void feedPreferences
+                                      .change({
+                                        ...feedPreferences.preferences,
+                                        hidden_reflows: [
+                                          ...feedPreferences.preferences.hidden_reflows,
+                                          post.repostedBy!.id,
+                                        ].slice(-200),
+                                      })
+                                      .catch(() => {})
+                                  }
+                                >
+                                  Hide Reflows from @{post.repostedBy.handle}
+                                </button>
+                              )}
+                              <PostSafety postId={post.id} authorId={post.author_id} />
+                            </div>
+                          </details>
                         </div>
-                      </details>
+                      </div>
                     </div>
+                  </article>
+                ))}
+                {feedQuery.hasNextPage && (
+                  <AppButton
+                    variant="secondary"
+                    className="m-4"
+                    disabled={feedQuery.isFetchingNextPage}
+                    onClick={() => void feedQuery.fetchNextPage()}
+                  >
+                    {feedQuery.isFetchingNextPage ? 'Loading…' : 'Load more posts'}
+                  </AppButton>
+                )}
+                {!feedQuery.isPending && !feedQuery.isError && !filteredFeed.length ? (
+                  <div className="px-5 py-6 text-sm text-ink/60">
+                    {linkedProjectId
+                      ? 'No project conversation yet.'
+                      : 'No posts match that search yet.'}
                   </div>
-                </div>
-              </article>
-            ))}
-            {feedQuery.hasNextPage && (
-              <AppButton
-                variant="secondary"
-                className="m-4"
-                disabled={feedQuery.isFetchingNextPage}
-                onClick={() => void feedQuery.fetchNextPage()}
-              >
-                {feedQuery.isFetchingNextPage ? 'Loading…' : 'Load more posts'}
-              </AppButton>
-            )}
-            {!feedQuery.isPending && !feedQuery.isError && !filteredFeed.length ? (
-              <div className="px-5 py-6 text-sm text-ink/60">
-                {linkedProjectId
-                  ? 'No project conversation yet.'
-                  : 'No posts match that search yet.'}
+                ) : null}
               </div>
-            ) : null}
-          </div>
+            </>
+          )}
         </div>
 
         {!linkedProjectId && (
@@ -985,8 +1068,16 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                   onChange={(event) => setRightSearch(event.target.value)}
                   className="pl-10"
                   style={{ paddingLeft: '2.5rem' }}
-                  aria-label="Search posts, people, or topics"
-                  placeholder="Search posts, people, or topics"
+                  aria-label={
+                    mode === 'discover'
+                      ? 'Find people or topics'
+                      : 'Search posts, people, or topics'
+                  }
+                  placeholder={
+                    mode === 'discover'
+                      ? 'Find people or topics'
+                      : 'Search posts, people, or topics'
+                  }
                 />
               </div>
             </AppCard>
@@ -1164,7 +1255,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
 
             {/* Project live search */}
             <div className="relative border-t border-border px-6 py-3">
-              <div className="flex items-center gap-2 rounded border border-border bg-white px-3 py-2">
+              <div className="flex items-center gap-2 rounded border border-border bg-surface px-3 py-2">
                 <span className="text-ink/40 text-sm">⌕</span>
                 <input
                   type="text"
@@ -1192,7 +1283,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                 ) : null}
               </div>
               {projectDropdownOpen && (
-                <div className="absolute left-6 right-6 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded border border-border bg-white shadow-lg">
+                <div className="absolute left-6 right-6 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded border border-border bg-surface shadow-lg">
                   {(projectsQuery.data ?? [])
                     .filter(
                       (p) =>
@@ -1227,7 +1318,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
             {/* Attach row */}
             <div className="border-t border-border bg-cloud/30 px-6 py-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink/70 hover:border-ink/40 hover:text-ink transition">
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink/70 hover:border-ink/40 hover:text-ink transition">
                   <Paperclip className="h-3.5 w-3.5" />
                   Attach
                   <input
@@ -1249,7 +1340,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                 </label>
                 <input
                   type="url"
-                  className="flex-1 min-w-[180px] rounded border border-border bg-white px-3 py-1.5 text-xs outline-none placeholder:text-ink/30 focus:border-ink/40"
+                  className="flex-1 min-w-[180px] rounded border border-border bg-surface px-3 py-1.5 text-xs outline-none placeholder:text-ink/30 focus:border-ink/40"
                   placeholder="Or paste a video / audio URL…"
                   value={videoLinkInput || audioLinkInput}
                   onChange={(e) => {
@@ -1349,7 +1440,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                         <button
                           type="button"
                           onClick={() => setEditingMediaPaths((m) => m.filter((p) => p !== path))}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white shadow"
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-on-accent shadow"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1365,7 +1456,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                         <button
                           type="button"
                           onClick={() => setSelectedImages((v) => v.filter((_, j) => j !== i))}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white shadow"
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-on-accent shadow"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1524,7 +1615,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     <p className="font-bold text-ink">Why people flagged it</p>
                     <div className="space-y-1">
                       {labelReviewDraft.peerReasons.map((reason) => (
-                        <p key={reason} className="rounded-2xl bg-white/70 px-3 py-2 text-sm">
+                        <p key={reason} className="rounded-2xl bg-surface/70 px-3 py-2 text-sm">
                           “{reason}”
                         </p>
                       ))}
@@ -1626,7 +1717,11 @@ export function PostDetailPage() {
   })
   const replyMutation = useMutation({
     mutationFn: (text: string) =>
-      createPost({ authorId: session!.user.id, body: text, replyToPostId: postId }),
+      createPost({
+        authorId: session!.user.id,
+        body: text,
+        replyToPostId: postId,
+      }),
     onSuccess: async (_data, text) => {
       setBody((current) => (current === text ? '' : current))
       await queryClient.invalidateQueries({
@@ -2238,7 +2333,7 @@ export function DmThreadPage() {
             className={`flex ${message.author_id === session?.user.id ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[80%] rounded-[24px] px-4 py-3 ${message.author_id === session?.user.id ? 'bg-ink text-white' : 'bg-cloud text-ink'}`}
+              className={`max-w-[80%] rounded-[24px] px-4 py-3 ${message.author_id === session?.user.id ? 'bg-ink text-on-accent' : 'bg-cloud text-ink'}`}
             >
               <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>
               <time dateTime={message.created_at} className="mt-1 block text-xs opacity-70">
@@ -2272,7 +2367,7 @@ export function DmThreadPage() {
         {sendMutation.isPending &&
           !messages.some((message) => message.client_id === sendMutation.variables.clientId) && (
             <div role="status" className="flex justify-end">
-              <div className="max-w-[80%] rounded-[24px] bg-ink/70 px-4 py-3 text-white">
+              <div className="max-w-[80%] rounded-[24px] bg-ink/70 px-4 py-3 text-on-accent">
                 <p className="whitespace-pre-wrap break-words text-sm">
                   {sendMutation.variables.text}
                 </p>
@@ -2340,7 +2435,7 @@ export function DmThreadPage() {
                 setActiveSuggestionIndex,
               )
             }
-            className="min-h-24 bg-white"
+            className="min-h-24 bg-surface"
             aria-label="Message"
             placeholder="Write a message..."
           />
@@ -2408,7 +2503,11 @@ export function DmThreadPage() {
               !session || sendMutation.isPending || (!body.trim() && !selectedImages.length)
             }
             onClick={() =>
-              sendMutation.mutate({ text: body, files: selectedImages, clientId: sendId.current })
+              sendMutation.mutate({
+                text: body,
+                files: selectedImages,
+                clientId: sendId.current,
+              })
             }
           >
             <Send className="mr-2 h-4 w-4" />
@@ -2444,9 +2543,9 @@ function ActionButton({
     >
       {icon}
       {typeof count === 'number' ? <span>{count}</span> : null}
-      <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max max-w-[220px] -translate-x-1/2 rounded-[16px] border border-ink/10 bg-white px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition-all duration-150 ease-out delay-500 group-hover:translate-y-1 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">
+      <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max max-w-[220px] -translate-x-1/2 rounded-[16px] border border-ink/10 bg-surface px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition-all duration-150 ease-out delay-500 group-hover:translate-y-1 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">
         {label}
-        <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-white" />
+        <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
       </span>
     </button>
   )
@@ -2502,7 +2601,7 @@ function LabelBadge({
           event.stopPropagation()
           if (interactive) onClick?.()
         }}
-        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-white/80 px-2 text-[11px] font-black uppercase tracking-[0.12em] shadow-sm transition ${className} ${interactive ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'} ${viewerFlagged || (reviewState && reviewState !== 'clear') ? 'ring-2 ring-berry/35' : ''}`}
+        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-surface/80 px-2 text-[11px] font-black uppercase tracking-[0.12em] shadow-sm transition ${className} ${interactive ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'} ${viewerFlagged || (reviewState && reviewState !== 'clear') ? 'ring-2 ring-berry/35' : ''}`}
       >
         <span>{kindLetter(kind)}</span>
         {reviewState && reviewState !== 'clear' ? (
@@ -2511,8 +2610,8 @@ function LabelBadge({
         {flagCount > 0 ? <span className="ml-1 text-[10px]">{flagCount}</span> : null}
       </button>
       <div className="pointer-events-none absolute left-1/2 top-[calc(100%+0.65rem)] z-[80] w-64 -translate-x-1/2 translate-y-0 opacity-0 transition duration-150 ease-out group-hover:translate-y-1 group-hover:opacity-100">
-        <div className="relative origin-top scale-95 rounded-[18px] border border-ink/10 bg-white px-3 py-2 text-left shadow-xl transition duration-150 ease-out group-hover:scale-100 group-hover:shadow-2xl">
-          <div className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-white" />
+        <div className="relative origin-top scale-95 rounded-[18px] border border-ink/10 bg-surface px-3 py-2 text-left shadow-xl transition duration-150 ease-out group-hover:scale-100 group-hover:shadow-2xl">
+          <div className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
           <p className="text-xs font-black uppercase tracking-[0.18em] text-ink/45">
             {labelForKind(kind)}
           </p>

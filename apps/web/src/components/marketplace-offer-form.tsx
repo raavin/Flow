@@ -411,7 +411,7 @@ export function MarketplaceOfferForm({
       )}
       {projects.error && <p role="alert">Could not load your projects. Try again before saving.</p>}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

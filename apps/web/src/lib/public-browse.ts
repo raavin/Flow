@@ -17,6 +17,9 @@ export type PublicPost = {
   quote: { id: string; body: string; author: PublicPerson } | null
   sort_at?: string
   repostCount?: number
+  viewerLiked?: boolean
+  member_only?: boolean
+  topics?: { slug: string; label: string }[]
   viewerReposted?: boolean
   reflowed_by?: PublicPerson | null
   likes: number
@@ -65,7 +68,10 @@ export async function browseFlow<T>(
   signal?: AbortSignal,
 ): Promise<T[]> {
   if (!supabase) return []
-  const request = supabase.rpc('browse_flow', { p_kind: kind, p_options: options })
+  const request = supabase.rpc('browse_flow', {
+    p_kind: kind,
+    p_options: options,
+  })
   const { data, error } = await (signal && typeof request.abortSignal === 'function'
     ? request.abortSignal(signal)
     : request)

@@ -25,7 +25,7 @@ export function PublicLayout() {
       </a>
       <header className="public-header">
         <Link to="/" aria-label="Flow home" className="public-logo">
-          <img src="/logo-flow.png" alt="Flow" />
+          <img src="/logo-flow.png" alt="Flow" className="flow-logo" />
         </Link>
         <div className="flex items-center gap-2">
           {session ? (

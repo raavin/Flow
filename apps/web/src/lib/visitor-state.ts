@@ -1,7 +1,8 @@
+import {isTheme, type Theme} from './themes'
 // Only public identifiers and explicit display choices are stored on this device.
 // Never persist account data, post text, tokens, or a queued public interaction.
 export type BrowsePreferences = {
-  theme?: 'mono' | 'clean' | 'quirky' | 'flow'
+  theme?: Theme
   showReviews?: boolean
   marketplaceKind?: string
 }
@@ -25,7 +26,7 @@ const empty = (): VisitorState => ({
 export function cleanPreferences(value: unknown): BrowsePreferences {
   const p = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return {
-    ...(['mono', 'clean', 'quirky', 'flow'].includes(String(p.theme))
+    ...(isTheme(p.theme)
       ? { theme: p.theme as BrowsePreferences['theme'] }
       : {}),
     ...(typeof p.showReviews === 'boolean' ? { showReviews: p.showReviews } : {}),

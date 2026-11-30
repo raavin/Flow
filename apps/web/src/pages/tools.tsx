@@ -1,3 +1,4 @@
+import { FeedAdminLink } from '@/components/feed-admin-link'
 import { categoryBrowseRoute, searchRoute } from '@/route-definitions'
 import { MarketplaceViews } from '@/components/section-views'
 import { PrivacySettings } from '@/components/privacy-settings'
@@ -530,6 +531,16 @@ export function SettingsPage() {
         }
       </AppCard>
       <BusinessSettings />
+      <AppCard className="space-y-3">
+        <SectionHeading title="Feed" />
+        <p className="text-sm text-ink/65">
+          Choose topics, post types and how much variety you see in Discover.
+        </p>
+        <Link to="/app/settings/feed" className="inline-flex min-h-11 items-center underline">
+          Feed preferences
+        </Link>
+        <FeedAdminLink />
+      </AppCard>
       <PrivacySettings />
     </div>
   )

@@ -56,7 +56,7 @@ export function ContactSeller({
         {contact.isPending ? 'Opening…' : label}
       </AppButton>
       {contact.error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {featureError(contact.error)}
         </p>
       )}

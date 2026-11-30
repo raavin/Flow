@@ -582,7 +582,7 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
           </span>
         </div>
         {error || loadError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 border border-red-300 p-3">
+          <div role="alert" className="flex flex-wrap items-center gap-3 border border-danger/60 p-3">
             <span>{error || 'Some calendar entries could not be loaded.'}</span>
             <AppButton
               variant="ghost"

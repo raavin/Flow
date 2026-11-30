@@ -1,3 +1,14 @@
+import { useFeedPreferences } from '@/hooks/useFeedPreferences'
+const DiscoverFeed = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.DiscoverFeed,
+  })),
+)
+const TrendingTopics = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.TrendingTopics,
+  })),
+)
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -30,7 +41,9 @@ import {
   PublicPostCard,
 } from '@/components/public/cards'
 const EventCard = lazy(() =>
-  import('@/components/public/event-card').then((m) => ({ default: m.PublicEventCard })),
+  import('@/components/public/event-card').then((m) => ({
+    default: m.PublicEventCard,
+  })),
 )
 export function PublicPostList({ options = {} }: { options?: Record<string, unknown> }) {
   const { preferences } = useBrowsing()
@@ -72,6 +85,8 @@ export function PublicFeedPage() {
   const { session, loading } = useAppStore()
   const navigate = useNavigate()
   const b = useBrowsing()
+  const f = useFeedPreferences()
+  const discover = f.preferences.default_feed === 'discover'
   useEffect(() => {
     if (returnTo && !loading)
       void navigate(
@@ -92,17 +107,44 @@ export function PublicFeedPage() {
         </AccountAction>
       </div>
       <div className="mb-4 flex items-center justify-between gap-3 text-sm">
-        <span className="text-ink/60">Latest posts</span>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={b.preferences.showReviews ?? true}
-            onChange={(e) => b.changePreferences({ showReviews: e.target.checked })}
-          />
-          Show reviews
-        </label>
+        <div className="flex flex-wrap gap-2" aria-label="Feed view">
+          {(['following', 'discover'] as const).map((mode) => (
+            <button
+              key={mode}
+              className={`ui-button ${f.preferences.default_feed === mode ? 'ui-button--primary' : 'ui-button--ghost'}`}
+              aria-pressed={f.preferences.default_feed === mode}
+              disabled={f.pending || !f.ready}
+              onClick={() =>
+                void f.change({ ...f.preferences, default_feed: mode }).catch(() => {})
+              }
+            >
+              {mode === 'following' ? 'Latest' : 'Discover'}
+            </button>
+          ))}
+          {session && (
+            <Link to="/app/messages" className="inline-flex min-h-11 items-center underline">
+              Following
+            </Link>
+          )}
+        </div>
+        {!discover && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={b.preferences.showReviews ?? true}
+              onChange={(e) => b.changePreferences({ showReviews: e.target.checked })}
+            />
+            Show reviews
+          </label>
+        )}
       </div>
-      <PublicPostList />
+      {discover ? (
+        <Suspense fallback={<p>Loading Discover…</p>}>
+          <DiscoverFeed />
+        </Suspense>
+      ) : (
+        <PublicPostList />
+      )}
     </>
   )
 }
@@ -123,6 +165,9 @@ export function PublicExplorePage() {
           Search Flow
         </Link>
       </div>
+      <Suspense fallback={<p>Loading discussions…</p>}>
+        <TrendingTopics />
+      </Suspense>
       <div className="grid gap-6 md:grid-cols-2">
         <section className="public-panel">
           <h2 className="font-semibold">Topics</h2>
@@ -330,7 +375,10 @@ function PublicSearchResults({ kind, q }: { kind: 'people' | 'listings' | 'event
     queryKey: ['public-search', kind, q],
     initialPageParam: undefined as Record<string, string> | undefined,
     queryFn: ({ pageParam }) =>
-      browseFlow<PublicPerson | PublicListing | PublicEvent>(kind, { q, ...pageParam }),
+      browseFlow<PublicPerson | PublicListing | PublicEvent>(kind, {
+        q,
+        ...pageParam,
+      }),
     getNextPageParam: (rows): Record<string, string> | undefined => {
       if (rows.length !== 12) return undefined
       const last = rows[rows.length - 1]

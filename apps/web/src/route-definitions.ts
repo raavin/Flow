@@ -358,6 +358,17 @@ export const settingsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/tools'), 'SettingsPage'),
 })
 
+export const feedSettingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: 'settings/feed',
+  component: lazyRouteComponent(() => import('@/pages/feed-settings'), 'FeedSettingsPage'),
+})
+export const feedAdminRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: 'settings/feed-admin',
+  component: lazyRouteComponent(() => import('@/pages/feed-admin'), 'FeedAdminPage'),
+})
+
 export const walletRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'wallet',

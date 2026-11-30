@@ -41,6 +41,7 @@ beforeAll(async () => {
  create table social_follows(follower_id uuid,followee_id uuid);
  create table topics(id uuid primary key default gen_random_uuid(),slug text,label text);
  create table post_topics(post_id uuid references posts,topic_id uuid references topics);
+ create table topic_subscriptions(user_id uuid,topic_id uuid);
  create table marketplace_listings(id uuid primary key default gen_random_uuid(),owner_id uuid,title text,summary text default '',description text default '',kind text default 'product',seller_type text default 'personal',category text default '',price_label text default '',price_cents integer default 0,currency_code text default 'AUD',pricing_mode text default 'free',cover_image_path text,location_label text default '',created_at timestamptz default now(),review_count integer default 0,rating_sum integer default 0,is_published boolean default false,delivery_method text default 'arrange',item_condition text default 'used',return_policy text default '',fulfillment_notes text default '',fulfillment_days_min integer,fulfillment_days_max integer,workspace_project_id uuid,template_payload jsonb,commerce_metadata jsonb);
  create table dm_messages(id uuid primary key default gen_random_uuid(),thread_id uuid,created_at timestamptz default now());
  create table listing_images(id uuid primary key default gen_random_uuid(),listing_id uuid references marketplace_listings,storage_path text,alt_text text default '',sort_order integer default 0);
@@ -109,6 +110,16 @@ beforeAll(async () => {
       'utf8',
     ),
   )
+  await db.exec(
+    readFileSync(
+      new URL(
+        '../../../../supabase/migrations/20261130084240_controlled_discovery.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  )
+  await db.exec(readFileSync(new URL('../../../../supabase/migrations/20261201000000_mono_dark_theme.sql',import.meta.url),'utf8'))
   await db.query(
     "insert into posts(id,author_id,body,visibility,web_public,metadata) values($1,$2,'A public idea','public',true,'{\"privateProjectNote\":\"never expose\"}'),($3,$2,'Secret','private',true,'{}'),($4,$2,'Public reply','public',true,'{}')",
     [root, alice, secret, reply],
@@ -148,7 +159,11 @@ it('filters and sorts listings before paging, with quote prices last and no dupl
       [alice],
     )
     await as(null)
-    const first = await browse('listings', { q: 'pagination test', sort: 'price_asc', limit: 24 })
+    const first = await browse('listings', {
+      q: 'pagination test',
+      sort: 'price_asc',
+      limit: 24,
+    })
     const second = await browse('listings', {
       q: 'pagination test',
       sort: 'price_asc',
@@ -167,7 +182,11 @@ it('filters and sorts listings before paging, with quote prices last and no dupl
     })
     expect(descending[0].price_cents).toBe(2600)
     expect(await browse('listings', { q: 'pagination test', freeOnly: true })).toHaveLength(1)
-    const rated = await browse('listings', { q: 'pagination test', sort: 'rating', limit: 24 })
+    const rated = await browse('listings', {
+      q: 'pagination test',
+      sort: 'rating',
+      limit: 24,
+    })
     const ratings = rated.map((row) => Number(row.rating_sum) / Number(row.rating_count))
     expect(ratings).toEqual([...ratings].sort((a, b) => b - a))
     expect(await browse('listings', { q: "pagination' OR true --" })).toEqual([])
@@ -651,3 +670,345 @@ it('paginates public profile Reflows by their sort time without duplicate origin
     await db.exec('rollback; reset role')
   }
 })
+
+// These run the real migration, wrappers and RLS under anonymous/member roles.
+async function isolated(fn: () => Promise<void>) {
+  await db.exec('reset role; begin')
+  try {
+    await fn()
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+}
+async function rpc<T = Record<string, unknown>>(sql: string, args: unknown[] = []): Promise<T> {
+  return (await db.query<{ data: T }>(`select ${sql} as data`, args)).rows[0].data
+}
+it('returns bounded candidate metadata and rechecks privacy when loading cards', () =>
+  isolated(async () => {
+    await as(null)
+    const feed = await rpc<{ candidates: { id: string }[] }>('discovery_candidates()')
+    expect(feed.candidates.some((p) => p.id === root)).toBe(true)
+    expect(feed.candidates.some((p) => p.id === old || p.id === secret || p.id === reply)).toBe(
+      false,
+    )
+    expect(JSON.stringify(feed.candidates)).not.toMatch(
+      /body|media|metadata|bookmarked|linked_project/,
+    )
+    await db.exec('reset role')
+    await db.query("update posts set visibility='private' where id=$1", [root])
+    await as(null)
+    expect(await rpc('discovery_posts($1)', [[root]])).toEqual([])
+  }))
+it('never exposes private configuration, admin roles or activity through raw tables', async () => {
+  await as(bob)
+  for (const table of [
+    'feed_admins',
+    'feed_configuration',
+    'feed_configuration_history',
+    'feed_preferences',
+    'feed_activity',
+    'feed_trend_cache',
+  ])
+    await expect(db.query('select * from flow_private.' + table)).rejects.toThrow(
+      /permission denied/,
+    )
+  expect(await rpc("feed_admin('status')")).toEqual({ admin: false })
+  await expect(rpc("feed_admin('save','{}',1,'Bad request')")).rejects.toThrow(
+    /administrator access/,
+  )
+  await expect(db.query('insert into flow_private.feed_admins values($1)', [bob])).rejects.toThrow(
+    /permission denied/,
+  )
+  await as(null)
+  for (const fn of [
+    'feed_admin()',
+    'discovery_preferences()',
+    "set_post_like('10000000-0000-0000-0000-000000000001',true,'00000000-0000-0000-0000-000000000002')",
+  ])
+    await expect(rpc(fn)).rejects.toThrow(/permission denied/)
+})
+it('saves versioned preferences, preserves existing account choices on import and rejects account switching', () =>
+  isolated(async () => {
+    await as(bob)
+    const first = await rpc("discovery_preferences('save',$1,$2,0)", [{ preset: 'explore' }, bob])
+    expect(first.version).toBe(1)
+    const imported = await rpc("discovery_preferences('import',$1,$2)", [
+      { preset: 'familiar' },
+      bob,
+    ])
+    expect(imported.preferences).toMatchObject({ preset: 'explore' })
+    await as(alice)
+    expect((await rpc('discovery_preferences()')).version).toBe(0)
+    await db.exec('savepoint bad_identity')
+    await expect(rpc("discovery_preferences('save','{}',$1,0)", [bob])).rejects.toThrow(
+      /Account changed/,
+    )
+    await db.exec('rollback to bad_identity')
+    await as(bob)
+    await db.exec('savepoint stale')
+    await expect(rpc("discovery_preferences('save','{}',$1,0)", [bob])).rejects.toThrow(
+      /another tab/,
+    )
+    await db.exec('rollback to stale')
+  }))
+it('validates preference limits and cannot use client preferences to override saved exclusions', () =>
+  isolated(async () => {
+    await as(bob)
+    await rpc("discovery_preferences('save',$1,$2,0)", [{ hidden_posts: [root] }, bob])
+    expect(await rpc('discovery_posts($1,$2)', [[root], {}])).toEqual([])
+    await as(null)
+    for (const bad of [
+      { preset: null },
+      { hidden_posts: [null] },
+      { hidden_posts: ['not-uuid'] },
+      { topic_weights: { topic: 'force' } },
+      { admin: true },
+    ]) {
+      await db.exec('savepoint invalid')
+      await expect(rpc('discovery_candidates($1)', [bad])).rejects.toThrow()
+      await db.exec('rollback to invalid')
+    }
+    await db.exec('savepoint oversized')
+    await expect(rpc('discovery_posts($1)', [Array(21).fill(root)])).rejects.toThrow(/20 posts/)
+    await db.exec('rollback to oversized')
+  }))
+it('honours author opt-out, guest publication and muted authors', () =>
+  isolated(async () => {
+    await db.query('update social_profiles set recommend_posts=false where id=$1', [alice])
+    await as(bob)
+    expect(await rpc('discovery_posts($1)', [[root, old]])).toEqual([])
+    await db.exec('reset role')
+    await db.query('insert into social_follows values($1,$2)', [bob, alice])
+    await as(bob)
+    const rows = await rpc<{ id: string; member_only: boolean }[]>('discovery_posts($1)', [
+      [root, old],
+    ])
+    expect(rows).toHaveLength(2)
+    expect(rows.find((p) => p.id === old)?.member_only).toBe(true)
+    await as(null)
+    expect(await rpc('discovery_posts($1)', [[root, old]])).toEqual([])
+    await db.exec('reset role')
+    await db.query('insert into social_preferences(user_id,subject_id,muted) values($1,$2,true)', [
+      bob,
+      alice,
+    ])
+    await as(bob)
+    expect(await rpc('discovery_posts($1)', [[root, old]])).toEqual([])
+  }))
+it('cannot recommend private profiles, unpromoted projects or posts under review', () =>
+  isolated(async () => {
+    for (const patch of [
+      'linked_project_id=gen_random_uuid()',
+      "review_state='under_review'",
+      "review_state='peer_review'",
+      "visibility='followers'",
+    ]) {
+      await db.exec('reset role; savepoint restriction')
+      await db.query('update posts set ' + patch + ' where id=$1', [root])
+      await as(bob)
+      expect(await rpc('discovery_posts($1)', [[root]])).toEqual([])
+      await db.exec('reset role; rollback to restriction')
+    }
+    await db.query('update social_profiles set is_private=true where id=$1', [alice])
+    await as(bob)
+    expect(await rpc('discovery_posts($1)', [[root]])).toEqual([])
+  }))
+it('allows approved admins to tune and restore settings with validation, history and concurrency protection', () =>
+  isolated(async () => {
+    await db.query('insert into flow_private.feed_admins values($1)', [alice])
+    await as(alice)
+    const initial = await rpc<{
+      version: number
+      config: Record<string, unknown>
+    }>('feed_admin()')
+    const next = { ...initial.config, author_limit: 3 }
+    const saved = await rpc<{
+      version: number
+      history: { reason: string }[]
+      config: unknown
+    }>("feed_admin('save',$1,$2,$3)", [next, initial.version, 'Try three posts per author'])
+    expect(saved.version).toBe(2)
+    expect(saved.history[0].reason).toContain('three posts')
+    for (const bad of [
+      { ...next, trend_min_people: 1 },
+      { ...next, trend_min_authors: 2 },
+      { ...next, candidates_per_pool: 10000 },
+      {
+        ...next,
+        pools: {
+          familiar: [70, 20, null],
+          balanced: [50, 25, 25],
+          explore: [30, 25, 45],
+        },
+      },
+      { ...next, algorithm: null },
+      { ...next, ignore_privacy: true },
+    ]) {
+      await db.exec('savepoint invalid_admin')
+      await expect(rpc("feed_admin('save',$1,2,'Invalid setting')", [bad])).rejects.toThrow()
+      await db.exec('rollback to invalid_admin')
+    }
+    await db.exec('savepoint stale_admin')
+    await expect(rpc("feed_admin('save',$1,1,'Outdated change')", [next])).rejects.toThrow(
+      /another tab/,
+    )
+    await db.exec('rollback to stale_admin')
+    const restored = await rpc("feed_admin('save',$1,2,'Restore initial configuration')", [
+      initial.config,
+    ])
+    expect(restored.version).toBe(3)
+    expect(restored.config).toEqual(initial.config)
+  }))
+it('counts each person once and makes likes idempotent without overwriting Reflows', () =>
+  isolated(async () => {
+    await as(bob)
+    await rpc('set_post_like($1,true,$2)', [root, bob])
+    await rpc('set_post_like($1,true,$2)', [root, bob])
+    await rpc('set_post_reflow($1,true)', [root])
+    const feed = await rpc<{
+      candidates: { id: string; positive_people: number }[]
+    }>('discovery_candidates()')
+    expect(feed.candidates.find((p) => p.id === root)?.positive_people).toBe(1)
+    await rpc('set_post_like($1,false,$2)', [root, bob])
+    expect((await browse('posts', { id: root }))[0]).toMatchObject({
+      viewerLiked: false,
+      viewerReposted: true,
+    })
+    await db.exec('savepoint switch_like')
+    await expect(rpc('set_post_like($1,true,$2)', [root, alice])).rejects.toThrow(/Account changed/)
+    await db.exec('rollback to switch_like')
+  }))
+it('learns only after opt-in, keeps explicit preferences on reset and deduplicates toggling', () =>
+  isolated(async () => {
+    const topic = (
+      await db.query<{ id: string }>(
+        "insert into topics(slug,label) values('gardening','Gardening') returning id",
+      )
+    ).rows[0].id
+    await db.query('insert into post_topics values($1,$2)', [root, topic])
+    await as(bob)
+    await rpc('set_post_like($1,true,$2)', [root, bob])
+    expect((await rpc('discovery_preferences()')).learned).toEqual([])
+    await db.exec('reset role')
+    await db.query("update flow_private.feed_activity set first_at=now()-interval '1 hour'")
+    await as(bob)
+    await rpc("discovery_preferences('save',$1,$2,0)", [
+      { use_activity: true, topic_weights: { food: 'more' } },
+      bob,
+    ])
+    expect((await rpc('discovery_preferences()')).learned).toEqual([])
+    await rpc('set_post_reflow($1,true)', [root])
+    expect((await rpc('discovery_preferences()')).learned).toEqual([
+      { slug: 'gardening', label: 'Gardening', posts: 1 },
+    ])
+    const before = await db.exec('reset role')
+    void before
+    const times = (
+      await db.query('select kind,first_at from flow_private.feed_activity order by kind')
+    ).rows
+    await as(bob)
+    await rpc('set_post_reflow($1,false)', [root])
+    await rpc('set_post_reflow($1,true)', [root])
+    await db.exec('reset role')
+    expect(
+      (await db.query('select kind,first_at from flow_private.feed_activity order by kind')).rows,
+    ).toEqual(times)
+    // now() is transaction-stable; place the original signal before the reset boundary.
+    await db.query("update flow_private.feed_activity set first_at=now()-interval '1 second'")
+    await as(bob)
+    const reset = await rpc("discovery_preferences('reset_learning','{}',$1,1)", [bob])
+    expect(reset.learned).toEqual([])
+    expect(reset.preferences).toMatchObject({
+      topic_weights: { food: 'more' },
+    })
+  }))
+it('never invents trends from old engagement and applies minimum participation and scope', () =>
+  isolated(async () => {
+    await as(null)
+    const empty = await rpc('discovery_trends()')
+    expect(empty).toMatchObject({
+      mode: 'active',
+      items: [],
+      min_people: 5,
+      min_authors: 3,
+    })
+    await db.exec('reset role')
+    const ids = Array.from(
+      { length: 5 },
+      (_, i) => `90000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`,
+    )
+    const topic = (
+      await db.query<{ id: string }>(
+        "insert into topics(slug,label) values('community','Community') returning id",
+      )
+    ).rows[0].id
+    const posts: string[] = []
+    for (const [i, id] of ids.entries()) {
+      await db.query('insert into profiles values($1)', [id])
+      await db.query('insert into social_profiles(id,handle,display_name) values($1,$2,$2)', [
+        id,
+        'Person' + i,
+      ])
+      if (i < 3) {
+        const p = (
+          await db.query<{ id: string }>(
+            "insert into posts(author_id,body,visibility,web_public) values($1,'Community post','public',true) returning id",
+            [id],
+          )
+        ).rows[0].id
+        posts.push(p)
+        await db.query('insert into post_topics values($1,$2)', [p, topic])
+      }
+    }
+    await as(ids[3])
+    await rpc('set_post_like($1,true,$2)', [posts[0], ids[3]])
+    await as(ids[4])
+    await rpc('set_post_like($1,true,$2)', [posts[1], ids[4]])
+    await db.exec("reset role; update flow_private.feed_trend_cache set computed_at='-infinity'")
+    await as(null)
+    const trends = await rpc<{
+      items: { slug: string; people: number; authors: number }[]
+    }>('discovery_trends()')
+    expect(trends.items).toMatchObject([{ slug: 'community', people: 5, authors: 3 }])
+    expect(
+      (await rpc('discovery_trends($1)', [{ topic_weights: { community: 'hide' } }])).items,
+    ).toEqual([])
+    expect((await rpc("discovery_trends('{}','topics')")).items).toEqual([])
+    await db.exec('reset role')
+    await db.query('update social_profiles set recommend_posts=false where id=$1', [ids[0]])
+    await as(null)
+    expect((await rpc('discovery_trends()')).items).toEqual([])
+  }))
+it('hides Reflows globally or by person without removing their original posts', () =>
+  isolated(async () => {
+    await db.query('insert into social_follows values($1,$2)', [alice, bob])
+    await as(bob)
+    await rpc('set_post_reflow($1,true)', [root])
+    await as(alice)
+    await rpc("discovery_preferences('save',$1,$2,0)", [{ hidden_reflows: [bob] }, alice])
+    const row = (
+      await db.query<{ sort_at: string }>(
+        "select sort_at from feed_post_ids('following',p_post:=$1)",
+        [root],
+      )
+    ).rows[0]
+    const created = (
+      await db.query<{ created_at: string }>('select created_at from posts where id=$1', [root])
+    ).rows[0]
+    expect(row.sort_at).toEqual(created.created_at)
+    await rpc("discovery_preferences('save',$1,$2,1)", [{ show_reflows: false }, alice])
+    expect(
+      (await db.query("select id from feed_post_ids('following',p_post:=$1)", [root])).rows,
+    ).toEqual([{ id: root }])
+  }))
+
+it('persists Mono Dark through authenticated preference saves without changing other choices',()=>isolated(async()=>{
+ await as(bob)
+ await rpc('merge_visitor_state(p_preferences:=$1,p_expected_user:=$2)',[{theme:'mono-dark',showReviews:false},bob])
+ const first=(await db.query('select preferences from browsing_preferences where user_id=$1',[bob])).rows[0]
+ expect(first).toEqual({preferences:{theme:'mono-dark',showReviews:false}})
+ await rpc('merge_visitor_state(p_preferences:=$1,p_expected_user:=$2)',[{theme:'invalid'},bob])
+ expect((await db.query('select preferences from browsing_preferences where user_id=$1',[bob])).rows[0]).toEqual(first)
+ await as(alice)
+ expect((await db.query('select preferences from browsing_preferences where user_id=$1',[bob])).rows).toEqual([])
+}))

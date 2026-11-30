@@ -251,7 +251,7 @@ export function ProjectShell({
           <div className="flex flex-wrap items-center gap-2">
             {deleteConfirm ? (
               <>
-                <span className="text-sm font-bold text-red-600">Delete this project?</span>
+                <span className="text-sm font-bold text-danger">Delete this project?</span>
                 <AppButton
                   variant="secondary"
                   disabled={deleteMutation.isPending}

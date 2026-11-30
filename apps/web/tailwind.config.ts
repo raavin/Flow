@@ -5,6 +5,20 @@ export default {
   theme: {
     extend: {
       colors: {
+        surface: 'rgb(var(--color-surface) / <alpha-value>)',
+        border: 'rgb(var(--color-border) / <alpha-value>)',
+        'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
+        muted: 'rgb(var(--color-muted) / <alpha-value>)',
+        danger: 'rgb(var(--color-danger) / <alpha-value>)',
+        info: 'rgb(var(--color-info) / <alpha-value>)',
+        'info-surface': 'rgb(var(--color-info-surface) / <alpha-value>)',
+        'info-border': 'rgb(var(--color-info-border) / <alpha-value>)',
+        warning: 'rgb(var(--color-warning) / <alpha-value>)',
+        'warning-surface': 'rgb(var(--color-warning-surface) / <alpha-value>)',
+        'warning-border': 'rgb(var(--color-warning-border) / <alpha-value>)',
+        success: 'rgb(var(--color-success) / <alpha-value>)',
+        'success-surface': 'rgb(var(--color-success-surface) / <alpha-value>)',
+        'success-border': 'rgb(var(--color-success-border) / <alpha-value>)',
         peach:  'rgb(var(--color-peach)  / <alpha-value>)',
         butter: 'rgb(var(--color-butter) / <alpha-value>)',
         berry:  'rgb(var(--color-berry)  / <alpha-value>)',

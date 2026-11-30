@@ -1,17 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export const THEMES = ['quirky', 'clean', 'flow', 'mono'] as const
-type Theme = (typeof THEMES)[number]
-export const THEME_LABELS: Record<Theme, string> = {
-  quirky: 'Quirky',
-  clean: 'Clean',
-  flow: 'Flow',
-  mono: 'Mono',
-}
-
-function isTheme(value: string | null): value is Theme {
-  return THEMES.some((theme) => theme === value)
-}
+import { DEFAULT_THEME, THEMES, isTheme, type Theme } from '@/lib/themes'
+export { THEMES, THEME_LABELS } from '@/lib/themes'
 
 function initialTheme(): Theme {
   // Reuse the pre-paint theme, including an in-memory choice when storage fails.
@@ -23,7 +13,7 @@ function initialTheme(): Theme {
   } catch {
     // Browser storage is optional.
   }
-  return 'mono'
+  return DEFAULT_THEME
 }
 
 export function useTheme() {
@@ -31,6 +21,7 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme==='mono-dark'?'#121212':'#f5f5f5')
     try {
       localStorage.setItem('superapp-theme', theme)
     } catch {
