@@ -1,15 +1,15 @@
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { ListingImage } from '@/components/listing-image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MarketplaceViews } from '@/components/section-views'
-import { AppCard, AppPanel, AppInput } from '@superapp/ui'
+import { AppCard, AppPanel, AppInput, AppButton } from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
-import { fetchMarketplaceListingsBrowse } from '@/lib/marketplace'
+import { fetchMarketplaceListingsBrowse, MARKETPLACE_PAGE_SIZE } from '@/lib/marketplace'
 import { addToCart, fetchCartCount, fetchCartItems } from '@/lib/cart'
-import { OFFER_KINDS, filterOffers } from '@/lib/marketplace-model'
+import { OFFER_KINDS } from '@/lib/marketplace-model'
 import { featureError } from '@/lib/supplier-requests'
 import { formatRating } from '@/lib/reviews'
 import type { BrowseListing, MarketplaceKind } from '@superapp/types'
@@ -181,6 +181,11 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
   }
   const [sort, setSort] = useState<'newest' | 'rating' | 'price_asc' | 'price_desc'>('newest')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [search])
   const [freeOnly, setFreeOnly] = useState(false)
   const savedItems = useQuery({
     queryKey: ['cart'],
@@ -195,13 +200,22 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
     enabled: Boolean(session),
   })
 
-  const listingsQuery = useQuery({
-    queryKey: ['marketplace-browse', kindFilter, sort],
-    queryFn: () =>
-      fetchMarketplaceListingsBrowse({
-        kind: kindFilter === 'all' ? undefined : kindFilter,
-        sort,
-      }),
+  const listingsQuery = useInfiniteQuery({
+    queryKey: ['marketplace-browse', kindFilter, sort, debouncedSearch, freeOnly],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      fetchMarketplaceListingsBrowse(
+        {
+          kind: kindFilter === 'all' ? undefined : kindFilter,
+          sort,
+          q: debouncedSearch,
+          freeOnly,
+          page: pageParam,
+        },
+        signal,
+      ),
+    getNextPageParam: (last, pages) =>
+      last.length === MARKETPLACE_PAGE_SIZE && pages.length <= 1000 ? pages.length : undefined,
   })
 
   const addToCartMutation = useMutation({
@@ -214,7 +228,9 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
     },
   })
 
-  const listings = filterOffers(listingsQuery.data ?? [], search, freeOnly, sort)
+  const listings = [
+    ...new Map((listingsQuery.data?.pages.flat() ?? []).map((item) => [item.id, item])).values(),
+  ]
 
   return (
     <div className="space-y-4">
@@ -233,6 +249,7 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
       <AppCard className="flex flex-wrap items-center justify-between gap-3">
         <AppInput
           aria-label="Search marketplace"
+          maxLength={120}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search items, services or sellers"
@@ -281,9 +298,12 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
         {listingsQuery.isPending ? (
           <p className="text-sm text-ink/50 py-8 text-center">Loading listings…</p>
         ) : listingsQuery.isError ? (
-          <AppPanel className="text-sm font-mono text-red-700">
-            {String(listingsQuery.error)}
-          </AppPanel>
+          <div className="ui-panel text-sm" role="alert">
+            Could not load listings.{' '}
+            <AppButton variant="secondary" onClick={() => void listingsQuery.refetch()}>
+              Try again
+            </AppButton>
+          </div>
         ) : listings.length === 0 ? (
           <AppPanel className="text-sm text-ink/60">
             No listings match these filters yet. Check back soon or{' '}
@@ -314,6 +334,17 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
                 saved={(savedItems.data ?? []).some((item) => item.listingId === listing.id)}
               />
             ))}
+          </div>
+        )}
+        {listingsQuery.hasNextPage && (
+          <div className="mt-5 flex justify-center">
+            <AppButton
+              variant="secondary"
+              disabled={listingsQuery.isFetchingNextPage}
+              onClick={() => void listingsQuery.fetchNextPage()}
+            >
+              {listingsQuery.isFetchingNextPage ? 'Loading…' : 'Load more listings'}
+            </AppButton>
           </div>
         )}
       </AppCard>

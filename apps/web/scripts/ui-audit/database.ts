@@ -342,6 +342,40 @@ const channel = { on: () => channel, subscribe: () => channel }
 export const supabase = {
   from: query,
   rpc: async (name: string, args?: Record<string, unknown>) => {
+    if (name === 'browse_flow') {
+      const options = (args?.p_options ?? {}) as Record<string, unknown>
+      const listings =
+        args?.p_kind === 'listings'
+          ? rows.marketplace_listings
+              .filter(
+                (row) =>
+                  row.is_published &&
+                  (!options.id || row.id === options.id) &&
+                  (!options.category || row.category === options.category) &&
+                  (!options.kind || row.kind === options.kind),
+              )
+              .map((row) => ({
+                id: row.id,
+                seller_id: row.owner_id,
+                seller_name: 'Sample plans',
+                title: row.title,
+                summary: row.summary,
+                description: row.summary,
+                kind: row.kind,
+                category: row.category,
+                price_cents: row.price_cents,
+                price_label: row.price_label,
+                pricing_mode: 'free',
+                currency_code: row.currency_code,
+                cover: null,
+                location: 'Melbourne',
+                rating_count: 0,
+                rating_sum: 0,
+                created_at: row.created_at,
+              }))
+          : []
+      return { data: listings, error: null }
+    }
     if (name === 'feed_post_ids') {
       const posts = rows.posts.filter(
         (post) =>

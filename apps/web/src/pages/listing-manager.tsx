@@ -189,6 +189,10 @@ export function ListingsManagementPage() {
       'project-listings',
       'listing',
       'listing-images',
+      'public-listings',
+      'public-listing-detail',
+      'public-saved',
+      'public-events',
     ])
       void client.invalidateQueries({ queryKey: [key] })
   }

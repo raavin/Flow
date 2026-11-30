@@ -120,7 +120,7 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
   const projectsQuery = useQuery({
     queryKey: ['projects'],
     queryFn: fetchProjects,
-    enabled: !editorOnly,
+    enabled: !editorOnly && showNewPlan,
   })
 
   const createMutation = useMutation({
@@ -135,7 +135,8 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
         state: displayKind === 'reminder' ? 'pending' : 'scheduled',
         startsAt: toStartIso(date),
         endsAt: toEndIso(endDate || date),
-        dueAt: displayKind === 'task' || displayKind === 'reminder' ? toDueIso(endDate || date) : null,
+        dueAt:
+          displayKind === 'task' || displayKind === 'reminder' ? toDueIso(endDate || date) : null,
         isAllDay: true,
         flexibility: displayKind === 'reminder' ? 'floating' : 'shiftable',
         linkedProjectId: linkedProjectId || null,
@@ -259,7 +260,8 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
   })
 
   const updateTitleMutation = useMutation({
-    mutationFn: ({ id, title }: { id: string; title: string }) => updateCoordinationObjectTitle(id, title),
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      updateCoordinationObjectTitle(id, title),
     onSuccess: () =>
       void queryClient.invalidateQueries({
         queryKey: ['coordination-objects'],
@@ -275,7 +277,8 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
   })
 
   const updateTemplateTitleMutation = useMutation({
-    mutationFn: ({ id, title }: { id: string; title: string }) => updateCoordinationTemplate(id, title),
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      updateCoordinationTemplate(id, title),
     onSuccess: () =>
       void queryClient.invalidateQueries({
         queryKey: ['coordination-templates'],
@@ -326,7 +329,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
               </AppPanel>
               <AppPanel tone="teal">
                 <p className="text-xs font-bold uppercase text-ink/50">Templates</p>
-                <p className="text-2xl font-extrabold text-ink">{templatesQuery.data?.length ?? 0}</p>
+                <p className="text-2xl font-extrabold text-ink">
+                  {templatesQuery.data?.length ?? 0}
+                </p>
               </AppPanel>
             </div>
           </>
@@ -341,17 +346,24 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
       <MutationFeedback mutation={deleteObjectMutation} />
       {!editorOnly && <QueryFeedback query={coordinationQuery} />}
 
-      {applyTemplateMutation.error || saveTemplateMutation.error || starterTemplatesMutation.error ? (
+      {applyTemplateMutation.error ||
+      saveTemplateMutation.error ||
+      starterTemplatesMutation.error ? (
         <p role="alert" className="ui-panel">
           {
-            (applyTemplateMutation.error || saveTemplateMutation.error || starterTemplatesMutation.error)
-              ?.message
+            (
+              applyTemplateMutation.error ||
+              saveTemplateMutation.error ||
+              starterTemplatesMutation.error
+            )?.message
           }
         </p>
       ) : null}
       <div
         className={
-          editorOnly ? 'mx-auto max-w-3xl' : 'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]'
+          editorOnly
+            ? 'mx-auto max-w-3xl'
+            : 'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]'
         }
       >
         {!editorOnly && (
@@ -382,7 +394,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                       Intent
                       <AppSelect
                         value={intent}
-                        onChange={(event) => setIntent(event.target.value as CoordinationObjectIntent)}
+                        onChange={(event) =>
+                          setIntent(event.target.value as CoordinationObjectIntent)
+                        }
                         className="mt-2"
                       >
                         {intentOptions.map((option) => (
@@ -467,7 +481,10 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                     </FieldLabel>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <AppButton disabled={!session || createMutation.isPending || !title.trim()} type="submit">
+                    <AppButton
+                      disabled={!session || createMutation.isPending || !title.trim()}
+                      type="submit"
+                    >
                       Create plan
                     </AppButton>
                     <Link to="/app/gantt" className="ui-button ui-button--ghost">
@@ -532,7 +549,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                   </AppButton>
                 }
               />
-              <p className="text-sm text-ink/70">Choose a template and a date to schedule its steps.</p>
+              <p className="text-sm text-ink/70">
+                Choose a template and a date to schedule its steps.
+              </p>
               <FieldLabel>
                 Event date
                 <AppInput
@@ -562,7 +581,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                 ))}
                 {!templatesQuery.data?.length ? (
                   <AppPanel className="space-y-3">
-                    <p className="text-sm text-ink/70">No templates yet. Add a starter or make your own.</p>
+                    <p className="text-sm text-ink/70">
+                      No templates yet. Add a starter or make your own.
+                    </p>
                     <AppButton
                       variant="secondary"
                       disabled={!session || starterTemplatesMutation.isPending}
@@ -600,7 +621,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                 Template type
                 <AppSelect
                   value={templateDisplayKind}
-                  onChange={(event) => setTemplateDisplayKind(event.target.value as CoordinationDisplayKind)}
+                  onChange={(event) =>
+                    setTemplateDisplayKind(event.target.value as CoordinationDisplayKind)
+                  }
                   className="mt-2"
                 >
                   {displayOptions
@@ -613,8 +636,8 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                 </AppSelect>
               </FieldLabel>
               <p className="text-sm text-ink/70">
-                Add the steps around your main date. Use negative days for preparation, 0 for the day itself,
-                and positive days for follow-up.
+                Add the steps around your main date. Use negative days for preparation, 0 for the
+                day itself, and positive days for follow-up.
               </p>
               {!advancedTemplate ? (
                 templateSteps.map((step, index) => (
@@ -626,7 +649,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                         placeholder="Buy a present"
                         onChange={(e) =>
                           setTemplateSteps((steps) =>
-                            steps.map((item, i) => (i === index ? { ...item, title: e.target.value } : item)),
+                            steps.map((item, i) =>
+                              i === index ? { ...item, title: e.target.value } : item,
+                            ),
                           )
                         }
                       />
@@ -645,7 +670,8 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                               i === index
                                 ? {
                                     ...item,
-                                    offsetDays: e.target.value === '' ? NaN : Number(e.target.value),
+                                    offsetDays:
+                                      e.target.value === '' ? NaN : Number(e.target.value),
                                   }
                                 : item,
                             ),
@@ -657,7 +683,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                       variant="ghost"
                       disabled={templateSteps.length === 1}
                       aria-label={`Remove step ${index + 1}`}
-                      onClick={() => setTemplateSteps((steps) => steps.filter((_, i) => i !== index))}
+                      onClick={() =>
+                        setTemplateSteps((steps) => steps.filter((_, i) => i !== index))
+                      }
                     >
                       ×
                     </AppButton>
@@ -676,7 +704,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
               {!advancedTemplate ? (
                 <AppButton
                   variant="secondary"
-                  onClick={() => setTemplateSteps((steps) => [...steps, { title: '', offsetDays: 0 }])}
+                  onClick={() =>
+                    setTemplateSteps((steps) => [...steps, { title: '', offsetDays: 0 }])
+                  }
                 >
                   Add step
                 </AppButton>
@@ -712,7 +742,9 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
                   !session ||
                   saveTemplateMutation.isPending ||
                   !templateTitle.trim() ||
-                  (advancedTemplate ? !templateJson.trim() : templateSteps.some((step) => !step.title.trim()))
+                  (advancedTemplate
+                    ? !templateJson.trim()
+                    : templateSteps.some((step) => !step.title.trim()))
                 }
                 onClick={() => saveTemplateMutation.mutate()}
               >
@@ -814,49 +846,64 @@ function BoardSection({
                 >
                   Open plan
                 </Link>
-                {item.sourceTable==='calendar_events'&&item.sourceId?<Link to="/app/calendar" search={{eventId:item.sourceId}} className="ui-button ui-button--secondary">Open event</Link>:<>
-                {item.state !== 'active' ? (
-                  <AppButton variant="ghost" onClick={() => onStateChange(item.id, 'active')}>
-                    Start
-                  </AppButton>
-                ) : null}
-                {item.state !== 'completed' ? (
-                  <AppButton variant="secondary" onClick={() => onStateChange(item.id, 'completed')}>
-                    Complete
-                  </AppButton>
-                ) : null}
-                {item.state === 'completed' ? (
-                  <AppButton variant="ghost" onClick={() => onStateChange(item.id, 'archived')}>
-                    Archive
-                  </AppButton>
-                ) : null}
-                {deleteConfirmId === item.id ? (
-                  <>
-                    <span className="flex items-center text-xs font-bold text-berry">Delete?</span>
-                    <AppButton
-                      variant="secondary"
-                      onClick={() => {
-                        onDelete(item.id)
-                        setDeleteConfirmId(null)
-                      }}
-                    >
-                      Yes
-                    </AppButton>
-                    <AppButton variant="ghost" onClick={() => setDeleteConfirmId(null)}>
-                      No
-                    </AppButton>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmId(item.id)}
-                    className="p-1.5 text-ink/30 hover:text-berry transition-colors"
-                    aria-label="Delete"
+                {item.sourceTable === 'calendar_events' && item.sourceId ? (
+                  <Link
+                    to="/app/calendar"
+                    search={{ eventId: item.sourceId }}
+                    className="ui-button ui-button--secondary"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}</>}
-
+                    Open event
+                  </Link>
+                ) : (
+                  <>
+                    {item.state !== 'active' ? (
+                      <AppButton variant="ghost" onClick={() => onStateChange(item.id, 'active')}>
+                        Start
+                      </AppButton>
+                    ) : null}
+                    {item.state !== 'completed' ? (
+                      <AppButton
+                        variant="secondary"
+                        onClick={() => onStateChange(item.id, 'completed')}
+                      >
+                        Complete
+                      </AppButton>
+                    ) : null}
+                    {item.state === 'completed' ? (
+                      <AppButton variant="ghost" onClick={() => onStateChange(item.id, 'archived')}>
+                        Archive
+                      </AppButton>
+                    ) : null}
+                    {deleteConfirmId === item.id ? (
+                      <>
+                        <span className="flex items-center text-xs font-bold text-berry">
+                          Delete?
+                        </span>
+                        <AppButton
+                          variant="secondary"
+                          onClick={() => {
+                            onDelete(item.id)
+                            setDeleteConfirmId(null)
+                          }}
+                        >
+                          Yes
+                        </AppButton>
+                        <AppButton variant="ghost" onClick={() => setDeleteConfirmId(null)}>
+                          No
+                        </AppButton>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmId(item.id)}
+                        className="p-1.5 text-ink/30 hover:text-berry transition-colors"
+                        aria-label="Delete"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-ink/60">
@@ -1085,7 +1132,8 @@ export function CoordinationDetailPage() {
     const query = participantQuery.replace(/^@/, '').trim().toLowerCase()
     if (!query) return true
     return (
-      person.handle.toLowerCase().includes(query) || (person.display_name || '').toLowerCase().includes(query)
+      person.handle.toLowerCase().includes(query) ||
+      (person.display_name || '').toLowerCase().includes(query)
     )
   })
 
@@ -1118,7 +1166,9 @@ export function CoordinationDetailPage() {
             </Link>
           </div>
         </div>
-        {flowQuery.data?.summary ? <p className="text-sm text-ink/70">{flowQuery.data.summary}</p> : null}
+        {flowQuery.data?.summary ? (
+          <p className="text-sm text-ink/70">{flowQuery.data.summary}</p>
+        ) : null}
         <div className="flex flex-wrap gap-2 text-xs">
           {flowQuery.data ? (
             <>
@@ -1130,12 +1180,25 @@ export function CoordinationDetailPage() {
         </div>
       </AppCard>
 
-      {flowQuery.data?.sourceTable === 'calendar_events' && flowQuery.data.sourceId ? <AppCard><Link to="/app/calendar" search={{eventId:flowQuery.data.sourceId}} className="ui-button ui-button--secondary">Open event in Calendar</Link></AppCard> : null}
+      {flowQuery.data?.sourceTable === 'calendar_events' && flowQuery.data.sourceId ? (
+        <AppCard>
+          <Link
+            to="/app/calendar"
+            search={{ eventId: flowQuery.data.sourceId }}
+            className="ui-button ui-button--secondary"
+          >
+            Open event in Calendar
+          </Link>
+        </AppCard>
+      ) : null}
       <QueryFeedback query={flowQuery} />
       <MutationFeedback mutation={createProjectMutation} />
       <MutationFeedback mutation={addParticipantMutation} />
       {flowQuery.data?.kind === 'workflow' && (
-        <TaskList projectId={flowQuery.data.linkedProjectId ?? undefined} parentId={coordinationId} />
+        <TaskList
+          projectId={flowQuery.data.linkedProjectId ?? undefined}
+          parentId={coordinationId}
+        />
       )}
       {flowQuery.data &&
       flowQuery.data.kind !== 'workflow' &&
@@ -1183,7 +1246,9 @@ export function CoordinationDetailPage() {
                 value={participantQuery}
                 onChange={(event) =>
                   setParticipantQuery(
-                    event.target.value.startsWith('@') ? event.target.value : `@${event.target.value}`,
+                    event.target.value.startsWith('@')
+                      ? event.target.value
+                      : `@${event.target.value}`,
                   )
                 }
                 aria-label="Find people to add"
@@ -1203,7 +1268,9 @@ export function CoordinationDetailPage() {
                     }
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-ink">{person.display_name || person.handle}</p>
+                      <p className="truncate font-bold text-ink">
+                        {person.display_name || person.handle}
+                      </p>
                       <p className="truncate text-sm text-ink/55">@{person.handle}</p>
                     </div>
                     <AppPill tone="butter">Add</AppPill>
@@ -1238,7 +1305,9 @@ export function CoordinationDetailPage() {
               <span className="ml-2">@{sourcePostQuery.data.author?.handle || 'user'}</span>
               <span className="ml-2">· {sourcePostQuery.data.createdAt.slice(0, 10)}</span>
             </div>
-            <p className="whitespace-pre-wrap text-[16px] leading-7 text-ink">{sourcePostQuery.data.body}</p>
+            <p className="whitespace-pre-wrap text-[16px] leading-7 text-ink">
+              {sourcePostQuery.data.body}
+            </p>
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/app/messages/post/$postId"
@@ -1257,7 +1326,9 @@ export function CoordinationDetailPage() {
         <SectionHeading title="Comments" />
         <QueryFeedback query={messagesQuery} />
         <MutationFeedback mutation={messageMutation} />
-        <p className="text-sm text-ink/70">Messages are visible to people with access to this plan.</p>
+        <p className="text-sm text-ink/70">
+          Messages are visible to people with access to this plan.
+        </p>
         <div className="space-y-3">
           {(messagesQuery.data ?? []).map((message) => (
             <FlowMessageCard key={message.id} message={message} />

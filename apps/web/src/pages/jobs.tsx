@@ -3,7 +3,15 @@ import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
-import { AppButton, AppCard, AppInput, AppPanel, AppSelect, FieldLabel, SectionHeading } from '@superapp/ui'
+import {
+  AppButton,
+  AppCard,
+  AppInput,
+  AppPanel,
+  AppSelect,
+  FieldLabel,
+  SectionHeading,
+} from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
 import { fetchJobs, createJob, updateJobStatus, updateJob, deleteJob } from '@/lib/jobs'
@@ -12,14 +20,18 @@ import { fetchProjects } from '@/lib/projects'
 export function JobsPage() {
   const { session } = useAppStore()
   const queryClient = useQueryClient()
+  const [creating, setCreating] = useState(false)
   const jobsQuery = useQuery({ queryKey: ['jobs'], queryFn: fetchJobs })
   const projectsQuery = useQuery({
     queryKey: ['projects'],
     queryFn: fetchProjects,
+    enabled: creating,
   })
   const [title, setTitle] = useState('')
   const [customerName, setCustomerName] = useState('')
-  const [status, setStatus] = useState<'today' | 'upcoming' | 'waiting' | 'delayed' | 'completed'>('upcoming')
+  const [status, setStatus] = useState<'today' | 'upcoming' | 'waiting' | 'delayed' | 'completed'>(
+    'upcoming',
+  )
   const [paymentState, setPaymentState] = useState<'unpaid' | 'deposit due' | 'paid'>('unpaid')
   const [projectId, setProjectId] = useState('')
   const createMutation = useMutation({
@@ -45,8 +57,13 @@ export function JobsPage() {
   })
 
   const updateMutation = useMutation({
-    mutationFn: ({ jobId, input }: { jobId: string; input: { title?: string; customerName?: string } }) =>
-      updateJob(jobId, input),
+    mutationFn: ({
+      jobId,
+      input,
+    }: {
+      jobId: string
+      input: { title?: string; customerName?: string }
+    }) => updateJob(jobId, input),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['jobs'] }),
   })
 
@@ -92,7 +109,7 @@ export function JobsPage() {
 
   return (
     <div className="space-y-4">
-      <details>
+      <details onToggle={(event) => setCreating(event.currentTarget.open)}>
         <summary className="ui-button ui-button--primary cursor-pointer">New job</summary>
         <div className="mt-4">
           <AppCard className="space-y-4">
@@ -123,7 +140,10 @@ export function JobsPage() {
             </FieldLabel>
             <FieldLabel>
               Status
-              <AppSelect value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
+              <AppSelect
+                value={status}
+                onChange={(event) => setStatus(event.target.value as typeof status)}
+              >
                 <option value="today">Today</option>
                 <option value="upcoming">Upcoming</option>
                 <option value="waiting">Waiting on customer</option>
@@ -154,7 +174,9 @@ export function JobsPage() {
               </AppSelect>
             </FieldLabel>
             <AppButton
-              disabled={!session || !title.trim() || !customerName.trim() || createMutation.isPending}
+              disabled={
+                !session || !title.trim() || !customerName.trim() || createMutation.isPending
+              }
               onClick={() => createMutation.mutate()}
             >
               {createMutation.isPending ? 'Creating…' : 'Create job'}
@@ -241,13 +263,15 @@ export function JobsPage() {
                         })
                       }
                     >
-                      {(['today', 'upcoming', 'waiting', 'delayed', 'completed'] as const).map((value) => (
-                        <option key={value} value={value}>
-                          {value === 'waiting'
-                            ? 'Waiting on customer'
-                            : value.charAt(0).toUpperCase() + value.slice(1)}
-                        </option>
-                      ))}
+                      {(['today', 'upcoming', 'waiting', 'delayed', 'completed'] as const).map(
+                        (value) => (
+                          <option key={value} value={value}>
+                            {value === 'waiting'
+                              ? 'Waiting on customer'
+                              : value.charAt(0).toUpperCase() + value.slice(1)}
+                          </option>
+                        ),
+                      )}
                     </select>
                   </label>
                 </div>
@@ -292,7 +316,9 @@ export function JobsPage() {
             </AppPanel>
           ))}
           {!jobsQuery.isPending && !jobsQuery.isError && !jobsQuery.data?.length ? (
-            <p className="text-sm text-ink/60">No jobs yet. Add a job to track work for a customer.</p>
+            <p className="text-sm text-ink/60">
+              No jobs yet. Add a job to track work for a customer.
+            </p>
           ) : null}
         </div>
         <div className="border-t border-ink/10 pt-3">

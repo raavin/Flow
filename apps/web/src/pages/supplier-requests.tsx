@@ -34,7 +34,9 @@ function Brief({
       <p className="whitespace-pre-wrap">{r.description}</p>
       <p>
         {r.location_label || 'Location to discuss'} · {r.due_on || 'Timing flexible'} ·{' '}
-        {r.budget_cents === null ? 'Budget open to quotes' : `${formatCurrency(r.budget_cents)} AUD budget`}
+        {r.budget_cents === null
+          ? 'Budget open to quotes'
+          : `${formatCurrency(r.budget_cents)} AUD budget`}
       </p>
       {r.context_note ? (
         <div className="ui-panel">
@@ -57,9 +59,9 @@ export function RequestsPage() {
     queryKey: ['supplier-quotes', session?.user.id],
     queryFn: () => fetchQuotes(),
   })
-  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
   const [tab, setTab] = useState('open')
   const [create, setCreate] = useState(!!projectId)
+  const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects, enabled: create })
   const [preview, setPreview] = useState(false)
   const [draft, setDraft] = useState({
     title: '',
@@ -74,7 +76,7 @@ export function RequestsPage() {
   const allocations = useQuery({
     queryKey: ['allocations', session?.user.id, draft.project],
     queryFn: () => fetchAllocations(draft.project),
-    enabled: !!draft.project,
+    enabled: create && !!draft.project,
   })
   const publish = useMutation({
     mutationFn: () =>
@@ -123,7 +125,10 @@ export function RequestsPage() {
         <p className="text-sm text-ink/70">Find suppliers and compare quotes for your project.</p>
       </AppCard>
       <MarketplaceViews active="requests" />
-      <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Request list controls">
+      <div
+        className="flex flex-wrap items-center justify-between gap-3"
+        aria-label="Request list controls"
+      >
         <div
           role="group"
           aria-label="Request view"
@@ -171,15 +176,19 @@ export function RequestsPage() {
                   }}
                 />
                 <p className="text-sm">
-                  Visible to signed-in marketplace members. Your project, conversations, budget records and
-                  receipts remain private. A request cannot be edited after publication; cancel it and publish
-                  a replacement if the brief changes.
+                  Visible to signed-in marketplace members. Your project, conversations, budget
+                  records and receipts remain private. A request cannot be edited after publication;
+                  cancel it and publish a replacement if the brief changes.
                 </p>
                 <div className="flex gap-2">
                   <AppButton disabled={publish.isPending} onClick={() => publish.mutate()}>
                     Publish request
                   </AppButton>
-                  <AppButton variant="ghost" disabled={publish.isPending} onClick={() => setPreview(false)}>
+                  <AppButton
+                    variant="ghost"
+                    disabled={publish.isPending}
+                    onClick={() => setPreview(false)}
+                  >
                     Edit brief
                   </AppButton>
                 </div>
@@ -441,10 +450,18 @@ function QuoteEditor({
           save.mutate()
         }}
       >
-        <SectionHeading eyebrow="Your private quote" title={quote ? 'Revise your quote' : 'Submit a quote'} />
+        <SectionHeading
+          eyebrow="Your private quote"
+          title={quote ? 'Revise your quote' : 'Submit a quote'}
+        />
         <FieldLabel>
           Total price including fees (AUD)
-          <AppInput required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <AppInput
+            required
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </FieldLabel>
         <FieldLabel>
           Inclusions, exclusions and delivery terms
@@ -459,7 +476,11 @@ function QuoteEditor({
         <div className="grid gap-3 sm:grid-cols-2">
           <FieldLabel>
             Available from
-            <AppInput type="date" value={available} onChange={(e) => setAvailable(e.target.value)} />
+            <AppInput
+              type="date"
+              value={available}
+              onChange={(e) => setAvailable(e.target.value)}
+            />
           </FieldLabel>
           <FieldLabel>
             Quote valid through (optional)
@@ -467,10 +488,12 @@ function QuoteEditor({
           </FieldLabel>
         </div>
         <p className="text-sm">
-          Only you and the requester can see your quote. You can revise or withdraw it until a supplier is
-          selected. Selection does not collect money.
+          Only you and the requester can see your quote. You can revise or withdraw it until a
+          supplier is selected. Selection does not collect money.
         </p>
-        <AppButton disabled={save.isPending}>{quote ? 'Save revised quote' : 'Submit quote'}</AppButton>
+        <AppButton disabled={save.isPending}>
+          {quote ? 'Save revised quote' : 'Submit quote'}
+        </AppButton>
         {save.error ? <p role="alert">{featureError(save.error)}</p> : null}
       </form>
     </AppCard>
@@ -505,7 +528,8 @@ export function RequestDetail() {
     setConfirm(null)
   }
   const action = useMutation({
-    mutationFn: ({ name, args }: { name: string; args: Record<string, unknown> }) => rpc(name, args),
+    mutationFn: ({ name, args }: { name: string; args: Record<string, unknown> }) =>
+      rpc(name, args),
     onSuccess: refresh,
   })
   const r = request.data
@@ -641,7 +665,11 @@ export function RequestDetail() {
                   >
                     Confirm supplier
                   </AppButton>
-                  <AppButton variant="ghost" disabled={action.isPending} onClick={() => setConfirm(null)}>
+                  <AppButton
+                    variant="ghost"
+                    disabled={action.isPending}
+                    onClick={() => setConfirm(null)}
+                  >
                     Keep comparing
                   </AppButton>
                 </div>
@@ -683,7 +711,9 @@ export function RequestDetail() {
           onSaved={refresh}
         />
       ) : null}
-      {quotes.error || action.error ? <p role="alert">{featureError(quotes.error || action.error)}</p> : null}
+      {quotes.error || action.error ? (
+        <p role="alert">{featureError(quotes.error || action.error)}</p>
+      ) : null}
     </div>
   )
 }

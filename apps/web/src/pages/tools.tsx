@@ -18,126 +18,35 @@ import {
 } from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
-import {
-  addToCart,
-  fetchCartCount,
-  fetchCartItems,
-  removeCartItem,
-  updateCartItem,
-} from '@/lib/cart'
+import { fetchCartItems, removeCartItem, updateCartItem } from '@/lib/cart'
 import { formatCurrency, supportsCartQuantity } from '@/lib/commerce'
 import { AppDialog } from '@/components/app-dialog'
-import { MoneyEntryForm } from '@/components/money-entry-form'
+import { MoneyEntryForm } from '@/components/lazy-money-entry'
+import { PublicListingList } from './public-marketplace'
 import type { CartItem } from '@superapp/types'
 import { summarizeSavedItems } from '@/lib/marketplace-model'
-import { fetchMarketplaceListings, fetchMarketplaceProjects } from '@/lib/marketplace'
+import { fetchMarketplaceProjects } from '@/lib/marketplace'
 import { universalSearch } from '@/lib/search'
 import { updateProfileSettings } from '@/lib/profile'
 import { fetchSocialProfile } from '@/lib/social'
 
 export function CategoryBrowsePage() {
   const { category } = categoryBrowseRoute.useParams()
-  const { session } = useAppStore()
-  const queryClient = useQueryClient()
-  const projectsQuery = useQuery({
-    queryKey: ['marketplace-projects', session?.user.id],
-    queryFn: () => fetchMarketplaceProjects(session!.user.id),
-    enabled: !!session,
-  })
-  const cartCountQuery = useQuery({
-    queryKey: ['cart-count'],
-    queryFn: fetchCartCount,
-    enabled: Boolean(session),
-  })
-  const listingsQuery = useQuery({
-    queryKey: ['category-browse', category],
-    queryFn: async () => {
-      const groups = await Promise.all(
-        ['template', 'service', 'product', 'digital', 'experience'].map((kind) =>
-          fetchMarketplaceListings(kind as import('@superapp/types').MarketplaceKind),
-        ),
-      )
-      return groups
-        .flat()
-        .filter(
-          (item) =>
-            item.category.toLowerCase().includes(category.toLowerCase()) ||
-            item.kind.toLowerCase().includes(category.toLowerCase()),
-        )
-    },
-  })
-  const [projectId, setProjectId] = useState('')
-  const addMutation = useMutation({
-    mutationFn: (listingId: string) =>
-      addToCart({
-        ownerId: session!.user.id,
-        listingId,
-        linkedProjectId: projectId || null,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cart'] })
-      void queryClient.invalidateQueries({ queryKey: ['cart-count'] })
-    },
-  })
-
+  const kind = ['template', 'service', 'product', 'digital', 'experience'].includes(
+    category.toLowerCase(),
+  )
+    ? category.toLowerCase()
+    : undefined
   return (
     <div className="space-y-4">
-      <AppCard className="space-y-4">
-        <SectionHeading
-          eyebrow="Browse"
-          title={`Category: ${category}`}
-          action={
-            <Link to="/app/marketplace/cart" className="ui-button ui-button--secondary">
-              Saved items
-              {cartCountQuery.data ? ` (${cartCountQuery.data})` : ''}
-            </Link>
-          }
-        />
-        <FieldLabel>
-          Project
-          <AppSelect
-            value={projectId}
-            onChange={(event) => setProjectId(event.target.value)}
-            className="max-w-sm"
-          >
-            <option value="">No project context</option>
-            {(projectsQuery.data ?? []).map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.title}
-              </option>
-            ))}
-          </AppSelect>
-        </FieldLabel>
-      </AppCard>
-      <QueryFeedback query={listingsQuery} />
-      <MutationFeedback mutation={addMutation} />
-      <div className="grid gap-4 md:grid-cols-2">
-        {(listingsQuery.data ?? []).map((listing) => (
-          <AppCard key={listing.id} className="bg-cloud">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-berry">
-              {listing.kind}
-            </p>
-            <h3 className="mt-2 text-xl font-extrabold text-ink">{listing.title}</h3>
-            <p className="mt-2 text-sm text-ink/70">{listing.summary}</p>
-            <p className="mt-3 text-sm font-bold text-teal">{listing.priceLabel}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                to="/app/marketplace/listings/$listingId"
-                params={{ listingId: listing.id }}
-                className="ui-button ui-button--ghost"
-              >
-                Details
-              </Link>
-              <AppButton
-                onClick={() => addMutation.mutate(listing.id)}
-                disabled={!session || addMutation.isPending}
-              >
-                Save item
-              </AppButton>
-            </div>
-          </AppCard>
-        ))}
+      <MarketplaceViews active="browse" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl">{category}</h1>
+        <Link to="/app/marketplace" className="text-sm underline">
+          All listings
+        </Link>
       </div>
+      <PublicListingList options={kind ? { kind } : { category }} />
     </div>
   )
 }
