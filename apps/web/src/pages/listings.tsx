@@ -344,7 +344,7 @@ function MoreFromSeller({
   if (!items.length) return null
 
   return (
-    <div className="space-y-4">
+    <AppCard className="space-y-4">
       <p className="text-sm font-semibold text-ink">More from {sellerName}</p>
       <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
         {items.map((item) => {
@@ -379,7 +379,7 @@ function MoreFromSeller({
           )
         })}
       </div>
-    </div>
+    </AppCard>
   )
 }
 
@@ -657,10 +657,16 @@ export function ListingDetailView({
               </p>
             )}
             <p className="text-xs text-ink/65">
-              {listing.owner_id
-                ? 'Arrange payment and delivery with the seller. Flow does not process or protect payments.'
-                : isFreeTemplate
-                  ? 'Use this free template to add its steps to your plan.'
+              {isFreeTemplate
+                ? 'Use this template to add its steps to your plan.'
+                : listing.owner_id
+                  ? listing.pricing_mode === 'free'
+                    ? listing.delivery_method === 'online'
+                      ? 'Contact the seller for access.'
+                      : listing.delivery_method === 'in_person' || listing.kind === 'experience'
+                        ? 'Contact the seller to arrange a time.'
+                        : 'Arrange collection or delivery with the seller.'
+                    : 'Arrange payment and delivery with the seller. Flow does not process or protect payments.'
                   : 'This is a sample listing. Purchase and delivery are not available.'}
             </p>
             {projectOpen && projectId ? (
@@ -927,22 +933,20 @@ export function ListingDetailView({
       </DeferredSection>
       {/* More from seller */}
       {listing.owner_id && (
-        <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={260}>
+        <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={80}>
           {!session ? (
-            <div className="space-y-3">
-              <h2 className="font-semibold">More from this seller</h2>
-              <Suspense fallback={null}>
-                <PublicListingList options={{ seller: listing.owner_id, exclude: listingId }} />
-              </Suspense>
-            </div>
-          ) : (
-            <AppCard>
-              <MoreFromSeller
-                sellerId={listing.owner_id}
-                excludeId={listingId}
-                sellerName={seller?.businessName ?? 'this seller'}
+            <Suspense fallback={null}>
+              <PublicListingList
+                options={{ seller: listing.owner_id, exclude: listingId }}
+                related
               />
-            </AppCard>
+            </Suspense>
+          ) : (
+            <MoreFromSeller
+              sellerId={listing.owner_id}
+              excludeId={listingId}
+              sellerName={seller?.businessName ?? 'this seller'}
+            />
           )}
         </DeferredSection>
       )}
