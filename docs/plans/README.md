@@ -4,6 +4,7 @@ Start here when reviewing Flow's planned work. These are proposals unless marked
 
 | Plan | Status | Scope |
 | --- | --- | --- |
+| [Public browsing and events](public-browsing.md) | Implemented; deployment validation in progress | Public feed, profiles, search, marketplace, events/launch links and private local saves that merge at sign-in. |
 | [Marketplace: offers, money and payments](marketplace.md) | Foundation implemented; payments proposed | Broad listings, private money links, and a staged payment and revenue model. |
 | [Sales and ongoing management](sales.md) | Implemented | Private sale records, stock, payments, refunds, receipts and project money. |
 | [Loading, tables and listing photos](performance-tables.md) | Implemented | Compact expandable tables, complete financial totals, deferred requests and photos during listing creation. |

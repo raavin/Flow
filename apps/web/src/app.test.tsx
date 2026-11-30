@@ -6,7 +6,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { router } from './router'
 
 describe('app shell', () => {
-  it('renders the landing hero', async () => {
+  it('lands on public content without asking for an account', async () => {
     router.navigate({ to: '/' })
 
     render(
@@ -15,6 +15,8 @@ describe('app shell', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Flow' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Feed' })).toBeInTheDocument()
+    expect(screen.getByRole('link', {name: 'Sign in'})).toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   })
 })

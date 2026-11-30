@@ -1,7 +1,7 @@
 import { landingRoute } from '@/route-definitions'
 import { AccountError } from '@/components/account-error'
 import { useEffect, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { MessageCircle, CalendarDays, FolderKanban } from 'lucide-react'
 import { AppButton, AppCard, AppInput, FieldLabel, SectionHeading } from '@superapp/ui'
 
@@ -9,12 +9,12 @@ import { HeroPanel } from '@/components/page-primitives'
 import { useAppStore } from '@/hooks/useAppStore'
 
 export function LandingPage() {
-  const { returnTo } = landingRoute.useSearch()
+  const { returnTo, signup } = landingRoute.useSearch()
   const { signIn, signUp, session, profile, loading, accountError, retryAccount } = useAppStore()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+  const [mode, setMode] = useState<'sign-in' | 'sign-up'>(signup?'sign-up':'sign-in')
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,6 +49,7 @@ export function LandingPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-4 py-8 sm:px-6">
+      <Link to="/" className="mb-5 underline">Back to browsing</Link>
       <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <HeroPanel
           badge="Flow"

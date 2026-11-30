@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { sanitizeHtml } from '@/lib/post-content'
 import { getSignedPostImageUrls } from '@/lib/message-media'
-export function PostText({ body, mentionMap }: { body: string; mentionMap?: Record<string, string> }) {
+export function PostText({ body, mentionMap, publicView = false }: { body: string; mentionMap?: Record<string, string>; publicView?: boolean }) {
   if (/<[a-z][\s\S]*>/i.test(body))
     return (
       <div className="rich-content break-words" dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }} />
@@ -14,7 +14,7 @@ export function PostText({ body, mentionMap }: { body: string; mentionMap?: Reco
         text.startsWith('@') && mentionMap?.[text.slice(1).toLowerCase()] ? (
           <Link
             key={i}
-            to="/app/messages/profile/$profileId"
+            to={publicView ? "/people/$profileId" : "/app/messages/profile/$profileId"}
             params={{ profileId: mentionMap[text.slice(1).toLowerCase()] }}
             className="font-semibold underline"
           >
@@ -23,7 +23,7 @@ export function PostText({ body, mentionMap }: { body: string; mentionMap?: Reco
         ) : text.startsWith('#') ? (
           <Link
             key={i}
-            to="/app/messages/topics/$slug"
+            to={publicView ? "/topics/$slug" : "/app/messages/topics/$slug"}
             params={{ slug: text.slice(1).toLowerCase() }}
             className="font-semibold underline"
           >

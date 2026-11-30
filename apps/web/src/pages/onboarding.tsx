@@ -14,7 +14,7 @@ export function OnboardingPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
-    if (!loading && !session && !accountError) void navigate({ to: '/', search: { returnTo } })
+    if (!loading && !session && !accountError) void navigate({ to: '/signin', search: { returnTo } })
   }, [session, loading, navigate, accountError, returnTo])
   async function submit() {
     setError('')

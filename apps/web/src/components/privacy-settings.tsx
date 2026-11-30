@@ -1,15 +1,56 @@
+import { Link } from '@tanstack/react-router'
+import { ensureSocialProfile } from '@/lib/social'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppCard, SectionHeading } from '@superapp/ui'
 import { supabase } from '@/lib/supabase'
 import { useAppStore } from '@/hooks/useAppStore'
 import { QueryFeedback, MutationFeedback } from './request-feedback'
 export function PrivacySettings() {
-  const { session } = useAppStore()
+  const { session, profile } = useAppStore()
   const client = useQueryClient()
+  const visibility = useQuery({
+    queryKey: ['profile-visibility', session?.user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('social_profiles')
+        .select('is_private')
+        .eq('id', session!.user.id)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+  const changeVisibility = useMutation({
+    mutationFn: async (hidden: boolean) => {
+      await ensureSocialProfile(session!.user.id, profile?.first_name)
+      const { error } = await supabase!
+        .from('social_profiles')
+        .update({ is_private: hidden })
+        .eq('id', session!.user.id)
+      if (error) throw error
+    },
+    onMutate: async (hidden) => {
+      await client.cancelQueries({ queryKey: ['profile-visibility', session?.user.id] })
+      const old = visibility.data
+      client.setQueryData(['profile-visibility', session?.user.id], { is_private: hidden })
+      return { old }
+    },
+    onError: (_e, _v, context) => {
+      client.setQueryData(['profile-visibility', session?.user.id], context?.old)
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['profile-visibility'] })
+      void client.invalidateQueries({
+        predicate: (q) => String(q.queryKey[0]).startsWith('public-'),
+      })
+    },
+  })
   const query = useQuery({
     queryKey: ['social-preferences', session?.user.id],
     queryFn: async () => {
-      const { data, error } = await supabase!.from('social_preferences').select('subject_id,muted,blocked')
+      const { data, error } = await supabase!
+        .from('social_preferences')
+        .select('subject_id,muted,blocked')
       if (error) throw error
       if (!data?.length) return []
       const people = await supabase!
@@ -44,11 +85,37 @@ export function PrivacySettings() {
   })
   return (
     <AppCard className="space-y-4">
+      <SectionHeading title="Public visibility" />
+      <p className="text-sm text-ink/65">
+        Public posts and your public profile can be read without signing in. Older member-visible
+        posts stay member-only until you edit their audience.
+      </p>
+      <QueryFeedback query={visibility} />
+      <MutationFeedback mutation={changeVisibility} />
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={visibility.data?.is_private ?? false}
+          disabled={visibility.isPending || visibility.isError || changeVisibility.isPending}
+          onChange={(e) => changeVisibility.mutate(e.target.checked)}
+        />
+        <span>Hide my profile and posts from public browsing</span>
+      </label>
+      <p className="text-xs text-ink/60">
+        Published listings and events have their own publishing controls.{' '}
+        <Link to="/privacy" className="underline">
+          About audiences
+        </Link>
+      </p>
       <SectionHeading title="Muted and blocked accounts" />
       <QueryFeedback query={query} />
       <MutationFeedback mutation={change} />
       {query.data?.map((p) => (
-        <div key={p.subject_id} className="flex flex-wrap items-center gap-3 border-b border-border py-3">
+        <div
+          key={p.subject_id}
+          className="flex flex-wrap items-center gap-3 border-b border-border py-3"
+        >
           <p className="flex-1">@{p.name}</p>
           {p.muted && (
             <AppButton

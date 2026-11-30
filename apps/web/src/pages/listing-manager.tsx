@@ -1,3 +1,4 @@
+import { ListingImage } from '@/components/listing-image'
 import { Fragment, lazy, Suspense, useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +15,6 @@ import {
   fetchListingDetail,
   fetchListingImages,
   fetchMarketplaceProjects,
-  getListingImageUrl,
   updateListingPublished,
   type ManagedListing,
 } from '@/lib/marketplace'
@@ -59,9 +59,9 @@ function ListingDetails({ item, onEdit }: { item: ManagedListing; onEdit: () => 
       <QueryFeedback query={photos} />
       <div className="flex gap-2 overflow-x-auto">
         {photos.data?.map((photo) => (
-          <img
+          <ListingImage
             key={photo.id}
-            src={getListingImageUrl(photo.storagePath)}
+            path={photo.storagePath}
             alt={photo.altText || item.title}
             width={112}
             height={112}

@@ -3,7 +3,11 @@ import { optimisticWrite, editRows, removeRows, cachedRow, setFlag, isObject } f
 import { supabase } from './supabase'
 import { rankFeedItems, type FeedMode } from './feed-ranking'
 
-export async function ensureSocialProfile(userId: string, firstName?: string | null, handle?: string | null) {
+export async function ensureSocialProfile(
+  userId: string,
+  firstName?: string | null,
+  handle?: string | null,
+) {
   if (!supabase) return
   // Refresh the session token before writing — prevents 401 when the access
   // token has expired mid-session (e.g. after a local db reset).
@@ -71,7 +75,7 @@ export async function fetchFeed(
   const { data: roots, error: postsError } = await supabase
     .from('posts')
     .select(
-      'id, author_id, body, visibility, content_kind, mislabel_flag_count, review_state, reply_to_post_id, quote_post_id, linked_project_id, is_promoted, metadata, created_at',
+      'id, author_id, body, visibility, web_public, content_kind, mislabel_flag_count, review_state, reply_to_post_id, quote_post_id, linked_project_id, is_promoted, metadata, created_at',
     )
     .in(
       'id',
@@ -81,18 +85,19 @@ export async function fetchFeed(
   const rootPosts = roots ?? []
   if (!rootPosts.length) return []
   const quoteIds = [...new Set(rootPosts.map((p) => p.quote_post_id).filter(Boolean))]
-  const [{ data: quotes, error: quotesError }, { data: replyIds, error: repliesError }] = await Promise.all([
-    quoteIds.length
-      ? supabase.from('posts').select('*').in('id', quoteIds)
-      : Promise.resolve({ data: [], error: null }),
-    supabase
-      .from('posts')
-      .select('id,reply_to_post_id')
-      .in(
-        'reply_to_post_id',
-        rootPosts.map((p) => p.id),
-      ),
-  ])
+  const [{ data: quotes, error: quotesError }, { data: replyIds, error: repliesError }] =
+    await Promise.all([
+      quoteIds.length
+        ? supabase.from('posts').select('*').in('id', quoteIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from('posts')
+        .select('id,reply_to_post_id')
+        .in(
+          'reply_to_post_id',
+          rootPosts.map((p) => p.id),
+        ),
+    ])
   if (quotesError) throw quotesError
   if (repliesError) throw repliesError
   const posts = [...rootPosts, ...(quotes ?? [])]
@@ -110,6 +115,7 @@ export async function fetchFeed(
     { data: mentionedProfiles, error: mentionedProfilesError },
     { data: labelFlags, error: labelFlagsError },
     { data: projects, error: projectsError },
+    { data: bookmarks, error: bookmarksError },
   ] = await Promise.all([
     supabase.from('social_profiles').select('id, handle, display_name, bio').in('id', authorIds),
     supabase
@@ -136,7 +142,9 @@ export async function fetchFeed(
     linkedProjectIds.length
       ? supabase.from('projects').select('id, title').in('id', linkedProjectIds)
       : Promise.resolve({ data: [], error: null }),
+    supabase.from('post_bookmarks').select('post_id').eq('user_id', userId).in('post_id', postIds),
   ])
+  if (bookmarksError) throw bookmarksError
   if (profilesError) throw profilesError
   if (mediaError) throw mediaError
   if (engagementsError) throw engagementsError
@@ -149,11 +157,16 @@ export async function fetchFeed(
   const followedIds = new Set((follows ?? []).map((row) => row.followee_id))
   const extraProfileIds = [
     ...new Set(
-      (engagements ?? []).map((engagement) => engagement.user_id).filter((id) => !authorIds.includes(id)),
+      (engagements ?? [])
+        .map((engagement) => engagement.user_id)
+        .filter((id) => !authorIds.includes(id)),
     ),
   ]
   const { data: extraProfiles, error: extraProfilesError } = extraProfileIds.length
-    ? await supabase.from('social_profiles').select('id, handle, display_name, bio').in('id', extraProfileIds)
+    ? await supabase
+        .from('social_profiles')
+        .select('id, handle, display_name, bio')
+        .in('id', extraProfileIds)
     : { data: [], error: null }
   if (extraProfilesError) throw extraProfilesError
 
@@ -169,16 +182,23 @@ export async function fetchFeed(
 
   const rankedItems = filteredPosts.map((post) => {
     const author = profileMap.get(post.author_id)
-    const postEngagements = (engagements ?? []).filter((engagement) => engagement.post_id === post.id)
+    const postEngagements = (engagements ?? []).filter(
+      (engagement) => engagement.post_id === post.id,
+    )
     const viewer = postEngagements.find((engagement) => engagement.user_id === userId)
-    const quotePost = quotedIds.length ? posts.find((candidate) => candidate.id === post.quote_post_id) : null
+    const quotePost = quotedIds.length
+      ? posts.find((candidate) => candidate.id === post.quote_post_id)
+      : null
     const quoteAuthor = quotePost ? profileMap.get(quotePost.author_id) : null
     const repostsByFollowed = postEngagements
       .filter(
         (engagement) =>
-          engagement.reposted && (engagement.user_id === userId || followedIds.has(engagement.user_id)),
+          engagement.reposted &&
+          (engagement.user_id === userId || followedIds.has(engagement.user_id)),
       )
-      .sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())
+      .sort(
+        (left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime(),
+      )
     const latestRepost = repostsByFollowed[0]
     const repostedBy = latestRepost ? (profileMap.get(latestRepost.user_id) ?? null) : null
     const viewerLabelFlag =
@@ -186,7 +206,9 @@ export async function fetchFeed(
     const postLabelReasons = (labelFlags ?? [])
       .filter(
         (flag) =>
-          flag.post_id === post.id && typeof flag.reason === 'string' && flag.reason.trim().length > 0,
+          flag.post_id === post.id &&
+          typeof flag.reason === 'string' &&
+          flag.reason.trim().length > 0,
       )
       .map((flag) => flag.reason!.trim())
 
@@ -194,7 +216,9 @@ export async function fetchFeed(
       ...post,
       _nextCursor: nextCursor,
       author,
-      mediaPaths: (media ?? []).filter((item) => item.post_id === post.id).map((item) => item.storage_path),
+      mediaPaths: (media ?? [])
+        .filter((item) => item.post_id === post.id)
+        .map((item) => item.storage_path),
       quotePost: quotePost
         ? {
             ...quotePost,
@@ -206,7 +230,9 @@ export async function fetchFeed(
         : null,
       topics: (postTopics ?? [])
         .filter((item) => item.post_id === post.id)
-        .flatMap((item) => (Array.isArray(item.topics) ? item.topics : item.topics ? [item.topics] : [])),
+        .flatMap((item) =>
+          Array.isArray(item.topics) ? item.topics : item.topics ? [item.topics] : [],
+        ),
       mentionMap: Object.fromEntries(
         extractMentions(post.body)
           .map((handle) => {
@@ -225,19 +251,22 @@ export async function fetchFeed(
               .filter(Boolean) as Array<[string, string]>,
           )
         : {},
-      replyCount: (replyIds ?? []).filter((candidate) => candidate.reply_to_post_id === post.id).length,
+      replyCount: (replyIds ?? []).filter((candidate) => candidate.reply_to_post_id === post.id)
+        .length,
       likeCount: postEngagements.filter((engagement) => engagement.liked).length,
       repostCount: postEngagements.filter((engagement) => engagement.reposted).length,
-      bookmarkCount: postEngagements.filter((engagement) => engagement.bookmarked).length,
+      bookmarkCount: 0,
       viewerLiked: viewer?.liked ?? false,
       viewerReposted: viewer?.reposted ?? false,
-      viewerBookmarked: viewer?.bookmarked ?? false,
+      viewerBookmarked: (bookmarks ?? []).some((b) => b.post_id === post.id),
       viewerLabelFlag: viewerLabelFlag?.suggested_kind ?? null,
       labelReasons: [...new Set(postLabelReasons)].slice(0, 3),
       repostedBy,
       repostedById: repostedBy?.id ?? null,
       feedSortAt: page.find((p) => p.id === post.id)?.sort_at ?? post.created_at,
-      linkedProjectTitle: post.linked_project_id ? (projectMap.get(post.linked_project_id) ?? null) : null,
+      linkedProjectTitle: post.linked_project_id
+        ? (projectMap.get(post.linked_project_id) ?? null)
+        : null,
     }
   })
 
@@ -268,6 +297,7 @@ export async function createPost(input: {
   body: string
   contentKind?: 'note' | 'update' | 'product' | 'opinion' | 'claim' | 'review'
   visibility?: 'public' | 'followers' | 'private' | 'project'
+  webPublic?: boolean
   replyToPostId?: string | null
   quotePostId?: string | null
   linkedProjectId?: string | null
@@ -291,6 +321,12 @@ export async function createPost(input: {
       body: input.body,
       content_kind: input.contentKind ?? 'note',
       visibility: input.visibility ?? (input.linkedProjectId ? 'project' : 'followers'),
+      ...(input.webPublic !== undefined
+        ? {
+            web_public: input.webPublic,
+            ...(input.webPublic && input.visibility === 'public' ? { is_promoted: true } : {}),
+          }
+        : {}),
       reply_to_post_id: input.replyToPostId ?? null,
       quote_post_id: input.quotePostId ?? null,
       linked_project_id: input.linkedProjectId ?? null,
@@ -344,7 +380,7 @@ export async function fetchPost(postId: string, userId: string) {
   const { data: replies, error } = await supabase
     .from('posts')
     .select(
-      'id, author_id, body, visibility, content_kind, mislabel_flag_count, review_state, reply_to_post_id, quote_post_id, linked_project_id, is_promoted, metadata, created_at',
+      'id, author_id, body, visibility, web_public, content_kind, mislabel_flag_count, review_state, reply_to_post_id, quote_post_id, linked_project_id, is_promoted, metadata, created_at',
     )
     .eq('reply_to_post_id', postId)
     .order('created_at', { ascending: true })
@@ -365,7 +401,10 @@ export async function fetchPost(postId: string, userId: string) {
     [post.body, ...(replies ?? []).map((reply) => reply.body)].join('\n'),
   )
   const { data: replyAuthors, error: replyAuthorsError } = replyAuthorIds.length
-    ? await supabase.from('social_profiles').select('id, handle, display_name, bio').in('id', replyAuthorIds)
+    ? await supabase
+        .from('social_profiles')
+        .select('id, handle, display_name, bio')
+        .in('id', replyAuthorIds)
     : { data: [], error: null }
   if (replyAuthorsError) throw replyAuthorsError
   const { data: mentionedProfiles, error: mentionedProfilesError } = mentionHandles.length
@@ -401,7 +440,9 @@ export async function fetchPost(postId: string, userId: string) {
     },
     replies: (replies ?? []).map((reply) => ({
       ...reply,
-      mediaPaths: (replyMedia ?? []).filter((m) => m.post_id === reply.id).map((m) => m.storage_path),
+      mediaPaths: (replyMedia ?? [])
+        .filter((m) => m.post_id === reply.id)
+        .map((m) => m.storage_path),
       author: (replyAuthors ?? []).find((author) => author.id === reply.author_id) ?? null,
       viewerLabelFlag:
         (labelFlags ?? []).find((flag) => flag.post_id === reply.id && flag.user_id === userId)
@@ -458,20 +499,52 @@ export async function togglePostEngagement(input: {
   userId: string
   field: 'liked' | 'reposted' | 'bookmarked'
 }) {
-  const field = { liked: 'viewerLiked', reposted: 'viewerReposted', bookmarked: 'viewerBookmarked' }[
+  const field = {
+    liked: 'viewerLiked',
+    reposted: 'viewerReposted',
+    bookmarked: 'viewerBookmarked',
+  }[input.field]
+  const count = { liked: 'likeCount', reposted: 'repostCount', bookmarked: 'bookmarkCount' }[
     input.field
   ]
-  const count = { liked: 'likeCount', reposted: 'repostCount', bookmarked: 'bookmarkCount' }[input.field]
   const row = cachedRow(['social-feed', 'post', 'profile-posts', 'topic-feed'], input.postId)
   const next = !row?.[field]
 
   return optimisticWrite(
     'engagement:' + input.postId,
     row
-      ? [setFlag(['social-feed', 'post', 'profile-posts', 'topic-feed'], input.postId, field, next, count)]
+      ? [
+          setFlag(
+            ['social-feed', 'post', 'profile-posts', 'topic-feed'],
+            input.postId,
+            field,
+            next,
+            count,
+          ),
+        ]
       : [],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
+      if (input.field === 'bookmarked') {
+        const { data: saved, error: readError } = await supabase
+          .from('post_bookmarks')
+          .select('post_id')
+          .eq('user_id', input.userId)
+          .eq('post_id', input.postId)
+          .maybeSingle()
+        if (readError) throw readError
+        const { error } = saved
+          ? await supabase
+              .from('post_bookmarks')
+              .delete()
+              .eq('user_id', input.userId)
+              .eq('post_id', input.postId)
+          : await supabase
+              .from('post_bookmarks')
+              .insert({ user_id: input.userId, post_id: input.postId })
+        if (error) throw error
+        return
+      }
       const { data: existing, error: existingError } = await supabase
         .from('post_engagements')
         .select('id, liked, reposted, bookmarked')
@@ -607,7 +680,9 @@ export async function updateOwnPostLabel(input: {
           : []
 
       if (input.contentKind === 'claim' && supportingLinks.length === 0) {
-        throw new Error('Add one or two supporting links before changing this post to a fact claim.')
+        throw new Error(
+          'Add one or two supporting links before changing this post to a fact claim.',
+        )
       }
 
       const { error } = await supabase
@@ -641,6 +716,7 @@ export async function updateOwnPost(input: {
   contentKind: 'note' | 'update' | 'product' | 'opinion' | 'claim' | 'review'
   linkedProjectId?: string | null
   visibility?: 'public' | 'followers' | 'private' | 'project'
+  webPublic?: boolean
   supportingLinks?: string[]
   mediaPaths?: string[]
 }) {
@@ -654,6 +730,7 @@ export async function updateOwnPost(input: {
           body: input.body,
           content_kind: input.contentKind,
           visibility: input.visibility,
+          web_public: input.webPublic,
           linked_project_id: input.linkedProjectId,
           mediaPaths: input.mediaPaths,
         },
@@ -680,15 +757,19 @@ export async function updateOwnPost(input: {
         .maybeSingle()
       if (existingPostError) throw existingPostError
       if (!existingPost) throw new Error('Post not found.')
-      if (existingPost.author_id !== input.userId) throw new Error('You can only edit your own post.')
+      if (existingPost.author_id !== input.userId)
+        throw new Error('You can only edit your own post.')
 
       const existingMetadata =
-        existingPost.metadata && typeof existingPost.metadata === 'object' ? existingPost.metadata : {}
+        existingPost.metadata && typeof existingPost.metadata === 'object'
+          ? existingPost.metadata
+          : {}
       const nextMetadata: Record<string, unknown> = {
         ...existingMetadata,
         editedAt: new Date().toISOString(),
         editCount:
-          typeof existingMetadata.editCount === 'number' && Number.isFinite(existingMetadata.editCount)
+          typeof existingMetadata.editCount === 'number' &&
+          Number.isFinite(existingMetadata.editCount)
             ? existingMetadata.editCount + 1
             : 1,
       }
@@ -703,6 +784,12 @@ export async function updateOwnPost(input: {
         content_kind: input.contentKind,
         linked_project_id: input.linkedProjectId ?? null,
         visibility: input.visibility ?? (input.linkedProjectId ? 'project' : 'followers'),
+        ...(input.webPublic !== undefined
+          ? {
+              web_public: input.webPublic,
+              ...(input.webPublic && input.visibility === 'public' ? { is_promoted: true } : {}),
+            }
+          : {}),
         metadata: nextMetadata,
       }
       const { error } = await supabase
@@ -713,7 +800,10 @@ export async function updateOwnPost(input: {
       if (error) throw error
 
       if (input.mediaPaths !== undefined) {
-        const { error: delError } = await supabase.from('post_media').delete().eq('post_id', input.postId)
+        const { error: delError } = await supabase
+          .from('post_media')
+          .delete()
+          .eq('post_id', input.postId)
         if (delError) throw delError
 
         if (input.mediaPaths.length) {
@@ -797,7 +887,11 @@ export async function demotePost(postId: string, userId: string) {
   )
 }
 
-export async function linkPostToProject(input: { postId: string; userId: string; projectId: string | null }) {
+export async function linkPostToProject(input: {
+  postId: string
+  userId: string
+  projectId: string | null
+}) {
   return optimisticWrite(
     'post:' + input.postId,
     [

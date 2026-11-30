@@ -1,3 +1,4 @@
+import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
 const RichPostEditor = lazy(() =>
@@ -48,7 +49,15 @@ import {
   Waves,
   X,
 } from 'lucide-react'
-import { AppButton, AppCard, AppInput, AppPanel, AppSelect, AppTextarea, SectionHeading } from '@superapp/ui'
+import {
+  AppButton,
+  AppCard,
+  AppInput,
+  AppPanel,
+  AppSelect,
+  AppTextarea,
+  SectionHeading,
+} from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
 import {
@@ -133,7 +142,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const queryClient = useQueryClient()
   const sidebar = useNearViewport('0px')
   const [mode, setMode] = useState<FeedMode>('following')
-  const [hideReviews, setHideReviews] = useState(false)
+  const browsing = useBrowsing()
+  const hideReviews = browsing.preferences.showReviews === false
+  const setHideReviews = (fn: (current: boolean) => boolean) =>
+    browsing.changePreferences({ showReviews: !fn(hideReviews) })
   const [body, setBody] = useState('')
   const [projectId, setProjectId] = useState(linkedProjectId ?? '')
   const [contentKind, setContentKind] = useState<
@@ -172,9 +184,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const [rightSearch, setRightSearch] = useState('')
   const [autocomplete, setAutocomplete] = useState<AutocompleteState | null>(null)
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0)
-  const [postVisibility, setPostVisibility] = useState<'private' | 'public' | 'followers' | 'project'>(
-    linkedProjectId ? 'project' : 'public',
-  )
+  const [postVisibility, setPostVisibility] = useState<
+    'private' | 'public' | 'followers' | 'project'
+  >(linkedProjectId ? 'project' : 'public')
+
+  const [webPublic, setWebPublic] = useState(true)
 
   const [notesOnly, setNotesOnly] = useState(false)
   const [projectSearch, setProjectSearch] = useState('')
@@ -210,14 +224,12 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
     initialPageParam: undefined as { sort_at: string; id: string } | undefined,
     getNextPageParam: (lastPage: Awaited<ReturnType<typeof fetchFeed>>) => lastPage[0]?._nextCursor,
     queryKey: ['social-feed', session?.user.id, mode, linkedProjectId ?? 'all'],
-    queryFn: ({ pageParam }) => fetchFeed(session!.user.id, mode, { linkedProjectId, before: pageParam }),
+    queryFn: ({ pageParam }) =>
+      fetchFeed(session!.user.id, mode, { linkedProjectId, before: pageParam }),
     enabled: Boolean(session?.user.id),
   })
 
-  const imagePaths = useMemo(
-    () => editingPost?.mediaPaths ?? [],
-    [editingPost],
-  )
+  const imagePaths = useMemo(() => editingPost?.mediaPaths ?? [], [editingPost])
   const signedImagesQuery = useQuery({
     queryKey: ['post-images', imagePaths],
     queryFn: () => getSignedPostImageUrls(imagePaths),
@@ -229,7 +241,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
       const supportingLinks = parseSupportingLinks(claimLinksText)
       await ensureSocialProfile(session!.user.id, profile?.first_name)
       const [uploadedImages, uploadedVideos, uploadedAudio] = await Promise.all([
-        selectedImages.length ? uploadPostImages(session!.user.id, selectedImages) : Promise.resolve([]),
+        selectedImages.length
+          ? uploadPostImages(session!.user.id, selectedImages)
+          : Promise.resolve([]),
         selectedVideoFiles.length
           ? uploadPostVideoFiles(session!.user.id, selectedVideoFiles)
           : Promise.resolve([]),
@@ -251,6 +265,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
         body: sanitizeHtml(body),
         contentKind,
         visibility: vis,
+        webPublic,
         linkedProjectId: projectId || linkedProjectId || null,
         mediaPaths,
         supportingLinks,
@@ -269,7 +284,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   const updatePostMutation = useMutation({
     mutationFn: async (vis: 'private' | 'public' | 'followers' | 'project') => {
       const [uploadedImages, uploadedVideos, uploadedAudio] = await Promise.all([
-        selectedImages.length ? uploadPostImages(session!.user.id, selectedImages) : Promise.resolve([]),
+        selectedImages.length
+          ? uploadPostImages(session!.user.id, selectedImages)
+          : Promise.resolve([]),
         selectedVideoFiles.length
           ? uploadPostVideoFiles(session!.user.id, selectedVideoFiles)
           : Promise.resolve([]),
@@ -293,6 +310,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
         body: sanitizeHtml(body),
         contentKind,
         visibility: vis,
+        webPublic,
         linkedProjectId: projectId || linkedProjectId || null,
         supportingLinks: parseSupportingLinks(claimLinksText),
         mediaPaths,
@@ -324,9 +342,15 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
   })
 
   const engagementMutation = useMutation({
-    mutationFn: ({ postId, field }: { postId: string; field: 'liked' | 'reposted' | 'bookmarked' }) =>
-      togglePostEngagement({ postId, userId: session!.user.id, field }),
+    mutationFn: ({
+      postId,
+      field,
+    }: {
+      postId: string
+      field: 'liked' | 'reposted' | 'bookmarked'
+    }) => togglePostEngagement({ postId, userId: session!.user.id, field }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['browsing-state', session?.user.id] })
       void queryClient.invalidateQueries({ queryKey: ['social-feed'] })
     },
   })
@@ -392,7 +416,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
       post.body.toLowerCase().includes(query) ||
       (post.author?.display_name || '').toLowerCase().includes(query) ||
       (post.author?.handle || '').toLowerCase().includes(query) ||
-      (post.topics ?? []).some((topic: { label: string }) => topic.label.toLowerCase().includes(query))
+      (post.topics ?? []).some((topic: { label: string }) =>
+        topic.label.toLowerCase().includes(query),
+      )
     )
   })
 
@@ -465,6 +491,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
     setEditingPost(null)
     setComposerOpen(false)
     setPostVisibility(linkedProjectId ? 'project' : 'public')
+    setWebPublic(true)
     setProjectSearch('')
     setProjectDropdownOpen(false)
     setSelectedVideoFiles([])
@@ -478,7 +505,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
 
   return (
     <>
-      <div className={linkedProjectId ? 'grid gap-3' : 'grid gap-3 xl:grid-cols-[minmax(0,1fr)_248px]'}>
+      <div
+        className={linkedProjectId ? 'grid gap-3' : 'grid gap-3 xl:grid-cols-[minmax(0,1fr)_248px]'}
+      >
         <div className="relative z-20 min-w-0 space-y-3">
           <AppCard className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -494,7 +523,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                       variant={mode === item ? 'primary' : 'ghost'}
                       onClick={() => setMode(item)}
                     >
-                      {item === 'following' ? 'Following' : item === 'discover' ? 'Discover' : 'Saved'}
+                      {item === 'following'
+                        ? 'Following'
+                        : item === 'discover'
+                          ? 'Discover'
+                          : 'Saved'}
                     </AppButton>
                   ))}
                   <button
@@ -551,7 +584,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
           <QueryFeedback query={feedQuery} />
           <div className="ui-feed-shell space-y-0">
             {filteredFeed.map((post, index) => (
-              <article key={post.id} className={`ui-feed-row ${index >= 3 ? "flow-deferred-row" : ""}`}>
+              <article
+                key={post.id}
+                className={`ui-feed-row ${index >= 3 ? 'flow-deferred-row' : ''}`}
+              >
                 <div className="flex gap-3">
                   <AvatarBadge label={post.author?.display_name || 'U'} />
                   <div className="relative min-w-0 flex-1">
@@ -622,7 +658,8 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                         </Link>
                         {(post as { is_promoted?: boolean }).is_promoted ? (
                           <span className="ui-pill ui-pill--butter text-xs font-black uppercase tracking-[0.18em] flex items-center gap-1">
-                            <Globe className="h-3 w-3" /> Public
+                            <Globe className="h-3 w-3" />{' '}
+                            {post.web_public ? 'Public' : 'Flow members'}
                           </span>
                         ) : null}
                       </div>
@@ -684,7 +721,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                             @{post.quotePost.author?.handle || 'user'}
                           </p>
                           <div className="mt-2 line-clamp-4 text-sm text-ink/75">
-                            <PostText body={post.quotePost.body} mentionMap={post.quoteMentionMap} />
+                            <PostText
+                              body={post.quotePost.body}
+                              mentionMap={post.quoteMentionMap}
+                            />
                           </div>
                         </div>
                       ) : null}
@@ -732,7 +772,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                         }
                       />
                       <ActionButton
-                        icon={<Repeat2 className={`h-5 w-5 ${post.viewerReposted ? 'text-teal' : ''}`} />}
+                        icon={
+                          <Repeat2
+                            className={`h-5 w-5 ${post.viewerReposted ? 'text-teal' : ''}`}
+                          />
+                        }
                         label={post.viewerReposted ? 'Undo repost' : 'Repost'}
                         count={post.repostCount}
                         onClick={() =>
@@ -744,7 +788,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                       />
                       <ActionButton
                         icon={
-                          <Heart className={`h-5 w-5 ${post.viewerLiked ? 'fill-current text-berry' : ''}`} />
+                          <Heart
+                            className={`h-5 w-5 ${post.viewerLiked ? 'fill-current text-berry' : ''}`}
+                          />
                         }
                         label={post.viewerLiked ? 'Unlike' : 'Like'}
                         count={post.likeCount}
@@ -770,7 +816,6 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                               />
                             }
                             label={post.viewerBookmarked ? 'Unsave' : 'Save'}
-                            count={post.bookmarkCount}
                             onClick={() =>
                               engagementMutation.mutate({
                                 postId: post.id,
@@ -786,7 +831,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                                 setDmDraft({
                                   profileId: post.author_id,
                                   displayName:
-                                    post.author?.display_name || post.author?.handle || 'Direct message',
+                                    post.author?.display_name ||
+                                    post.author?.handle ||
+                                    'Direct message',
                                 })
                               }
                             />
@@ -801,7 +848,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                             label="Copy link"
                             onClick={() =>
                               navigator.clipboard.writeText(
-                                `${window.location.origin}/app/messages/post/${post.id}`,
+                                `${window.location.origin}${post.web_public ? '/post/' : '/app/messages/post/'}${post.id}`,
                               )
                             }
                           />
@@ -819,16 +866,20 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                                   setBody(post.body)
                                   setProjectId(post.linked_project_id ?? '')
                                   setContentKind(post.content_kind)
-                                  setClaimLinksText(extractSupportingLinks(post.metadata).join('\n'))
+                                  setClaimLinksText(
+                                    extractSupportingLinks(post.metadata).join('\n'),
+                                  )
                                   setSelectedImages([])
                                   setSelectedVideoFiles([])
                                   setSelectedAudioFiles([])
                                   setVideoLinkInput('')
                                   setAudioLinkInput('')
                                   setPostVisibility(
-                                    (post.visibility as 'private' | 'public' | 'followers' | 'project') ??
+                                    (post.visibility as
+                                      'private' | 'public' | 'followers' | 'project') ??
                                       'followers',
                                   )
+                                  setWebPublic(post.web_public === true)
                                   setQuoteTarget(null)
                                   setComposerError(null)
                                   setComposerOpen(true)
@@ -916,14 +967,19 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
             )}
             {!feedQuery.isPending && !feedQuery.isError && !filteredFeed.length ? (
               <div className="px-5 py-6 text-sm text-ink/60">
-                {linkedProjectId ? 'No project conversation yet.' : 'No posts match that search yet.'}
+                {linkedProjectId
+                  ? 'No project conversation yet.'
+                  : 'No posts match that search yet.'}
               </div>
             ) : null}
           </div>
         </div>
 
         {!linkedProjectId && (
-          <div ref={sidebar.ref} className="relative z-0 hidden space-y-3 xl:block xl:sticky xl:top-3 xl:self-start">
+          <div
+            ref={sidebar.ref}
+            className="relative z-0 hidden space-y-3 xl:block xl:sticky xl:top-3 xl:self-start"
+          >
             <AppCard className="space-y-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
@@ -950,7 +1006,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     #{topic.label}
                   </Link>
                 ))}
-                {!sidebarTopics.length ? <p className="text-sm text-ink/60">No matching topics.</p> : null}
+                {!sidebarTopics.length ? (
+                  <p className="text-sm text-ink/60">No matching topics.</p>
+                ) : null}
               </div>
             </AppCard>
             <AppCard className="space-y-3">
@@ -980,7 +1038,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                   </AppButton>
                 </div>
               ))}
-              {!filteredPeople.length ? <p className="text-sm text-ink/60">No matching people.</p> : null}
+              {!filteredPeople.length ? (
+                <p className="text-sm text-ink/60">No matching people.</p>
+              ) : null}
             </AppCard>
             <AppCard className="space-y-3">
               <SectionHeading title="Messages" />
@@ -1012,7 +1072,12 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
       </div>
 
       {composerOpen && (
-        <AppDialog title={editingPost ? 'Edit post' : 'New post'} onClose={resetComposer} wide flush>
+        <AppDialog
+          title={editingPost ? 'Edit post' : 'New post'}
+          onClose={resetComposer}
+          wide
+          flush
+        >
           <div className="overflow-hidden">
             <Suspense
               fallback={
@@ -1042,7 +1107,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     setActiveSuggestionIndex,
                     applyOption: (option) => {
                       if (!autocomplete) return
-                      insert(`${option.trigger}${option.value} `, autocomplete.end - autocomplete.start)
+                      insert(
+                        `${option.trigger}${option.value} `,
+                        autocomplete.end - autocomplete.start,
+                      )
                       setAutocomplete(null)
                     },
                     clearAutocomplete: () => setAutocomplete(null),
@@ -1054,7 +1122,10 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                       options={autocompleteOptions}
                       activeIndex={activeSuggestionIndex}
                       onSelect={(option) => {
-                        insert(`${option.trigger}${option.value} `, autocomplete.end - autocomplete.start)
+                        insert(
+                          `${option.trigger}${option.value} `,
+                          autocomplete.end - autocomplete.start,
+                        )
                         setAutocomplete(null)
                       }}
                     />
@@ -1075,7 +1146,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                       {quoteTarget.body}
                     </p>
                   </div>
-                  <button type="button" className="ui-soft-icon-button" onClick={() => setQuoteTarget(null)}>
+                  <button
+                    type="button"
+                    className="ui-soft-icon-button"
+                    onClick={() => setQuoteTarget(null)}
+                  >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -1123,7 +1198,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                 <div className="absolute left-6 right-6 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded border border-border bg-white shadow-lg">
                   {(projectsQuery.data ?? [])
                     .filter(
-                      (p) => !projectSearch || p.title.toLowerCase().includes(projectSearch.toLowerCase()),
+                      (p) =>
+                        !projectSearch ||
+                        p.title.toLowerCase().includes(projectSearch.toLowerCase()),
                     )
                     .map((p) => (
                       <button
@@ -1141,7 +1218,8 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                       </button>
                     ))}
                   {(projectsQuery.data ?? []).filter(
-                    (p) => !projectSearch || p.title.toLowerCase().includes(projectSearch.toLowerCase()),
+                    (p) =>
+                      !projectSearch || p.title.toLowerCase().includes(projectSearch.toLowerCase()),
                   ).length === 0 ? (
                     <p className="px-4 py-3 text-sm text-ink/40">No projects match</p>
                   ) : null}
@@ -1312,10 +1390,20 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     className="min-h-20"
                     placeholder="Add 1 or 2 supporting links, one per line"
                   />
-                  <p className="text-xs text-ink/55">Fact claims need one or two supporting links.</p>
+                  <p className="text-xs text-ink/55">
+                    Fact claims need one or two supporting links.
+                  </p>
                 </div>
               ) : null}
 
+              {postVisibility === 'public' && webPublic && (
+                <p className="text-xs text-ink/65">
+                  Anyone can read this post without signing in.
+                  {projectId || linkedProjectId
+                    ? ' Only this post is shared; the project stays private.'
+                    : ''}
+                </p>
+              )}
               {/* Action row: kind chips left, buttons right */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <details>
@@ -1337,19 +1425,29 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     ))}
                   </div>
                 </details>
-                <div className="flex items-center shrink-0 rounded-lg border border-border overflow-hidden">
+                <div className="flex flex-wrap items-center rounded-lg border border-border overflow-hidden">
                   <label className="px-2 text-xs text-ink/70">
                     Audience
                     <select
                       aria-label="Post audience"
                       className="ml-2 bg-transparent py-2 text-sm text-ink"
-                      value={postVisibility}
-                      onChange={(e) => setPostVisibility(e.target.value as typeof postVisibility)}
+                      value={postVisibility === 'public' && !webPublic ? 'members' : postVisibility}
+                      onChange={(e) => {
+                        setPostVisibility(
+                          e.target.value === 'members'
+                            ? 'public'
+                            : (e.target.value as typeof postVisibility),
+                        )
+                        setWebPublic(e.target.value === 'public')
+                      }}
                     >
                       <option value="private">Only me</option>
                       <option value="followers">Followers</option>
-                      <option value="public">Everyone</option>
-                      {projectId || linkedProjectId ? <option value="project">Project members</option> : null}
+                      <option value="members">Flow members</option>
+                      <option value="public">Public — anyone</option>
+                      {projectId || linkedProjectId ? (
+                        <option value="project">Project members</option>
+                      ) : null}
                     </select>
                   </label>
                   <AppButton
@@ -1388,7 +1486,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
       )}
 
       {flowDraft && (
-        <SourceAction postId={flowDraft.postId} body={flowDraft.body} onClose={() => setFlowDraft(null)} />
+        <SourceAction
+          postId={flowDraft.postId}
+          body={flowDraft.body}
+          onClose={() => setFlowDraft(null)}
+        />
       )}
 
       {dmDraft ? (
@@ -1414,8 +1516,9 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
         <AppDialog title={'Report an incorrect label'} onClose={() => setLabelReviewDraft(null)}>
           <div className="space-y-4">
             <AppPanel className="text-sm text-ink/75">
-              Current label: <span className="font-bold">{labelForKind(labelReviewDraft.currentKind)}</span>.
-              If it looks off, suggest a better fit below.
+              Current label:{' '}
+              <span className="font-bold">{labelForKind(labelReviewDraft.currentKind)}</span>. If it
+              looks off, suggest a better fit below.
             </AppPanel>
             {labelReviewDraft.isOwnPost ? (
               <div className="grid gap-2">
@@ -1447,8 +1550,8 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                   </AppButton>
                 ))}
                 <AppPanel tone="surface" className="text-sm text-ink/70">
-                  You can fix the label on your own post here. To switch a post to a fact claim, it needs
-                  supporting links first.
+                  You can fix the label on your own post here. To switch a post to a fact claim, it
+                  needs supporting links first.
                 </AppPanel>
                 {ownLabelMutation.error ? (
                   <AppPanel tone="peach" className="text-sm">
@@ -1543,7 +1646,9 @@ export function PostDetailPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      {action && <SourceAction postId={action.id} body={action.body} onClose={() => setAction(null)} />}
+      {action && (
+        <SourceAction postId={action.id} body={action.body} onClose={() => setAction(null)} />
+      )}
       <QueryFeedback query={postQuery} />
       <MutationFeedback mutation={replyMutation} />
       {!postQuery.isPending && !postQuery.isError && !postQuery.data && (
@@ -1659,7 +1764,9 @@ export function PostDetailPage() {
           </div>
           <div className="flex justify-end">
             <AppButton
-              disabled={!session || !postQuery.data?.post || replyMutation.isPending || !body.trim()}
+              disabled={
+                !session || !postQuery.data?.post || replyMutation.isPending || !body.trim()
+              }
               onClick={() => replyMutation.mutate(body)}
             >
               Reply
@@ -1677,12 +1784,16 @@ export function PostDetailPage() {
         {(postQuery.data?.replies ?? []).map((reply) => (
           <AppPanel key={reply.id} className="space-y-2">
             <p className="text-sm font-bold text-ink/60">
-              {reply.author?.display_name || reply.author?.handle || 'User'} · {timeAgo(reply.created_at)}
+              {reply.author?.display_name || reply.author?.handle || 'User'} ·{' '}
+              {timeAgo(reply.created_at)}
             </p>
             <div className="text-ink">
               <PostText body={reply.body} mentionMap={reply.mentionMap} />
               <PostMedia paths={reply.mediaPaths ?? []} />
-              <AppButton variant="ghost" onClick={() => setAction({ id: reply.id, body: reply.body })}>
+              <AppButton
+                variant="ghost"
+                onClick={() => setAction({ id: reply.id, body: reply.body })}
+              >
                 Create…
               </AppButton>
             </div>
@@ -1764,7 +1875,9 @@ export function SocialProfilePage() {
                 {profileQuery.data?.profile?.display_name || 'User'}
               </h2>
               <p className="text-sm text-ink/55">@{profileQuery.data?.profile?.handle || 'user'}</p>
-              <p className="mt-2 text-sm text-ink/70">{profileQuery.data?.profile?.bio || 'No bio yet.'}</p>
+              <p className="mt-2 text-sm text-ink/70">
+                {profileQuery.data?.profile?.bio || 'No bio yet.'}
+              </p>
             </div>
           </div>
           {session?.user.id === profileId && (
@@ -1777,15 +1890,19 @@ export function SocialProfilePage() {
               <AppButton onClick={() => followMutation.mutate()}>
                 {profileQuery.data?.viewerFollows ? 'Following' : 'Follow'}
               </AppButton>
-              <AppButton variant="ghost" onClick={() => dmMutation.mutate()} disabled={dmMutation.isPending}>
+              <AppButton
+                variant="ghost"
+                onClick={() => dmMutation.mutate()}
+                disabled={dmMutation.isPending}
+              >
                 Message
               </AppButton>
             </div>
           ) : null}
         </div>
         <p className="text-sm text-ink/60">
-          {profileQuery.data?.followerCount ?? 0} followers · {profileQuery.data?.followingCount ?? 0}{' '}
-          following
+          {profileQuery.data?.followerCount ?? 0} followers ·{' '}
+          {profileQuery.data?.followingCount ?? 0} following
         </p>
       </AppCard>
       <QueryFeedback query={profileQuery} />
@@ -1972,7 +2089,9 @@ export function DmInboxPage() {
             <AvatarBadge label={thread.title || profile?.first_name || 'D'} />
             <div>
               <p className="font-extrabold text-ink">{thread.title || 'Direct message'}</p>
-              <p className="line-clamp-1 text-sm text-ink/65">{thread.last_body || 'No messages yet'}</p>
+              <p className="line-clamp-1 text-sm text-ink/65">
+                {thread.last_body || 'No messages yet'}
+              </p>
               <p className="text-xs text-ink/55">
                 {timeAgo(thread.last_at || thread.created_at)}
                 {thread.unread > 0 ? ` · ${thread.unread} unread` : ''}
@@ -2048,7 +2167,9 @@ export function DmThreadPage() {
   const imagePaths = useMemo(
     () =>
       (messagesQuery.data ?? []).flatMap((message) =>
-        Array.isArray(message.metadata?.imagePaths) ? (message.metadata.imagePaths as string[]) : [],
+        Array.isArray(message.metadata?.imagePaths)
+          ? (message.metadata.imagePaths as string[])
+          : [],
       ),
     [messagesQuery.data],
   )
@@ -2059,7 +2180,9 @@ export function DmThreadPage() {
   })
   const sendMutation = useMutation({
     mutationFn: async (draft: { text: string; files: File[]; clientId: string }) => {
-      const imagePaths = draft.files.length ? await uploadDmImages(session!.user.id, draft.files) : []
+      const imagePaths = draft.files.length
+        ? await uploadDmImages(session!.user.id, draft.files)
+        : []
       return sendDmMessage({
         threadId,
         authorId: session!.user.id,
@@ -2085,7 +2208,9 @@ export function DmThreadPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      {action && <SourceAction messageId={action.id} body={action.body} onClose={() => setAction(null)} />}
+      {action && (
+        <SourceAction messageId={action.id} body={action.body} onClose={() => setAction(null)} />
+      )}
       <AppCard className="space-y-4">
         <SectionHeading
           title={threadsQuery.data?.find((thread) => thread.id === threadId)?.title || 'Messages'}
@@ -2137,12 +2262,18 @@ export function DmThreadPage() {
           </div>
         ))}
         {sendMutation.isPending &&
-          !messagesQuery.data?.some((message) => message.client_id === sendMutation.variables.clientId) && (
+          !messagesQuery.data?.some(
+            (message) => message.client_id === sendMutation.variables.clientId,
+          ) && (
             <div role="status" className="flex justify-end">
               <div className="max-w-[80%] rounded-[24px] bg-ink/70 px-4 py-3 text-white">
-                <p className="whitespace-pre-wrap break-words text-sm">{sendMutation.variables.text}</p>
+                <p className="whitespace-pre-wrap break-words text-sm">
+                  {sendMutation.variables.text}
+                </p>
                 <p className="mt-1 text-xs">
-                  {sendMutation.variables.files.length ? 'Uploading attachments and sending…' : 'Sending…'}
+                  {sendMutation.variables.files.length
+                    ? 'Uploading attachments and sending…'
+                    : 'Sending…'}
                 </p>
               </div>
             </div>
@@ -2259,12 +2390,17 @@ export function DmThreadPage() {
               multiple
               className="hidden"
               onChange={(event) =>
-                setSelectedImages((current) => [...current, ...Array.from(event.target.files ?? [])])
+                setSelectedImages((current) => [
+                  ...current,
+                  ...Array.from(event.target.files ?? []),
+                ])
               }
             />
           </label>
           <AppButton
-            disabled={!session || sendMutation.isPending || (!body.trim() && !selectedImages.length)}
+            disabled={
+              !session || sendMutation.isPending || (!body.trim() && !selectedImages.length)
+            }
             onClick={() =>
               sendMutation.mutate({ text: body, files: selectedImages, clientId: sendId.current })
             }
@@ -2294,7 +2430,12 @@ function ActionButton({
   onClick?: () => void
 }) {
   return (
-    <button type="button" className="group relative ui-action-button" onClick={onClick} aria-label={label}>
+    <button
+      type="button"
+      className="group relative ui-action-button"
+      onClick={onClick}
+      aria-label={label}
+    >
       {icon}
       {typeof count === 'number' ? <span>{count}</span> : null}
       <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.55rem)] z-[70] w-max max-w-[220px] -translate-x-1/2 rounded-[16px] border border-ink/10 bg-white px-3 py-2 text-xs font-medium text-ink/80 opacity-0 shadow-xl transition-all duration-150 ease-out delay-500 group-hover:translate-y-1 group-hover:opacity-100 group-hover:delay-500 group-focus-visible:opacity-100">
@@ -2358,13 +2499,17 @@ function LabelBadge({
         className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-white/80 px-2 text-[11px] font-black uppercase tracking-[0.12em] shadow-sm transition ${className} ${interactive ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'} ${viewerFlagged || (reviewState && reviewState !== 'clear') ? 'ring-2 ring-berry/35' : ''}`}
       >
         <span>{kindLetter(kind)}</span>
-        {reviewState && reviewState !== 'clear' ? <span className="ml-1 text-[10px]">!</span> : null}
+        {reviewState && reviewState !== 'clear' ? (
+          <span className="ml-1 text-[10px]">!</span>
+        ) : null}
         {flagCount > 0 ? <span className="ml-1 text-[10px]">{flagCount}</span> : null}
       </button>
       <div className="pointer-events-none absolute left-1/2 top-[calc(100%+0.65rem)] z-[80] w-64 -translate-x-1/2 translate-y-0 opacity-0 transition duration-150 ease-out group-hover:translate-y-1 group-hover:opacity-100">
         <div className="relative origin-top scale-95 rounded-[18px] border border-ink/10 bg-white px-3 py-2 text-left shadow-xl transition duration-150 ease-out group-hover:scale-100 group-hover:shadow-2xl">
           <div className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-white" />
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-ink/45">{labelForKind(kind)}</p>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-ink/45">
+            {labelForKind(kind)}
+          </p>
           <p className="mt-1 text-sm leading-6 text-ink/80">{statusText}</p>
           {flagCount ? (
             <p className="mt-1 text-xs font-bold text-berry/80">
@@ -2441,7 +2586,9 @@ function AutocompleteMenu({
           >
             <div className="min-w-0">
               <p className="font-bold text-ink">{option.label}</p>
-              {option.subtitle ? <p className="truncate text-sm text-ink/55">{option.subtitle}</p> : null}
+              {option.subtitle ? (
+                <p className="truncate text-sm text-ink/55">{option.subtitle}</p>
+              ) : null}
             </div>
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-ink/40">
               {option.trigger === '@' ? 'Person' : option.trigger === '#' ? 'Topic' : 'Support'}
@@ -2493,7 +2640,9 @@ function buildAutocompleteOptions(
   return topics
     .filter(
       (topic) =>
-        !query || topic.slug.toLowerCase().includes(query) || topic.label.toLowerCase().includes(query),
+        !query ||
+        topic.slug.toLowerCase().includes(query) ||
+        topic.label.toLowerCase().includes(query),
     )
     .slice(0, 6)
     .map((topic) => ({
@@ -2517,7 +2666,11 @@ function updateAutocomplete(
   setActiveSuggestionIndex(0)
 }
 
-function detectAutocomplete(value: string, caret: number, kind: ComposerKind): AutocompleteState | null {
+function detectAutocomplete(
+  value: string,
+  caret: number,
+  kind: ComposerKind,
+): AutocompleteState | null {
   const beforeCaret = value.slice(0, caret)
   const slashMatch = beforeCaret.match(/(^|\s)(\/)([^\s]*)$/)
   if (slashMatch) {
@@ -2631,7 +2784,10 @@ function applyAutocompleteOption({
     const el = ref.current
     if (!el) return
     el.focus()
-    if ('setSelectionRange' in el && typeof (el as HTMLTextAreaElement).setSelectionRange === 'function') {
+    if (
+      'setSelectionRange' in el &&
+      typeof (el as HTMLTextAreaElement).setSelectionRange === 'function'
+    ) {
       ;(el as HTMLTextAreaElement).setSelectionRange(nextCaret, nextCaret)
     }
   })
@@ -2678,7 +2834,10 @@ function ReviewStars({ rating }: { rating: number }) {
   return (
     <span className="flex items-center gap-0.5">
       {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} className={`h-3.5 w-3.5 ${i < rating ? 'fill-current text-ink' : 'text-ink/25'}`} />
+        <Star
+          key={i}
+          className={`h-3.5 w-3.5 ${i < rating ? 'fill-current text-ink' : 'text-ink/25'}`}
+        />
       ))}
     </span>
   )
@@ -2688,7 +2847,9 @@ function extractSupportingLinks(metadata: unknown) {
   if (!metadata || typeof metadata !== 'object' || !('supportingLinks' in metadata)) return []
   const links = metadata.supportingLinks
   if (!Array.isArray(links)) return []
-  return links.filter((item): item is string => typeof item === 'string' && item.length > 0).slice(0, 2)
+  return links
+    .filter((item): item is string => typeof item === 'string' && item.length > 0)
+    .slice(0, 2)
 }
 
 function isEditedPost(metadata: unknown) {
@@ -2722,7 +2883,12 @@ function formatEditedAt(metadata: unknown) {
 
 function describeError(error: unknown, fallback: string) {
   if (error instanceof Error && error.message) return error.message
-  if (typeof error === 'object' && error && 'message' in error && typeof error.message === 'string') {
+  if (
+    typeof error === 'object' &&
+    error &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
     return error.message
   }
   return fallback
