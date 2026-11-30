@@ -62,7 +62,7 @@ export function LandingPage() {
               { label: 'Calendar', Icon: CalendarDays },
               { label: 'Projects', Icon: FolderKanban },
             ].map(({ label, Icon }) => (
-              <AppCard key={label} className="bg-white/80">
+              <AppCard key={label} className="bg-surface/80">
                 <Icon className="mb-3 h-6 w-6 text-berry" />
                 <p className="text-sm font-bold">{label}</p>
               </AppCard>

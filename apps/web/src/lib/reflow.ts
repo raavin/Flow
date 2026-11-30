@@ -4,6 +4,7 @@ import { queryClient } from './query-client'
 
 export const reflowKeys = [
   'social-feed',
+  'discovery-posts',
   'post',
   'profile-posts',
   'topic-feed',
@@ -26,6 +27,7 @@ export async function setPostReflow(postId: string, reflowed: boolean) {
         p_reflowed: reflowed,
       })
       if (error) throw error
+      void queryClient.invalidateQueries({ queryKey: ['feed-preferences'] })
       // A previously empty Following/profile view may now contain this post.
       for (const key of reflowKeys) void queryClient.invalidateQueries({ queryKey: [key] })
     },

@@ -1,3 +1,4 @@
+import { LikeButton } from '@/components/like-button'
 import { ReflowButton } from '@/components/reflow-button'
 import { ListingImage } from '@/components/listing-image'
 import { useState } from 'react'
@@ -145,12 +146,23 @@ export function PublicPostCard({
           </Link>
           <p className="text-xs text-ink/60">@{post.author.handle}</p>
         </div>
-        <Link to="/post/$postId" params={{ postId: post.id }} className="text-xs text-ink/60">
+        <Link
+          to={post.member_only ? '/app/messages/post/$postId' : '/post/$postId'}
+          params={{ postId: post.id }}
+          className="text-xs text-ink/60"
+        >
           <time dateTime={post.created_at}>{relativePostDate(post.created_at)}</time>
         </Link>
       </div>
+      {post.content_kind !== 'note' && post.content_kind !== 'update' && (
+        <p className="mb-2 text-xs font-medium text-ink/65">
+          {{ product: 'Product', opinion: 'Opinion', claim: 'Claim', review: 'Review' }[
+            post.content_kind
+          ] ?? post.content_kind}
+        </p>
+      )}
       <div className="public-post-body">
-        <PostText body={post.body} publicView />
+        <PostText body={post.body} publicView={!post.member_only} />
       </div>
       <PostMedia paths={post.media || []} eager={eager} />
       {post.quote && (
@@ -169,18 +181,16 @@ export function PublicPostCard({
       )}
       <div className="public-post-actions">
         <ReflowButton post={{ ...post, canReflow: true }} />
-        <AccountAction
-          destination={`/app/messages/post/${post.id}`}
-          className="inline-flex items-center gap-1"
+        <LikeButton post={post} />
+        <Link
+          to={post.member_only ? '/app/messages/post/$postId' : '/post/$postId'}
+          params={{ postId: post.id }}
         >
-          ♡ {post.likes} {post.likes === 1 ? 'like' : 'likes'}
-        </AccountAction>
-        <Link to="/post/$postId" params={{ postId: post.id }}>
           <MessageCircle size={17} />
           {post.replies} {post.replies === 1 ? 'reply' : 'replies'}
         </Link>
         <SaveButton kind="posts" id={post.id} />
-        <ShareButton path={`/post/${post.id}`} />
+        <ShareButton path={`${post.member_only ? '/app/messages/post' : '/post'}/${post.id}`} />
         {detail && (
           <AccountAction destination={`/app/messages/post/${post.id}`}>
             Reply or act on this post

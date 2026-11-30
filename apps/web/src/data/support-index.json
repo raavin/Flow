@@ -1,12 +1,130 @@
 [
   {
+    "id": "theme-choice",
+    "slug": "theme-choice",
+    "title": "Change the theme",
+    "summary": "Use Mono or Mono Dark across public and signed-in pages.",
+    "body": "Mono is the default. Choose Mono Dark in the Theme selector in the sidebar or mobile menu. The public site has the same selector. Your choice is applied before the page loads and remains after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override your choice.",
+    "tags": [
+      "settings",
+      "theme"
+    ],
+    "keywords": [
+      "dark",
+      "light",
+      "mono",
+      "appearance",
+      "contrast"
+    ],
+    "route": "/app/settings"
+  },
+  {
+    "id": "feed-preferences",
+    "slug": "feed-preferences",
+    "title": "Choose your feed",
+    "summary": "Adjust Discover without changing chronological Following.",
+    "body": "Open Feed settings in Discover, or Settings → Feed preferences. Familiar favours your topics; Balanced mixes interests with nearby conversations and new voices; Explore gives more room to unfamiliar topics. Set topics and post types to More, Normal, Less or Hide. Why this post? explains a recommendation and provides the same controls. Undo appears above the feed. Hidden accounts and posts can be cleared in settings. Hide affects tagged content in Discover, not all pages. Mute and block are separate safety controls. Refresh makes a new selection; scrolling keeps the current order.",
+    "tags": [
+      "feed",
+      "discover",
+      "preferences"
+    ],
+    "keywords": [
+      "algorithm",
+      "variety",
+      "familiar",
+      "balanced",
+      "explore",
+      "hide",
+      "less",
+      "why this post"
+    ],
+    "route": "/app/settings/feed"
+  },
+  {
+    "id": "feed-learning",
+    "slug": "feed-learning",
+    "title": "Learned interests and privacy",
+    "summary": "Control whether public reactions suggest topics.",
+    "body": "Learning is off by default. Enable it in Feed preferences to use your likes and Reflows after that point for up to seven days. The learned-topic list shows what is being used. Reset learned interests keeps explicit preferences and follows. Private messages, bookmarks, private projects, budgets and receipts are excluded. Public engagement can still contribute to aggregate popularity and trends while personal learning is off. Recent engagement timestamps are retained for up to eight days and cleaned on the next trend refresh. Turn off recommendations to new audiences in Settings → Public visibility; public links and manual Reflows remain available.",
+    "tags": [
+      "feed",
+      "privacy"
+    ],
+    "keywords": [
+      "learning",
+      "reset",
+      "activity",
+      "data",
+      "opt out",
+      "recommendations"
+    ],
+    "route": "/app/settings/feed"
+  },
+  {
+    "id": "trending-topics",
+    "slug": "trending-topics",
+    "title": "Trending topics",
+    "summary": "Understand public activity in Explore.",
+    "body": "Explore shows recent public activity across Flow or in your topics. Default: a two-hour window against a seven-day baseline, at least five distinct people and three authors. Repeat likes and Reflows from one person do not multiply participation, and toggling does not refresh its time. Until seven days of collection have passed the heading is Active discussions. An empty result means there is too little activity. Topic counts are shared public aggregates; hidden topics are filtered. Popularity is not a fact-check.",
+    "tags": [
+      "feed",
+      "topics",
+      "trending"
+    ],
+    "keywords": [
+      "trends",
+      "trending",
+      "active discussions",
+      "empty",
+      "baseline"
+    ],
+    "route": "/explore"
+  },
+  {
+    "id": "feed-administration",
+    "slug": "feed-administration",
+    "title": "Administer the feed",
+    "summary": "Tune global ranking with validated, versioned settings.",
+    "body": "Approved feed administrators have a Feed administration link under Settings and Feed preferences. Start from defaults, change one parameter group at a time, review the old and new values, enter a reason and save. Preset percentages and ranking weights must total 100. Refresh Discover to see the new settings. Existing scrolling sessions keep their order. History → Load version fills the form; review and save to restore it as a new version. A stale version is rejected: reload current settings and reapply your edits. Participation minimums and privacy rules cannot be bypassed. Access is granted by the database operator, never by editing a profile. Full operating instructions: docs/admin/feed-administration.md in the repository.",
+    "tags": [
+      "admin",
+      "feed"
+    ],
+    "keywords": [
+      "algorithm",
+      "administrator",
+      "weights",
+      "parameters",
+      "rollback",
+      "MMR"
+    ],
+    "route": "/app/settings/feed-admin"
+  },
+  {
     "id": "messages-basics",
     "slug": "messages-basics",
     "title": "Posts and messages",
     "summary": "Read posts and open private conversations from Messages.",
-    "body": "Choose Messages in the sidebar to follow people, post, reply, repost and save posts. Use the Messages button above the feed to open your private inbox and choose a recipient.",
-    "tags": ["messages", "feed", "reply", "repost", "dm"],
-    "keywords": ["feed", "following", "discover", "posts", "replies", "repost", "retweet", "direct message"],
+    "body": "Choose Messages in the sidebar to follow people, post, reply, Reflow and save posts. Use the Messages button above the feed to open your private inbox and choose a recipient.",
+    "tags": [
+      "messages",
+      "feed",
+      "reply",
+      "repost",
+      "dm"
+    ],
+    "keywords": [
+      "feed",
+      "following",
+      "discover",
+      "posts",
+      "replies",
+      "repost",
+      "retweet",
+      "direct message",
+      "reflow"
+    ],
     "route": "/app/messages"
   },
   {
@@ -15,8 +133,18 @@
     "title": "Create from a conversation",
     "summary": "Create a task, event or project from a post or message.",
     "body": "Open the post actions menu and choose Create task, event or project. Replies and private messages have the same action. Choose a title, date and optional project. The source stays linked and keeps its original audience.",
-    "tags": ["flows", "coordination", "messages"],
-    "keywords": ["convert", "flow", "coordination object", "turn message into plan", "message to flow"],
+    "tags": [
+      "flows",
+      "coordination",
+      "messages"
+    ],
+    "keywords": [
+      "convert",
+      "flow",
+      "coordination object",
+      "turn message into plan",
+      "message to flow"
+    ],
     "route": "/app/messages"
   },
   {
@@ -25,8 +153,20 @@
     "title": "Calendar and Timeline",
     "summary": "Choose a date view or a schedule view.",
     "body": "Calendar shows events by month, week, day or agenda. Timeline shows plans and project tasks across dates. Switch between them from Calendar.",
-    "tags": ["calendar", "timeline", "gantt", "planning"],
-    "keywords": ["calendar", "timeline", "gantt", "schedule", "timed flow", "planning"],
+    "tags": [
+      "calendar",
+      "timeline",
+      "gantt",
+      "planning"
+    ],
+    "keywords": [
+      "calendar",
+      "timeline",
+      "gantt",
+      "schedule",
+      "timed flow",
+      "planning"
+    ],
     "route": "/app/calendar"
   },
   {
@@ -36,8 +176,21 @@
     "summary": "Autocomplete and linking for people and topics while writing.",
     "body": "Type @ to search people and # to search topics while composing a post, reply, or DM. Choose from the live suggestion list with the keyboard or mouse. Mentions link to profiles and topics link to topic feeds once published.",
     "shortcut": "/@",
-    "tags": ["messages", "mentions", "topics", "search"],
-    "keywords": ["@", "#", "mention", "hashtag", "autocomplete", "topics", "handles"],
+    "tags": [
+      "messages",
+      "mentions",
+      "topics",
+      "search"
+    ],
+    "keywords": [
+      "@",
+      "#",
+      "mention",
+      "hashtag",
+      "autocomplete",
+      "topics",
+      "handles"
+    ],
     "route": "/app/messages"
   },
   {
@@ -47,8 +200,20 @@
     "summary": "Type / while writing to search support notes and product help.",
     "body": "Slash search is for support and help. Type / to search product notes while composing. For example, /@ shows help about mentions, /# shows help about topics, and /support shows general help. This is different from @people and #topics, which insert real handles and topics into the message.",
     "shortcut": "/support",
-    "tags": ["support", "slash", "messages"],
-    "keywords": ["/", "/@", "/#", "slash", "support", "help", "commands"],
+    "tags": [
+      "support",
+      "slash",
+      "messages"
+    ],
+    "keywords": [
+      "/",
+      "/@",
+      "/#",
+      "slash",
+      "support",
+      "help",
+      "commands"
+    ],
     "route": "/app/support"
   },
   {
@@ -57,8 +222,19 @@
     "title": "Templates",
     "summary": "Reuse a sequence of tasks.",
     "body": "Browse your templates or community templates in Marketplace. Use a template to schedule its steps around a date. The preview shows preparation, the event itself and follow-up tasks.",
-    "tags": ["templates", "flows", "timeline"],
-    "keywords": ["template", "reusable", "block", "sequence", "json", "timeline block"],
+    "tags": [
+      "templates",
+      "flows",
+      "timeline"
+    ],
+    "keywords": [
+      "template",
+      "reusable",
+      "block",
+      "sequence",
+      "json",
+      "timeline block"
+    ],
     "route": "/app/ai"
   },
   {
@@ -67,8 +243,20 @@
     "title": "Post order",
     "summary": "Following is chronological. Discover shows a broader selection.",
     "body": "Following shows your posts, followed accounts and their reposts in time order. Discover includes other visible posts. Saved contains your bookmarks. Use Load more posts to continue reading.",
-    "tags": ["messages", "ranking", "safety"],
-    "keywords": ["algorithm", "ranking", "following", "discover", "repost", "promotion", "safety"],
+    "tags": [
+      "messages",
+      "ranking",
+      "safety"
+    ],
+    "keywords": [
+      "algorithm",
+      "ranking",
+      "following",
+      "discover",
+      "repost",
+      "promotion",
+      "safety"
+    ],
     "route": "/app/messages"
   },
   {
@@ -78,8 +266,20 @@
     "summary": "Search Help or type / in a message.",
     "body": "Search this page for a feature or task. While writing a message, type / to find related help.",
     "shortcut": "/support",
-    "tags": ["support", "search", "ai"],
-    "keywords": ["support", "help", "search", "slash", "/", "knowledge base", "AI ingestion"],
+    "tags": [
+      "support",
+      "search",
+      "ai"
+    ],
+    "keywords": [
+      "support",
+      "help",
+      "search",
+      "slash",
+      "/",
+      "knowledge base",
+      "AI ingestion"
+    ],
     "route": "/app/support"
   },
   {
@@ -88,7 +288,11 @@
     "title": "Budgets, payments and receipts",
     "summary": "Allocate a budget, plan costs and record payments.",
     "body": "Money Overview compares project budgets in a table. Save selected projects as a group. Open a project budget to add allocations and costs. Record payment against an unpaid cost to track partial spending. In Activity, Link to cost reconciles an older payment without duplicating the cost. Use Receipts to attach a photo or PDF.",
-    "tags": ["budgets", "projects", "money"],
+    "tags": [
+      "budgets",
+      "projects",
+      "money"
+    ],
     "keywords": [
       "cost",
       "expense",
@@ -109,8 +313,17 @@
     "title": "Use a template",
     "summary": "Choose steps and preview their dates.",
     "body": "Choose Use template, then a new project, an existing project or My plans. Set the event date, select the steps to include and check the dated preview before adding them.",
-    "tags": ["templates", "planning"],
-    "keywords": ["birthday", "wedding", "plan", "AI", "helper"],
+    "tags": [
+      "templates",
+      "planning"
+    ],
+    "keywords": [
+      "birthday",
+      "wedding",
+      "plan",
+      "AI",
+      "helper"
+    ],
     "route": "/app/ai"
   },
   {
@@ -119,8 +332,16 @@
     "title": "Choose who sees a message",
     "summary": "Only me, followers, everyone, or project members.",
     "body": "Choose an audience before saving or sharing. Only me saves a private note. Followers shares with your followers; Everyone publishes to the public feed. Project members is available when a project is selected. Linking an existing message to a new plan keeps its original audience.",
-    "tags": ["messages", "privacy"],
-    "keywords": ["private", "public", "audience", "sharing"],
+    "tags": [
+      "messages",
+      "privacy"
+    ],
+    "keywords": [
+      "private",
+      "public",
+      "audience",
+      "sharing"
+    ],
     "route": "/app/messages"
   },
   {

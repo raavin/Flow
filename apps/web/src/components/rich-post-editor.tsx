@@ -69,7 +69,7 @@ export function RichPostEditor({
             type="button"
             title={name}
             style={style}
-            className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive(name) ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-white text-ink/70 hover:border-ink/40 hover:text-ink'}`}
+            className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive(name) ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-surface text-ink/70 hover:border-ink/40 hover:text-ink'}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={action}
           >
@@ -79,7 +79,7 @@ export function RichPostEditor({
         <button
           type="button"
           title="heading"
-          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('heading', { level: 3 }) ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-white text-ink/70 hover:border-ink/40 hover:text-ink'}`}
+          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('heading', { level: 3 }) ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-surface text-ink/70 hover:border-ink/40 hover:text-ink'}`}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
         >
@@ -88,7 +88,7 @@ export function RichPostEditor({
         <button
           type="button"
           title="list"
-          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('bulletList') ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-white text-ink/70 hover:border-ink/40 hover:text-ink'}`}
+          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('bulletList') ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-surface text-ink/70 hover:border-ink/40 hover:text-ink'}`}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         >
@@ -97,7 +97,7 @@ export function RichPostEditor({
         <button
           type="button"
           title="checklist"
-          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('taskList') ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-white text-ink/70 hover:border-ink/40 hover:text-ink'}`}
+          className={`flex h-7 w-8 items-center justify-center rounded border text-xs transition ${editor?.isActive('taskList') ? 'border-ink/40 bg-ink/15 text-ink' : 'border-border bg-surface text-ink/70 hover:border-ink/40 hover:text-ink'}`}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => editor?.chain().focus().toggleTaskList().run()}
         >
@@ -106,7 +106,7 @@ export function RichPostEditor({
         <button
           type="button"
           title="link"
-          className="flex h-7 w-8 items-center justify-center rounded border border-border bg-white text-xs text-ink/70 hover:border-ink/40 hover:text-ink transition"
+          className="flex h-7 w-8 items-center justify-center rounded border border-border bg-surface text-xs text-ink/70 hover:border-ink/40 hover:text-ink transition"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             const url = prompt('URL:')

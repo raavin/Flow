@@ -4,6 +4,7 @@ vi.mock('./supabase', () => ({ supabase: { rpc } }))
 import { queryClient } from './query-client'
 import { optimisticWrites } from './optimistic'
 import { setPostReflow } from './reflow'
+import { setPostLike } from './post-like'
 
 afterEach(() => {
   optimisticWrites.reset()
@@ -12,7 +13,12 @@ afterEach(() => {
 })
 
 it('updates every cached copy immediately and rolls back a rejected write', async () => {
-  const post = { id: 'p', viewerReposted: false, repostCount: 2, viewerLiked: true }
+  const post = {
+    id: 'p',
+    viewerReposted: false,
+    repostCount: 2,
+    viewerLiked: true,
+  }
   queryClient.setQueryData(['social-feed'], { pages: [[post]] })
   queryClient.setQueryData(['public-post', 'p'], [post])
   let finish!: (value: { error: Error }) => void
@@ -28,11 +34,16 @@ it('updates every cached copy immediately and rolls back a rejected write', asyn
   expect(queryClient.getQueryData(['public-post', 'p'])).toEqual([
     { ...post, viewerReposted: true, repostCount: 3 },
   ])
-  expect(rpc).toHaveBeenCalledWith('set_post_reflow', { p_post: 'p', p_reflowed: true })
+  expect(rpc).toHaveBeenCalledWith('set_post_reflow', {
+    p_post: 'p',
+    p_reflowed: true,
+  })
   finish({ error: new Error('denied') })
   await failed
   expect(queryClient.getQueryData(['public-post', 'p'])).toEqual([post])
-  expect(queryClient.getQueryData(['social-feed'])).toEqual({ pages: [[post]] })
+  expect(queryClient.getQueryData(['social-feed'])).toEqual({
+    pages: [[post]],
+  })
 })
 
 it('repeated desired states do not inflate counts and undo keeps other engagement', async () => {
@@ -52,4 +63,40 @@ it('repeated desired states do not inflate counts and undo keeps other engagemen
   })
   await setPostReflow('p', false)
   expect(queryClient.getQueryData(['post', 'p'])).toEqual({ post })
+})
+
+it('shares optimistic like state between Discover and member views without touching Reflows', async () => {
+  queryClient.setQueryData(['discovery-posts'], {
+    pages: [
+      {
+        rows: [{ id: 'p', viewerLiked: false, likes: 2, viewerReposted: true }],
+        next: 20,
+      },
+    ],
+  })
+  queryClient.setQueryData(['post', 'p'], {
+    post: { id: 'p', viewerLiked: false, likeCount: 2, viewerReposted: true },
+  })
+  rpc.mockResolvedValue({ error: null })
+  await setPostLike('p', true, 'user')
+  expect(queryClient.getQueryData(['discovery-posts'])).toEqual({
+    pages: [
+      {
+        rows: [{ id: 'p', viewerLiked: true, likes: 3, viewerReposted: true }],
+        next: 20,
+      },
+    ],
+  })
+  expect(queryClient.getQueryData(['post', 'p'])).toEqual({
+    post: { id: 'p', viewerLiked: true, likeCount: 3, viewerReposted: true },
+  })
+  await setPostLike('p', true, 'user')
+  expect(queryClient.getQueryData(['post', 'p'])).toEqual({
+    post: { id: 'p', viewerLiked: true, likeCount: 3, viewerReposted: true },
+  })
+  expect(rpc).toHaveBeenLastCalledWith('set_post_like', {
+    p_post: 'p',
+    p_liked: true,
+    p_expected_user: 'user',
+  })
 })

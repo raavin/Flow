@@ -152,7 +152,7 @@ export function CalendarGuests({
         </>
       ) : null}
       {guests.error || write.error || people.error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Could not update guests. Try again.
         </p>
       ) : null}

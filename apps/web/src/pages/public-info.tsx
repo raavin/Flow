@@ -1,3 +1,4 @@
+import { FeedHelp } from '@/components/feed-help'
 import { Link } from '@tanstack/react-router'
 export function PublicAboutPage() {
   return (
@@ -45,6 +46,22 @@ export function PublicPrivacyPage() {
         Signing out clears account data from the app’s memory. Account bookmarks and private content
         are not copied back into browser saves.
       </p>
+      <h2>Feed preferences and public engagement</h2>
+      <p>
+        Discover uses the topics and post types you choose. Learning from your likes and Reflows is
+        off by default and can be enabled or reset in Feed preferences. Public engagement also
+        contributes to aggregate popularity and trending; personal learning being off does not
+        remove those public signals. Private messages, saves, private projects and financial records
+        are excluded.
+      </p>
+      <p>
+        Recent public engagement timestamps are kept for up to eight days, then removed during the
+        next trend refresh. Your likes and Reflows remain until you undo them. Account preferences
+        are private. Browser preferences import only when an account has no saved choices.
+      </p>
+      <Link to="/help" hash="feed">
+        Feed controls and recommendation opt-out
+      </Link>
       <h2>Change an audience</h2>
       <p>
         Posts previously marked public remain member-only until their author changes the audience.
@@ -89,6 +106,7 @@ export function PublicHelpPage() {
         details in that publishing form are shared. Private notes, guests and meeting links stay
         private.
       </p>
+      <FeedHelp />
       <h2>Unavailable content</h2>
       <p>
         A post or listing can disappear when its owner changes the audience, unpublishes it or

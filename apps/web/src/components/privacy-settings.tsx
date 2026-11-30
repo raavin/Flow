@@ -13,7 +13,7 @@ export function PrivacySettings() {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('social_profiles')
-        .select('is_private')
+        .select('is_private,recommend_posts')
         .eq('id', session!.user.id)
         .maybeSingle()
       if (error) throw error
@@ -21,18 +21,23 @@ export function PrivacySettings() {
     },
   })
   const changeVisibility = useMutation({
-    mutationFn: async (hidden: boolean) => {
+    mutationFn: async (patch: { is_private?: boolean; recommend_posts?: boolean }) => {
       await ensureSocialProfile(session!.user.id, profile?.first_name)
       const { error } = await supabase!
         .from('social_profiles')
-        .update({ is_private: hidden })
+        .update(patch)
         .eq('id', session!.user.id)
       if (error) throw error
     },
-    onMutate: async (hidden) => {
-      await client.cancelQueries({ queryKey: ['profile-visibility', session?.user.id] })
+    onMutate: async (patch) => {
+      await client.cancelQueries({
+        queryKey: ['profile-visibility', session?.user.id],
+      })
       const old = visibility.data
-      client.setQueryData(['profile-visibility', session?.user.id], { is_private: hidden })
+      client.setQueryData(['profile-visibility', session?.user.id], {
+        ...old,
+        ...patch,
+      })
       return { old }
     },
     onError: (_e, _v, context) => {
@@ -40,6 +45,9 @@ export function PrivacySettings() {
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ['profile-visibility'] })
+      void client.invalidateQueries({ queryKey: ['discovery'] })
+      void client.invalidateQueries({ queryKey: ['discovery-posts'] })
+      void client.invalidateQueries({ queryKey: ['feed-trends'] })
       void client.invalidateQueries({
         predicate: (q) => String(q.queryKey[0]).startsWith('public-'),
       })
@@ -98,10 +106,24 @@ export function PrivacySettings() {
           className="mt-1"
           checked={visibility.data?.is_private ?? false}
           disabled={visibility.isPending || visibility.isError || changeVisibility.isPending}
-          onChange={(e) => changeVisibility.mutate(e.target.checked)}
+          onChange={(e) => changeVisibility.mutate({ is_private: e.target.checked })}
         />
         <span>Hide my profile and posts from public browsing</span>
       </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={visibility.data?.recommend_posts ?? true}
+          disabled={visibility.isPending || visibility.isError || changeVisibility.isPending}
+          onChange={(e) => changeVisibility.mutate({ recommend_posts: e.target.checked })}
+        />
+        <span>Recommend my public posts to people who don’t follow me</span>
+      </label>
+      <p className="text-xs text-ink/60">
+        Turning this off removes your posts from recommendations to new audiences and from trending.
+        Your chosen audience, public links and manual Reflows still work.
+      </p>
       <p className="text-xs text-ink/60">
         Published listings and events have their own publishing controls.{' '}
         <Link to="/privacy" className="underline">

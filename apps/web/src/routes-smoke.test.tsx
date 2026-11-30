@@ -99,6 +99,8 @@ const routes = [
   '/app/notifications',
   '/app/search?q=dinner',
   '/app/settings',
+  '/app/settings/feed',
+  '/app/settings/feed-admin',
   '/app/integrations',
   '/app/support',
 ]
@@ -149,7 +151,7 @@ it('keeps the familiar sidebar and project sections visible while navigating bet
   const menu = screen.getByRole('navigation', { name: 'Main navigation' })
   for (const name of ['Messages', 'Calendar', 'Projects', 'Plans', 'Marketplace', 'Money'])
     expect(within(menu).getByRole('link', { name })).toBeVisible()
-  expect(screen.getByRole('button', { name: /Change theme/ })).toBeVisible()
+  expect(screen.getByRole('combobox', { name: 'Theme' })).toBeVisible()
   expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument()
   expect(await screen.findByText('Planning a birthday dinner. What should we cook?')).toBeVisible()
   await act(() =>
@@ -204,7 +206,7 @@ it('opens the compact app menu, navigates and restores the page after closing', 
   for (const name of ['Profile', 'Integrations', 'Support'])
     expect(within(dialog).getByRole('link', { name })).toBeVisible()
   expect(within(dialog).getByRole('button', { name: 'Personal' })).toBeVisible()
-  expect(within(dialog).getByRole('button', { name: /Change theme/ })).toBeVisible()
+  expect(within(dialog).getByRole('combobox', { name: 'Theme' })).toBeVisible()
   fireEvent.click(within(navigation).getByRole('link', { name: 'Money' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/app/budgets'))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

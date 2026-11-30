@@ -133,7 +133,7 @@ body {
 /* Tiptap editor */
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: rgba(26, 26, 26, 0.3);
+  color: rgb(var(--color-muted));
   pointer-events: none;
   height: 0;
   float: left;
@@ -154,7 +154,7 @@ body {
 .tiptap ul[data-type='taskList'] li > label input {
   width: 15px;
   height: 15px;
-  accent-color: #1a1a1a;
+  accent-color: rgb(var(--color-ink));
   cursor: pointer;
 }
 .tiptap ul[data-type='taskList'] li > div {
@@ -205,7 +205,7 @@ body {
 .rich-content ul[data-type='taskList'] li[data-type='taskItem'] > label input[type='checkbox'] {
   width: 15px;
   height: 15px;
-  accent-color: #1a1a1a;
+  accent-color: rgb(var(--color-ink));
   pointer-events: none;
   cursor: default;
 }

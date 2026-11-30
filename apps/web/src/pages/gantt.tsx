@@ -660,15 +660,15 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                 className="flex"
                 style={{
                   height: HEADER_HEIGHT,
-                  borderBottom: '2px solid #e5e7eb',
+                  borderBottom: '2px solid rgb(var(--color-border))',
                 }}
               >
                 {/* Sticky label column header */}
                 <div
-                  className="sticky left-0 z-20 flex shrink-0 items-end bg-white pb-2 pl-4 pr-3"
+                  className="sticky left-0 z-20 flex shrink-0 items-end bg-surface pb-2 pl-4 pr-3"
                   style={{
                     width: LABEL_WIDTH,
-                    borderRight: '1px solid #e5e7eb',
+                    borderRight: '1px solid rgb(var(--color-border))',
                   }}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/40">
@@ -764,8 +764,8 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                     className="group flex"
                     style={{
                       height: ROW_HEIGHT,
-                      borderBottom: '1px solid #f0f0f0',
-                      backgroundColor: index % 2 === 1 ? '#fafafa' : '#fff',
+                      borderBottom: '1px solid rgb(var(--color-border))',
+                      backgroundColor: index % 2 === 1 ? 'rgb(var(--color-cloud))' : 'rgb(var(--color-surface))',
                     }}
                   >
                     {/* Sticky label */}
@@ -773,8 +773,8 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                       className="sticky left-0 z-10 flex shrink-0 items-center pl-4 pr-2"
                       style={{
                         width: LABEL_WIDTH,
-                        borderRight: '1px solid #e5e7eb',
-                        backgroundColor: index % 2 === 1 ? '#fafafa' : '#fff',
+                        borderRight: '1px solid rgb(var(--color-border))',
+                        backgroundColor: index % 2 === 1 ? 'rgb(var(--color-cloud))' : 'rgb(var(--color-surface))',
                       }}
                     >
                       <div className="min-w-0 flex-1">

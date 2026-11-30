@@ -6,16 +6,30 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 vi.mock('@/hooks/useAppStore', () => ({
   AppStoreProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAppStore: () => ({ session: null, profile: null, loading: false, accountError: null }),
+  useAppStore: () => ({
+    session: null,
+    profile: null,
+    loading: false,
+    accountError: null,
+  }),
 }))
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: mocks.rpc, from: mocks.from } }))
+vi.mock('@/lib/supabase', () => ({
+  supabase: { rpc: mocks.rpc, from: mocks.from },
+}))
 import { router as baseRouter } from './router'
+import { defaultFeedPreferences, defaultFeedConfig } from './lib/discovery-model'
+import { writeLocalFeedPreferences, getLocalFeedPreferences } from './lib/feed-preferences'
 import { clearVisitorState, getVisitorState } from './lib/visitor-state'
 const postId = '10000000-0000-0000-0000-000000000001',
   personId = '00000000-0000-0000-0000-000000000001',
   listingId = '20000000-0000-0000-0000-000000000001',
   eventId = '30000000-0000-0000-0000-000000000001'
-const person = { id: personId, name: 'Sam', handle: 'sam', bio: 'Public biography' }
+const person = {
+  id: personId,
+  name: 'Sam',
+  handle: 'sam',
+  bio: 'Public biography',
+}
 const post = {
   id: postId,
   author: person,
@@ -56,9 +70,47 @@ const event = {
 const clients: QueryClient[] = []
 beforeEach(() => {
   clearVisitorState()
+  writeLocalFeedPreferences({
+    preferences: defaultFeedPreferences,
+    edited: false,
+  })
   mocks.from.mockReset()
   mocks.rpc.mockReset()
   mocks.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+    if (name === 'discovery_trends')
+      return {
+        data: {
+          mode: 'active',
+          items: [],
+          hours: 2,
+          min_people: 5,
+          min_authors: 3,
+        },
+        error: null,
+      }
+    if (name === 'discovery_candidates')
+      return {
+        data: {
+          config: defaultFeedConfig,
+          candidates: [
+            {
+              id: postId,
+              author_id: personId,
+              created_at: post.created_at,
+              kind: 'opinion',
+              topics: [],
+              followed: false,
+              nearby: false,
+              positive_people: 3,
+            },
+          ],
+          subscribed: [],
+          learned: [],
+          at: post.created_at,
+        },
+        error: null,
+      }
+    if (name === 'discovery_posts') return { data: [post], error: null }
     if (name !== 'browse_flow') throw new Error('Visitors must not mutate server data')
     const options = args.p_options as Record<string, unknown>
     const data =
@@ -81,7 +133,9 @@ afterEach(() => {
   clients.splice(0).forEach((c) => c.clear())
 })
 async function open(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   clients.push(client)
   const router = createRouter({
     routeTree: baseRouter.routeTree,
@@ -167,4 +221,26 @@ it('links ticket details to the same marketplace listing without implying a book
     'href',
     expect.stringContaining('/signin?returnTo='),
   )
+})
+
+it('offers visitor discovery controls, keeps writes local and supports undo after hiding a post', async () => {
+  await open('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Discover' }))
+  expect(
+    await screen.findByText('New topic or voice. Popularity does not establish accuracy.'),
+  ).toBeInTheDocument()
+  fireEvent.click(await screen.findByText('Why this post?'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Hide this post' }))
+  await waitFor(() => expect(getLocalFeedPreferences().preferences.hidden_posts).toEqual([postId]))
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Undo last feed preference change',
+    }),
+  )
+  await waitFor(() => expect(getLocalFeedPreferences().preferences.hidden_posts).toEqual([]))
+  expect(
+    mocks.rpc.mock.calls.every(([name]) =>
+      ['browse_flow', 'discovery_candidates', 'discovery_posts'].includes(name),
+    ),
+  ).toBe(true)
 })

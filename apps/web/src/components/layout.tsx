@@ -67,8 +67,6 @@ function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const browsing = useBrowsing()
   const { theme } = browsing.theme
-  const cycleTheme = () =>
-    browsing.changePreferences({ theme: THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] })
 
   useEffect(() => {
     if (!loading && !session && !accountError && destination) {
@@ -107,7 +105,7 @@ function AppLayout() {
           <Link
             to="/signin"
             search={{ returnTo: destination }}
-            className="mt-4 inline-flex rounded-full bg-ink px-4 py-3 text-sm font-bold text-white"
+            className="mt-4 inline-flex rounded-full bg-ink px-4 py-3 text-sm font-bold text-on-accent"
           >
             Sign in
           </Link>
@@ -126,7 +124,7 @@ function AppLayout() {
           <Link
             to="/onboarding"
             search={{ returnTo: destination }}
-            className="mt-4 inline-flex rounded-full bg-ink px-4 py-3 text-sm font-bold text-white"
+            className="mt-4 inline-flex rounded-full bg-ink px-4 py-3 text-sm font-bold text-on-accent"
           >
             Finish onboarding
           </Link>
@@ -195,7 +193,7 @@ function AppLayout() {
               </span>
             </>
           ) : theme === 'mono' ? (
-            <img src="/logo-flow.png" alt="flow" className="w-28 px-2 py-2" />
+            <img src="/logo-flow.png" alt="flow" className="flow-logo w-28 px-2 py-2" />
           ) : (
             <span
               className="flex h-11 w-11 items-center justify-center bg-butter text-lg font-black text-ink shadow-sm"
@@ -214,7 +212,7 @@ function AppLayout() {
         ) : null}
 
         {profile?.account_mode === 'both' ? (
-          <div className="mt-2 flex rounded-full bg-white/80 p-1">
+          <div className="mt-2 flex rounded-full bg-surface/80 p-1">
             <button
               type="button"
               className={`flex-1 rounded-full px-4 py-2 text-sm font-bold transition ${profile.active_mode === 'individual' ? 'bg-butter text-ink shadow-sm' : 'text-ink/60'}`}
@@ -324,17 +322,12 @@ function AppLayout() {
           >
             Public site
           </Link>
-          {/* Theme cycle */}
-          <button
-            type="button"
-            onClick={cycleTheme}
-            className="ui-nav-link !min-h-11 !flex-row !justify-start !gap-3 !px-3 !text-sm !text-left w-full text-left"
-            aria-label={`Change theme. Current: ${THEME_LABELS[theme]}`}
-            title={`Current: ${THEME_LABELS[theme]} — click to cycle`}
-          >
-            <Palette className="h-5 w-5 shrink-0" />
-            <span>{THEME_LABELS[theme]} theme</span>
-          </button>
+          <label className="ui-nav-link !min-h-11 !flex-row !justify-start !gap-3 !px-3 !text-sm w-full">
+            <Palette className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <select aria-label="Theme" value={theme} onChange={e=>browsing.changePreferences({theme:e.target.value as typeof theme})} className="min-h-11 min-w-0 flex-1 cursor-pointer bg-transparent text-sm">
+              {THEMES.map(t=><option key={t} value={t}>{THEME_LABELS[t]}</option>)}
+            </select>
+          </label>
 
           <AppButton
             variant="ghost"
@@ -354,7 +347,7 @@ function AppLayout() {
     <div className="mx-auto flex min-h-screen max-w-7xl flex-col gap-3 px-3 py-3 sm:px-4 lg:flex-row">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-surface focus:p-3"
       >
         Skip to content
       </a>
@@ -364,7 +357,7 @@ function AppLayout() {
           aria-label="Flow home"
           className="flex min-h-11 items-center gap-3"
         >
-          <img src="/logo-flow.png" alt="flow" className="w-20" />
+          <img src="/logo-flow.png" alt="flow" className="flow-logo w-20" />
         </Link>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{currentSection}</span>
         <button

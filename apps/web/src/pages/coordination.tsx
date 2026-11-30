@@ -1361,7 +1361,7 @@ export function CoordinationDetailPage() {
 
 function FlowMessageCard({ message }: { message: CoordinationMessage }) {
   return (
-    <div className="ui-feed-row rounded-[28px] border border-white/70 bg-white/90 shadow-[var(--shadow-card)]">
+    <div className="ui-feed-row rounded-[28px] border border-surface/70 bg-surface/90 shadow-[var(--shadow-card)]">
       <div className="flex gap-3">
         <div className="ui-avatar-badge">
           {(message.author?.displayName || message.author?.handle || 'U').slice(0, 1).toUpperCase()}

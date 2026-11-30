@@ -51,6 +51,8 @@ import {
   cartRoute,
   searchRoute,
   settingsRoute,
+  feedSettingsRoute,
+  feedAdminRoute,
   walletRoute,
 } from './route-definitions'
 import { createRouter } from '@tanstack/react-router'
@@ -108,6 +110,8 @@ const routeTree = rootRoute.addChildren([
     searchRoute,
     supportRoute,
     settingsRoute,
+    feedSettingsRoute,
+    feedAdminRoute,
     integrationsRoute,
     aiRoute,
     templateEditorRoute,

@@ -1,3 +1,4 @@
+import { setPostLike } from './post-like'
 import { setPostReflow, reflowKeys } from './reflow'
 import { queryClient } from './query-client'
 import { optimisticWrite, editRows, removeRows, cachedRow, setFlag, isObject } from './optimistic'
@@ -548,14 +549,20 @@ export async function togglePostEngagement(input: {
     const row = cachedRow(reflowKeys, input.postId)
     return setPostReflow(input.postId, !row?.viewerReposted)
   }
+  if (input.field === 'liked') {
+    const row = cachedRow(reflowKeys, input.postId)
+    return setPostLike(input.postId, !row?.viewerLiked, input.userId)
+  }
   const field = {
     liked: 'viewerLiked',
     reposted: 'viewerReposted',
     bookmarked: 'viewerBookmarked',
   }[input.field]
-  const count = { liked: 'likeCount', reposted: 'repostCount', bookmarked: 'bookmarkCount' }[
-    input.field
-  ]
+  const count = {
+    liked: 'likeCount',
+    reposted: 'repostCount',
+    bookmarked: 'bookmarkCount',
+  }[input.field]
   const row = cachedRow(['social-feed', 'post', 'profile-posts', 'topic-feed'], input.postId)
   const next = !row?.[field]
 
@@ -594,33 +601,6 @@ export async function togglePostEngagement(input: {
         if (error) throw error
         return
       }
-      const { data: existing, error: existingError } = await supabase
-        .from('post_engagements')
-        .select('id, liked, reposted, bookmarked')
-        .eq('post_id', input.postId)
-        .eq('user_id', input.userId)
-        .maybeSingle()
-      if (existingError) throw existingError
-
-      const payload = { liked: !(existing?.liked ?? false) }
-
-      if (existing?.id) {
-        const { error } = await supabase
-          .from('post_engagements')
-          .update({
-            ...payload,
-          })
-          .eq('id', existing.id)
-        if (error) throw error
-        return
-      }
-
-      const { error } = await supabase.from('post_engagements').insert({
-        post_id: input.postId,
-        user_id: input.userId,
-        ...payload,
-      })
-      if (error) throw error
     },
   )
 }

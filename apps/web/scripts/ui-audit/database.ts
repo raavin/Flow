@@ -1,3 +1,4 @@
+import { defaultFeedConfig, defaultFeedPreferences } from '../../src/lib/discovery-model'
 // Synthetic data only. This module never calls Supabase and rejects all writes.
 const project = {
   id: 'sample-party',
@@ -343,6 +344,52 @@ const channel = { on: () => channel, subscribe: () => channel }
 export const supabase = {
   from: query,
   rpc: async (name: string, args?: Record<string, unknown>) => {
+    if (name === 'discovery_preferences' && (!args?.p_action || args.p_action === 'get'))
+      return {
+        data: {
+          preferences: defaultFeedPreferences,
+          version: 0,
+          learning_since: null,
+          learned: [],
+        },
+        error: null,
+      }
+    if (name === 'feed_admin' && (!args?.p_action || args.p_action === 'status'))
+      return {
+        data: {
+          admin: true,
+          version: 1,
+          config: defaultFeedConfig,
+          defaults: defaultFeedConfig,
+          history: [
+            {
+              version: 1,
+              config: defaultFeedConfig,
+              reason: 'Initial settings',
+              created_at: '2026-11-30T00:00:00Z',
+            },
+          ],
+        },
+        error: null,
+      }
+    if (name === 'discovery_candidates')
+      return {
+        data: {
+          candidates: [],
+          config: defaultFeedConfig,
+          config_version: 1,
+          subscribed: [],
+          learned: [],
+          at: '2026-11-30T00:00:00Z',
+        },
+        error: null,
+      }
+    if (name === 'discovery_posts') return { data: [], error: null }
+    if (name === 'discovery_trends')
+      return {
+        data: { mode: 'active', items: [], hours: 2, min_people: 5, min_authors: 3 },
+        error: null,
+      }
     if (name === 'browse_flow') {
       const options = (args?.p_options ?? {}) as Record<string, unknown>
       const listings =

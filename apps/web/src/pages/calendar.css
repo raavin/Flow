@@ -21,6 +21,8 @@
   --fc-classic-today: rgb(var(--color-ink)/0.045);
   --fc-classic-highlight: rgb(var(--color-ink)/0.12);
   --fc-classic-primary: rgb(var(--color-ink));
+  --fc-classic-primary-foreground: rgb(var(--color-on-accent));
+  --fc-classic-strong: rgb(var(--color-ink)/0.16);
   font-size: 0.875rem;
 }
 .flow-calendar .fc {
