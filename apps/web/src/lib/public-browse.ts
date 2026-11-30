@@ -21,6 +21,7 @@ export type PublicPost = {
 }
 export type PublicListing = {
   id: string
+  seller_name?: string | null
   seller_id: string | null
   title: string
   summary: string
@@ -39,6 +40,10 @@ export type PublicListing = {
   delivery_method?: string
   item_condition?: string
   return_policy?: string
+  fulfillment_notes?: string
+  fulfillment_days_min?: number | null
+  fulfillment_days_max?: number | null
+  seller_type?: 'personal' | 'business'
   photos?: { path: string; alt: string }[]
 }
 export type PublicTopic = { slug: string; label: string; posts: number }
@@ -53,9 +58,13 @@ export const PUBLIC_PAGE_SIZE = 12
 export async function browseFlow<T>(
   kind: 'posts' | 'people' | 'topics' | 'listings' | 'sellers' | 'reviews' | 'events',
   options: Record<string, unknown> = {},
+  signal?: AbortSignal,
 ): Promise<T[]> {
   if (!supabase) return []
-  const { data, error } = await supabase.rpc('browse_flow', { p_kind: kind, p_options: options })
+  const request = supabase.rpc('browse_flow', { p_kind: kind, p_options: options })
+  const { data, error } = await (signal && typeof request.abortSignal === 'function'
+    ? request.abortSignal(signal)
+    : request)
   if (error) throw error
   return Array.isArray(data) ? (data as T[]) : []
 }

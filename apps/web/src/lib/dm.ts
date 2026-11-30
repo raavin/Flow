@@ -39,13 +39,45 @@ export async function createDmThread(input: {
   return thread
 }
 
-export async function fetchDmMessages(threadId: string) {
+export const DM_PAGE_SIZE = 50
+type MessageCursor = { createdAt: string; id: string }
+export function dmMessageCursor(
+  page: { created_at: string; id: string }[],
+): MessageCursor | undefined {
+  const last = page.at(-1)
+  return page.length === DM_PAGE_SIZE && last
+    ? { createdAt: last.created_at, id: last.id }
+    : undefined
+}
+
+export async function fetchDmMessagePage(
+  threadId: string,
+  before?: MessageCursor,
+  signal?: AbortSignal,
+) {
   if (!supabase) return []
-  const { data, error } = await supabase
+  let query = supabase
     .from('dm_messages')
     .select('id, client_id, author_id, body, metadata, created_at')
     .eq('thread_id', threadId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(DM_PAGE_SIZE)
+  if (before) {
+    // Cursor values enter a PostgREST OR expression; never interpolate arbitrary input.
+    if (
+      !/^[0-9a-f-]{36}$/i.test(before.id) ||
+      !/^\d{4}-\d\d-\d\dT[\d:.+-]+Z?$/.test(before.createdAt) ||
+      !Number.isFinite(Date.parse(before.createdAt))
+    ) {
+      throw new Error('Invalid message cursor')
+    }
+    query = query.or(
+      `created_at.lt.${before.createdAt},and(created_at.eq.${before.createdAt},id.lt.${before.id})`,
+    )
+  }
+  if (signal) query = query.abortSignal(signal)
+  const { data, error } = await query
   if (error) throw error
   return data ?? []
 }

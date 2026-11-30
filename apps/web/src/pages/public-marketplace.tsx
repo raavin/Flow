@@ -1,13 +1,10 @@
-import { ListingImage } from '@/components/listing-image'
-import { DELIVERY_METHODS } from '@/lib/marketplace-model'
-import { useState, lazy, Suspense } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { publicMarketplaceRoute, publicListingRoute, publicSellerRoute } from '@/public-routes'
+import { publicMarketplaceRoute, publicSellerRoute } from '@/public-routes'
 import {
   browseFlow,
   browseCursor,
-  publicPrice,
   validPublicId,
   type PublicListing,
   type PublicPerson,
@@ -16,18 +13,12 @@ import {
 import { useBrowsing } from '@/hooks/useBrowsing'
 
 import { QueryFeedback } from '@/components/request-feedback'
-import { DeferredSection } from '@/components/deferred-section'
 import {
   AccountAction,
   EmptyPublic,
   MoreButton,
   PublicListingCard,
-  SaveButton,
-  ShareButton,
 } from '@/components/public/cards'
-const ListingPublicEvents = lazy(() =>
-  import('./public-events').then((m) => ({ default: m.ListingPublicEvents })),
-)
 export function PublicListingList({ options = {} }: { options?: Record<string, unknown> }) {
   const query = useInfiniteQuery({
     queryKey: ['public-listings', options],
@@ -35,7 +26,7 @@ export function PublicListingList({ options = {} }: { options?: Record<string, u
     queryFn: ({ pageParam }) => browseFlow<PublicListing>('listings', { ...options, ...pageParam }),
     getNextPageParam: browseCursor,
   })
-  const rows = query.data?.pages.flat() ?? []
+  const rows = (query.data?.pages.flat() ?? []).filter((item) => item.id !== options.exclude)
   return (
     <>
       <QueryFeedback query={query} />
@@ -125,114 +116,7 @@ export function PublicMarketplacePage() {
     </>
   )
 }
-export function PublicListingPage() {
-  const { listingId } = publicListingRoute.useParams()
-  const query = useQuery({
-    queryKey: ['public-listing', listingId],
-    queryFn: () =>
-      validPublicId(listingId)
-        ? browseFlow<PublicListing>('listings', { id: listingId })
-        : Promise.resolve([]),
-  })
-  const l = query.data?.[0]
-  const delivery =
-    l?.delivery_method === 'arrange'
-      ? 'Arrange with seller'
-      : DELIVERY_METHODS[l?.delivery_method as keyof typeof DELIVERY_METHODS]
-  return (
-    <>
-      <QueryFeedback query={query} />
-      {l ? (
-        <>
-          <div className="public-page-head">
-            <Link to="/marketplace" className="text-sm underline">
-              Marketplace
-            </Link>
-            <ShareButton path={`/marketplace/${l.id}`} />
-          </div>
-          {!!l.photos?.length && (
-            <div className="public-image-gallery mb-6">
-              {l.photos.map((photo, i) => (
-                <ListingImage
-                  key={photo.path}
-                  path={photo.path}
-                  alt={photo.alt || `${l.title}, photo ${i + 1}`}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                />
-              ))}
-            </div>
-          )}
-          <div className="public-page-head">
-            <div>
-              <h1>{l.title}</h1>
-              <p>
-                {l.category}
-                {l.location ? ` · ${l.location}` : ''}
-              </p>
-            </div>
-            <p className="text-xl font-bold">{publicPrice(l)}</p>
-          </div>
-          <div className="mb-6 flex flex-wrap items-center gap-4">
-            <SaveButton kind="listings" id={l.id} />
-            <AccountAction
-              destination={`/app/marketplace/listings/${l.id}`}
-              className="ui-button ui-button--primary"
-            >
-              {l.kind === 'template' ? 'Use template' : 'Contact seller'}
-            </AccountAction>
-            {l.seller_id && (
-              <Link
-                to="/sellers/$sellerId"
-                params={{ sellerId: l.seller_id }}
-                className="text-sm underline"
-              >
-                Seller profile
-              </Link>
-            )}
-          </div>
-          <section className="public-panel">
-            <h2 className="font-semibold">Description</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
-              {l.description || l.summary}
-            </p>
-            {l.seller_id && l.kind !== 'template' && delivery && (
-              <p className="mt-4 text-sm">Delivery: {delivery}</p>
-            )}
-            {l.item_condition && l.item_condition !== 'not_applicable' && (
-              <p className="mt-2 text-sm">Condition: {l.item_condition}</p>
-            )}
-            {l.return_policy && (
-              <>
-                <h2 className="mt-5 font-semibold">Returns</h2>
-                <p className="mt-2 whitespace-pre-wrap text-sm">{l.return_policy}</p>
-              </>
-            )}
-          </section>
-          <DeferredSection label="Events">
-            <Suspense fallback={null}>
-              <ListingPublicEvents listingId={l.id} />
-            </Suspense>
-          </DeferredSection>
-          <DeferredSection label="Reviews">
-            <PublicListingReviews listingId={l.id} />
-          </DeferredSection>
-        </>
-      ) : (
-        !query.isPending &&
-        !query.isError && (
-          <EmptyPublic title="Listing unavailable">
-            It may have been unpublished or removed.{' '}
-            <Link to="/marketplace" className="underline">
-              Browse listings
-            </Link>
-            .
-          </EmptyPublic>
-        )
-      )}
-    </>
-  )
-}
-function PublicListingReviews({ listingId }: { listingId: string }) {
+export function PublicListingReviews({ listingId }: { listingId: string }) {
   const query = useInfiniteQuery({
     queryKey: ['public-reviews', listingId],
     initialPageParam: undefined as ReturnType<typeof browseCursor>,

@@ -4,13 +4,28 @@ import { DeferredSection } from '@/components/deferred-section'
 import { listingDetailRoute, sellerProfileRoute, businessProfileRoute } from '@/route-definitions'
 import { ContactSeller } from '@/components/contact-seller'
 import { AppDialog } from '@/components/app-dialog'
-import { MoneyEntryForm } from '@/components/money-entry-form'
-import { DELIVERY_METHODS } from '@/lib/marketplace-model'
+import { ListingGallery } from '@/components/listing-gallery'
+import { fetchPublicListingDetail, listingPhotos, type ListingDisplay } from '@/lib/listing-detail'
+import { browseFlow, type PublicPerson } from '@/lib/public-browse'
+import { publicListingRoute } from '@/public-routes'
+import { SaveButton, ShareButton } from '@/components/public/cards'
+import { DELIVERY_METHODS, priceText } from '@/lib/marketplace-model'
 import { featureError } from '@/lib/supplier-requests'
-import { ApplyTemplateDialog } from '@/components/apply-template-dialog'
+const ApplyTemplateDialog = lazy(() =>
+  import('@/components/apply-template-dialog').then((m) => ({ default: m.ApplyTemplateDialog })),
+)
+const MoneyEntryForm = lazy(() =>
+  import('@/components/money-entry-form').then((m) => ({ default: m.MoneyEntryForm })),
+)
+const PublicListingReviews = lazy(() =>
+  import('./public-marketplace').then((m) => ({ default: m.PublicListingReviews })),
+)
+const PublicListingList = lazy(() =>
+  import('./public-marketplace').then((m) => ({ default: m.PublicListingList })),
+)
 import { listingTemplateBlocks } from '@/lib/apply-template'
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, RotateCcw, Truck } from 'lucide-react'
+import { ChevronLeft, MapPin, RotateCcw, Truck } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppButton, AppCard, AppPanel, AppSelect, AppTextarea, SectionHeading } from '@superapp/ui'
@@ -23,9 +38,8 @@ import {
   fetchMoreFromSeller,
   fetchSellerPublicProfile,
   hasPurchasedListing,
-  type ListingDetail,
 } from '@/lib/marketplace'
-import { addToCart, fetchCartCount } from '@/lib/cart'
+import { addToCart } from '@/lib/cart'
 import {
   checkCanReview,
   createReview,
@@ -98,87 +112,6 @@ function AvatarBadge({ label }: { label: string }) {
   return (
     <div className="ui-avatar-badge h-8 w-8 text-sm shrink-0">
       {label.slice(0, 1).toUpperCase()}
-    </div>
-  )
-}
-
-// ─── Photo gallery ────────────────────────────────────────────────────────────
-
-function PhotoGallery({
-  images,
-  title,
-}: {
-  images: Array<{ id: string; storagePath: string; altText: string }>
-  title: string
-}) {
-  const [activeIdx, setActiveIdx] = useState(0)
-  const active = images[activeIdx]?.storagePath
-
-  if (images.length === 0) {
-    return (
-      <div className="aspect-square w-full bg-cloud border border-border flex items-center justify-center">
-        <span className="text-sm text-ink/30 uppercase tracking-widest">No images yet</span>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex gap-3">
-      {/* Thumbnail strip */}
-      {images.length > 1 ? (
-        <div className="flex w-16 shrink-0 flex-col gap-2 overflow-y-auto max-h-[480px]">
-          {images.map((img, idx) => (
-            <button
-              key={img.id}
-              type="button"
-              onClick={() => setActiveIdx(idx)}
-              className={`aspect-square w-full border overflow-hidden transition ${
-                idx === activeIdx ? 'border-ink' : 'border-border hover:border-ink/40'
-              }`}
-            >
-              <ListingImage
-                path={img.storagePath}
-                alt={img.altText || title}
-                className="h-full w-full object-cover"
-              />
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {/* Main image */}
-      <div className="relative flex-1 aspect-square overflow-hidden bg-cloud border border-border">
-        {active ? (
-          <ListingImage
-            path={active}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            alt={images[activeIdx]?.altText || title}
-            className="h-full w-full object-cover"
-          />
-        ) : null}
-        {images.length > 1 ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setActiveIdx((i) => (i - 1 + images.length) % images.length)}
-              className="absolute left-2 top-1/2 -translate-y-1/2 ui-soft-icon-button p-2"
-              aria-label="Previous"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveIdx((i) => (i + 1) % images.length)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 ui-soft-icon-button p-2"
-              aria-label="Next"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </>
-        ) : null}
-      </div>
     </div>
   )
 }
@@ -454,31 +387,51 @@ function MoreFromSeller({
 
 export function ListingDetailPage() {
   const { listingId } = listingDetailRoute.useParams()
+  return <ListingDetailView key={listingId} listingId={listingId} />
+}
+
+export function PublicListingDetailPage() {
+  const { listingId } = publicListingRoute.useParams()
+  return <ListingDetailView key={listingId} listingId={listingId} publicView />
+}
+
+export function ListingDetailView({
+  listingId,
+  publicView = false,
+}: {
+  listingId: string
+  publicView?: boolean
+}) {
   const { session } = useAppStore()
   const queryClient = useQueryClient()
-
-  const listingQuery = useQuery<ListingDetail | null>({
-    queryKey: ['listing', listingId],
-    queryFn: () => fetchListingDetail(listingId),
+  const [projectOpen, setProjectOpen] = useState(false)
+  const listingPath = publicView
+    ? `/marketplace/${listingId}`
+    : `/app/marketplace/listings/${listingId}`
+  const listingQuery = useQuery<ListingDisplay | null>({
+    queryKey: session ? ['listing', listingId] : ['public-listing-detail', listingId],
+    queryFn: () => (session ? fetchListingDetail(listingId) : fetchPublicListingDetail(listingId)),
   })
   const imagesQuery = useQuery({
     queryKey: ['listing-images', listingId],
     queryFn: () => fetchListingImages(listingId),
+    enabled: !!session && !!listingQuery.data && (!publicView || listingQuery.data.is_published),
   })
   const sellerQuery = useQuery({
-    queryKey: ['seller-profile', listingQuery.data?.owner_id],
-    queryFn: () => fetchSellerPublicProfile(listingQuery.data!.owner_id),
+    queryKey: [session ? 'seller-profile' : 'public-seller-profile', listingQuery.data?.owner_id],
+    queryFn: async () => {
+      if (session) return fetchSellerPublicProfile(listingQuery.data!.owner_id)
+      const seller = (
+        await browseFlow<PublicPerson>('sellers', { id: listingQuery.data!.owner_id })
+      )[0]
+      return seller ? { businessName: seller.name || seller.handle } : null
+    },
     enabled: Boolean(listingQuery.data?.owner_id),
   })
   const projectsQuery = useQuery({
     queryKey: ['marketplace-projects', session?.user.id],
     queryFn: () => fetchMarketplaceProjects(session!.user.id),
-    enabled: !!session,
-  })
-  const cartCountQuery = useQuery({
-    queryKey: ['cart-count'],
-    queryFn: fetchCartCount,
-    enabled: Boolean(session),
+    enabled: !!session && projectOpen,
   })
   const purchaseQuery = useQuery({
     queryKey: ['has-purchased', listingId],
@@ -508,7 +461,7 @@ export function ListingDetailPage() {
   })
 
   const listing = listingQuery.data
-  if (!listing)
+  if (!listing || (publicView && !listing.is_published))
     return (
       <AppCard className="p-8 text-center text-sm text-ink/60">
         {listingQuery.isPending
@@ -516,33 +469,60 @@ export function ListingDetailPage() {
           : listingQuery.isError
             ? 'Could not load this listing. Try again.'
             : 'This listing is unavailable.'}
+        {listingQuery.isError && (
+          <AppButton variant="secondary" onClick={() => void listingQuery.refetch()}>
+            Try again
+          </AppButton>
+        )}
+        <Link
+          to={publicView ? '/marketplace' : '/app/marketplace'}
+          className="mt-4 block underline"
+        >
+          Marketplace
+        </Link>
       </AppCard>
     )
 
   const seller = sellerQuery.data
-  const images = imagesQuery.data ?? []
+  const images = listingPhotos(
+    listing.photos ?? imagesQuery.data ?? [],
+    listing.cover_image_path,
+    listing.title,
+  )
   const milestoneCount = listing.template_payload?.milestones?.length ?? 0
   const taskCount = listing.template_payload?.tasks?.length ?? 0
   const avgRating = listing.review_count > 0 ? listing.rating_sum / listing.review_count : 0
   const isFreeTemplate = listing.kind === 'template' && listing.pricing_mode === 'free'
-  const canImport = Boolean(session) && (isFreeTemplate || purchaseQuery.data === true)
+  const canImport =
+    Boolean(session && listing.template_payload) && (isFreeTemplate || purchaseQuery.data === true)
 
   return (
     <div className="space-y-4">
       {/* Breadcrumb */}
-      <Link
-        to="/app/marketplace"
-        className="inline-flex items-center gap-1 text-sm text-ink/50 hover:text-ink"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Marketplace
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to={publicView ? '/marketplace' : '/app/marketplace'}
+          className="inline-flex items-center gap-1 text-sm text-ink/65 hover:text-ink"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Marketplace
+        </Link>
+        {listing.is_published && <ShareButton path={`/marketplace/${listing.id}`} />}
+      </div>
 
       {/* Main two-column layout */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* Left: gallery */}
         <AppCard>
-          <PhotoGallery images={images} title={listing.title} />
+          <ListingGallery images={images} title={listing.title} />
+          {imagesQuery.isError && (
+            <p role="alert" className="mt-3 text-sm">
+              Some photos could not load.{' '}
+              <button onClick={() => void imagesQuery.refetch()} className="underline">
+                Try again
+              </button>
+            </p>
+          )}
         </AppCard>
 
         {/* Right: buy column */}
@@ -562,7 +542,7 @@ export function ListingDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               {listing.owner_id ? (
                 <Link
-                  to="/app/marketplace/seller/$sellerId"
+                  to={publicView ? '/sellers/$sellerId' : '/app/marketplace/seller/$sellerId'}
                   params={{ sellerId: listing.owner_id }}
                 >
                   <p className="text-sm font-medium text-ink hover:underline">
@@ -598,14 +578,49 @@ export function ListingDetailPage() {
             ) : null}
 
             {/* Price */}
-            <p className="text-2xl font-semibold text-ink">{listing.price_label}</p>
+            <p className="text-2xl font-semibold text-ink">
+              {listing.price_label ||
+                priceText(listing.pricing_mode, listing.price_cents, listing.currency_code)}
+            </p>
 
-            {/* Project link (optional) */}
-            {projectsQuery.data?.length ? (
+            {/* Project data loads only when someone chooses to link this item. */}
+            {session && (
+              <button
+                type="button"
+                className="text-sm underline"
+                aria-expanded={projectOpen}
+                onClick={() => {
+                  setProjectOpen((v) => !v)
+                  if (projectOpen) {
+                    setProjectId('')
+                    addToCartMutation.reset()
+                  }
+                }}
+              >
+                Link to a project
+              </button>
+            )}
+            {projectOpen && projectsQuery.isPending && (
+              <p role="status" className="text-sm">
+                Loading projects…
+              </p>
+            )}
+            {projectOpen && projectsQuery.isError && (
+              <p role="alert" className="text-sm">
+                Could not load projects.{' '}
+                <button onClick={() => void projectsQuery.refetch()} className="underline">
+                  Try again
+                </button>
+              </p>
+            )}
+            {projectOpen && projectsQuery.data?.length ? (
               <AppSelect
                 aria-label="Project"
                 value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
+                onChange={(e) => {
+                  setProjectId(e.target.value)
+                  addToCartMutation.reset()
+                }}
               >
                 <option value="">Link to a project (optional)</option>
                 {(projectsQuery.data ?? []).map((p) => (
@@ -616,12 +631,21 @@ export function ListingDetailPage() {
               </AppSelect>
             ) : null}
 
+            {projectOpen && projectsQuery.isSuccess && !projectsQuery.data.length && (
+              <p className="text-sm text-ink/65">
+                No projects yet.{' '}
+                <Link to="/app/projects" className="underline">
+                  Create a project
+                </Link>
+              </p>
+            )}
             {/* CTA */}
             {listing.owner_id && (
               <ContactSeller
                 sellerId={listing.owner_id}
                 title={listing.title}
                 label={listing.pricing_mode === 'quote' ? 'Ask for a price' : 'Message seller'}
+                returnTo={listingPath}
               />
             )}
             {listing.owner_id && (
@@ -639,31 +663,46 @@ export function ListingDetailPage() {
                   ? 'Use this free template to add its steps to your plan.'
                   : 'This is a sample listing. Purchase and delivery are not available.'}
             </p>
-            <AppButton
-              variant={
-                listing.kind === 'template' || listing.kind === 'service' ? 'secondary' : 'primary'
-              }
-              disabled={!session || addToCartMutation.isPending || addToCartMutation.isSuccess}
-              onClick={() => addToCartMutation.mutate()}
-              className="w-full justify-center"
-            >
-              {addToCartMutation.isPending
-                ? 'Saving…'
-                : addToCartMutation.isSuccess
-                  ? 'Saved'
-                  : 'Save item'}
-            </AppButton>
+            {projectOpen && projectId ? (
+              <AppButton
+                variant="secondary"
+                disabled={!session || addToCartMutation.isPending || addToCartMutation.isSuccess}
+                onClick={() => addToCartMutation.mutate()}
+                className="w-full justify-center"
+              >
+                {addToCartMutation.isPending
+                  ? 'Saving…'
+                  : addToCartMutation.isSuccess
+                    ? 'Saved'
+                    : 'Save to project'}
+              </AppButton>
+            ) : (
+              <SaveButton kind="listings" id={listingId} />
+            )}
 
             {listing.kind === 'template' ? (
               <div className="space-y-1">
-                <AppButton
-                  variant="primary"
-                  disabled={!canImport}
-                  onClick={() => setUseTemplate(true)}
-                  className="w-full justify-center"
-                >
-                  Use template
-                </AppButton>
+                {!session ? (
+                  <Link
+                    to="/signin"
+                    search={{ returnTo: listingPath }}
+                    className="ui-button ui-button--primary w-full justify-center"
+                  >
+                    Use template
+                  </Link>
+                ) : (
+                  <AppButton
+                    variant="primary"
+                    disabled={!canImport}
+                    onClick={() => setUseTemplate(true)}
+                    className="w-full justify-center"
+                  >
+                    Use template
+                  </AppButton>
+                )}
+                {session && isFreeTemplate && !listing.template_payload && (
+                  <p className="text-sm text-ink/65">No template steps provided.</p>
+                )}
                 {!canImport && session && !isFreeTemplate ? (
                   <p className="text-center text-xs text-ink/50">
                     {listing.owner_id
@@ -675,14 +714,16 @@ export function ListingDetailPage() {
             ) : null}
 
             {useTemplate && listing.template_payload && (
-              <ApplyTemplateDialog
-                template={{
-                  id: listing.id,
-                  title: listing.title,
-                  blocks: listingTemplateBlocks(listing.template_payload),
-                }}
-                onClose={() => setUseTemplate(false)}
-              />
+              <Suspense fallback={<p role="status">Opening template…</p>}>
+                <ApplyTemplateDialog
+                  template={{
+                    id: listing.id,
+                    title: listing.title,
+                    blocks: listingTemplateBlocks(listing.template_payload),
+                  }}
+                  onClose={() => setUseTemplate(false)}
+                />
+              </Suspense>
             )}
             {projectId && (
               <AppButton
@@ -707,31 +748,32 @@ export function ListingDetailPage() {
                     for the project budget.
                   </p>
                 )}
-                <MoneyEntryForm
-                  listingId={listingId}
-                  projectId={projectId}
-                  defaultTitle={listing.title}
-                  defaultCounterparty={seller?.businessName}
-                  defaultEstimateCents={
-                    listing.pricing_mode === 'quote' || listing.currency_code !== 'AUD'
-                      ? undefined
-                      : listing.price_cents
-                  }
-                  onCancel={() => setBudgetOpen(false)}
-                  onSaved={() => {
-                    setBudgetOpen(false)
-                    setMoneyNotice('Cost added to your project budget.')
-                  }}
-                />
+                <Suspense fallback={<p role="status">Loading form…</p>}>
+                  <MoneyEntryForm
+                    listingId={listingId}
+                    projectId={projectId}
+                    defaultTitle={listing.title}
+                    defaultCounterparty={seller?.businessName}
+                    defaultEstimateCents={
+                      listing.pricing_mode === 'quote' || listing.currency_code !== 'AUD'
+                        ? undefined
+                        : listing.price_cents
+                    }
+                    onCancel={() => setBudgetOpen(false)}
+                    onSaved={() => {
+                      setBudgetOpen(false)
+                      setMoneyNotice('Cost added to your project budget.')
+                    }}
+                  />
+                </Suspense>
               </AppDialog>
             )}
 
             <Link
-              to="/app/marketplace/cart"
+              to={publicView ? '/saved' : '/app/marketplace/cart'}
               className="ui-button ui-button--ghost w-full justify-center"
             >
               Saved items
-              {cartCountQuery.data ? ` (${cartCountQuery.data})` : ''}
             </Link>
           </AppCard>
 
@@ -852,39 +894,58 @@ export function ListingDetailPage() {
         </Suspense>
       </DeferredSection>
       <DeferredSection key={listingId} label="Reviews" minHeight={220}>
-        <AppCard className="space-y-5">
-          <div className="flex items-center justify-between">
-            <SectionHeading
-              eyebrow="Reviews"
-              title={`${listing.review_count} review${listing.review_count !== 1 ? 's' : ''}${listing.review_count > 0 ? ` · ${formatRating(listing.rating_sum, listing.review_count)} ★` : ''}`}
-            />
-          </div>
-          <ReviewsList
-            listingId={listingId}
-            sellerId={listing.owner_id}
-            showRespondButton={session?.user.id === listing.owner_id}
-          />
-        </AppCard>
+        {!session ? (
+          <Suspense fallback={<p role="status">Loading reviews…</p>}>
+            <PublicListingReviews listingId={listingId} />
+          </Suspense>
+        ) : (
+          <>
+            <AppCard className="space-y-5">
+              <div className="flex items-center justify-between">
+                <SectionHeading
+                  eyebrow="Reviews"
+                  title={`${listing.review_count} review${listing.review_count !== 1 ? 's' : ''}${listing.review_count > 0 ? ` · ${formatRating(listing.rating_sum, listing.review_count)} ★` : ''}`}
+                />
+              </div>
+              <ReviewsList
+                listingId={listingId}
+                sellerId={listing.owner_id}
+                showRespondButton={session?.user.id === listing.owner_id}
+              />
+            </AppCard>
 
-        {/* Write review (purchase-gated) */}
-        {listing.owner_id && (
-          <WriteReviewSection
-            listingId={listingId}
-            sellerId={listing.owner_id}
-            listingTitle={listing.title}
-          />
+            {/* Write review (purchase-gated) */}
+            {listing.owner_id && (
+              <WriteReviewSection
+                listingId={listingId}
+                sellerId={listing.owner_id}
+                listingTitle={listing.title}
+              />
+            )}
+          </>
         )}
       </DeferredSection>
       {/* More from seller */}
-      <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={260}>
-        <AppCard>
-          <MoreFromSeller
-            sellerId={listing.owner_id}
-            excludeId={listingId}
-            sellerName={seller?.businessName ?? 'this seller'}
-          />
-        </AppCard>
-      </DeferredSection>
+      {listing.owner_id && (
+        <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={260}>
+          {!session ? (
+            <div className="space-y-3">
+              <h2 className="font-semibold">More from this seller</h2>
+              <Suspense fallback={null}>
+                <PublicListingList options={{ seller: listing.owner_id, exclude: listingId }} />
+              </Suspense>
+            </div>
+          ) : (
+            <AppCard>
+              <MoreFromSeller
+                sellerId={listing.owner_id}
+                excludeId={listingId}
+                sellerName={seller?.businessName ?? 'this seller'}
+              />
+            </AppCard>
+          )}
+        </DeferredSection>
+      )}
     </div>
   )
 }
@@ -1029,7 +1090,10 @@ export function SellerProfilePage() {
                     </p>
                     <h3 className="text-base font-medium text-ink">{listing.title}</h3>
                     <p className="text-sm text-ink/60 line-clamp-2">{listing.summary}</p>
-                    <p className="text-sm font-semibold text-ink">{listing.price_label}</p>
+                    <p className="text-sm font-semibold text-ink">
+                      {listing.price_label ||
+                        priceText(listing.pricing_mode, listing.price_cents, listing.currency_code)}
+                    </p>
                   </AppCard>
                 </Link>
               ))}

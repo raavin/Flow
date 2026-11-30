@@ -1,3 +1,4 @@
+import { useDmRealtime } from '@/hooks/use-dm-realtime'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
@@ -18,11 +19,9 @@ import { SourceAction, SourceLinks } from '@/components/source-action'
 import { AppDialog } from '@/components/app-dialog'
 import { sanitizeHtml } from '@/lib/post-content'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
-import { supabase } from '@/lib/supabase'
 import {
   lazy,
   Suspense,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -68,7 +67,13 @@ import {
   uploadPostVideoFiles,
   uploadPostAudioFiles,
 } from '@/lib/message-media'
-import { createDmThread, fetchDmMessages, fetchDmThreads, sendDmMessage } from '@/lib/dm'
+import {
+  createDmThread,
+  fetchDmMessagePage,
+  dmMessageCursor,
+  fetchDmThreads,
+  sendDmMessage,
+} from '@/lib/dm'
 import {
   createPost,
   ensureSocialProfile,
@@ -2129,49 +2134,27 @@ export function DmThreadPage() {
     queryKey: ['dm-threads'],
     queryFn: fetchDmThreads,
   })
-  const messagesQuery = useQuery({
+  const refreshInterval = useDmRealtime(threadId)
+  const messagesQuery = useInfiniteQuery({
     queryKey: ['dm-messages', threadId],
-    queryFn: () => fetchDmMessages(threadId),
-    refetchInterval: 15000,
+    initialPageParam: undefined as ReturnType<typeof dmMessageCursor>,
+    queryFn: ({ pageParam, signal }) => fetchDmMessagePage(threadId, pageParam, signal),
+    getNextPageParam: dmMessageCursor,
+    refetchInterval: refreshInterval,
+    refetchIntervalInBackground: false,
   })
-  useEffect(() => {
-    if (!supabase) return
-    const client = supabase
-    void client
-      .rpc('mark_dm_read', { p_thread_id: threadId })
-      .then(() => queryClient.invalidateQueries({ queryKey: ['dm-threads'] }))
-    const channel = client
-      .channel(`dm:${threadId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'dm_messages',
-          filter: `thread_id=eq.${threadId}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({
-            queryKey: ['dm-messages', threadId],
-          })
-          void client
-            .rpc('mark_dm_read', { p_thread_id: threadId })
-            .then(() => queryClient.invalidateQueries({ queryKey: ['dm-threads'] }))
-        },
-      )
-      .subscribe()
-    return () => {
-      void client.removeChannel(channel)
-    }
-  }, [threadId, queryClient])
+  const messages = useMemo(
+    () => (messagesQuery.data?.pages.flat() ?? []).slice().reverse(),
+    [messagesQuery.data],
+  )
   const imagePaths = useMemo(
     () =>
-      (messagesQuery.data ?? []).flatMap((message) =>
+      messages.flatMap((message) =>
         Array.isArray(message.metadata?.imagePaths)
           ? (message.metadata.imagePaths as string[])
           : [],
       ),
-    [messagesQuery.data],
+    [messages],
   )
   const signedImagesQuery = useQuery({
     queryKey: ['dm-images', threadId, imagePaths],
@@ -2224,7 +2207,16 @@ export function DmThreadPage() {
       <AppCard className="space-y-3">
         <QueryFeedback query={messagesQuery} />
         <MutationFeedback mutation={sendMutation} />
-        {(messagesQuery.data ?? []).map((message) => (
+        {messagesQuery.hasNextPage && (
+          <AppButton
+            variant="secondary"
+            disabled={messagesQuery.isFetchingNextPage}
+            onClick={() => void messagesQuery.fetchNextPage()}
+          >
+            {messagesQuery.isFetchingNextPage ? 'Loading…' : 'Load earlier messages'}
+          </AppButton>
+        )}
+        {messages.map((message) => (
           <div
             key={message.id}
             className={`flex ${message.author_id === session?.user.id ? 'justify-end' : 'justify-start'}`}
@@ -2262,9 +2254,7 @@ export function DmThreadPage() {
           </div>
         ))}
         {sendMutation.isPending &&
-          !messagesQuery.data?.some(
-            (message) => message.client_id === sendMutation.variables.clientId,
-          ) && (
+          !messages.some((message) => message.client_id === sendMutation.variables.clientId) && (
             <div role="status" className="flex justify-end">
               <div className="max-w-[80%] rounded-[24px] bg-ink/70 px-4 py-3 text-white">
                 <p className="whitespace-pre-wrap break-words text-sm">

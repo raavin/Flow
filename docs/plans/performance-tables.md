@@ -1,6 +1,6 @@
 # Loading, tables and listing photos
 
-Implemented 29 November 2026. This follows the calendar performance work and Jason's request for compact financial tables and expandable rows.
+Implemented 29 November 2026. Follow-up: [30 November interface and cost pass](ux-performance-review.md) adds server-side marketplace pagination and photo sizing; the public-browsing release made listing-image access conditional on publication and fixed Render direct-path refresh. This follows the calendar performance work and Jason's request for compact financial tables and expandable rows.
 
 ## Observed problems
 

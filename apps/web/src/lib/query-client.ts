@@ -8,3 +8,9 @@ export const queryClient = new QueryClient({
     mutations: { retry: false },
   },
 })
+
+// Shared pickers should not re-download the same directories on every page change.
+// Existing mutations invalidate these prefixes; account changes clear all private data.
+for (const key of ['people-directory', 'topics', 'marketplace-projects']) {
+  queryClient.setQueryDefaults([key], { staleTime: 2 * 60_000 })
+}

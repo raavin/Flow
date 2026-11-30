@@ -14,8 +14,19 @@ export default function CalendarReminders({ ownerId }: { ownerId: string }) {
   const [now, setNow] = useState(Date.now())
   const [dismissed, setDismissed] = useState<string[]>([])
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(id)
+    let timer: number | undefined
+    const update = () => {
+      clearInterval(timer)
+      if (document.visibilityState === 'hidden') return
+      setNow(Date.now())
+      timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    }
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [])
   const day = new Date(now).toISOString().slice(0, 10)
   const range = useMemo(
@@ -35,8 +46,9 @@ export default function CalendarReminders({ ownerId }: { ownerId: string }) {
       )
       return expandOccurrences(events, exceptions, new Date(range.start), new Date(range.end))
     },
-    staleTime: 60_000,
-    refetchInterval: 60_000,
+    // Calendar writes invalidate this key immediately; only remote changes need polling.
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
     refetchIntervalInBackground: false,
   })
   const due = useMemo(

@@ -41,7 +41,8 @@ beforeAll(async () => {
  create table social_follows(follower_id uuid,followee_id uuid);
  create table topics(id uuid primary key default gen_random_uuid(),slug text,label text);
  create table post_topics(post_id uuid references posts,topic_id uuid references topics);
- create table marketplace_listings(id uuid primary key default gen_random_uuid(),owner_id uuid,title text,summary text default '',description text default '',kind text default 'product',seller_type text default 'personal',category text default '',price_label text default '',price_cents integer default 0,currency_code text default 'AUD',pricing_mode text default 'free',cover_image_path text,location_label text default '',created_at timestamptz default now(),review_count integer default 0,rating_sum integer default 0,is_published boolean default false,delivery_method text default 'arrange',item_condition text default 'used',return_policy text default '',workspace_project_id uuid,template_payload jsonb,commerce_metadata jsonb);
+ create table marketplace_listings(id uuid primary key default gen_random_uuid(),owner_id uuid,title text,summary text default '',description text default '',kind text default 'product',seller_type text default 'personal',category text default '',price_label text default '',price_cents integer default 0,currency_code text default 'AUD',pricing_mode text default 'free',cover_image_path text,location_label text default '',created_at timestamptz default now(),review_count integer default 0,rating_sum integer default 0,is_published boolean default false,delivery_method text default 'arrange',item_condition text default 'used',return_policy text default '',fulfillment_notes text default '',fulfillment_days_min integer,fulfillment_days_max integer,workspace_project_id uuid,template_payload jsonb,commerce_metadata jsonb);
+ create table dm_messages(id uuid primary key default gen_random_uuid(),thread_id uuid,created_at timestamptz default now());
  create table listing_images(id uuid primary key default gen_random_uuid(),listing_id uuid references marketplace_listings,storage_path text,alt_text text default '',sort_order integer default 0);
  create table listing_reviews(id uuid primary key default gen_random_uuid(),listing_id uuid references marketplace_listings,rating integer,body text,response_body text,created_at timestamptz default now(),is_visible boolean default true,order_id uuid,reviewer_id uuid);
  create table cart_items(id uuid primary key default gen_random_uuid(),owner_id uuid,listing_id uuid references marketplace_listings,linked_project_id uuid,quantity integer default 1,status text default 'draft',created_at timestamptz default now(),booking_note text,booking_date timestamptz);
@@ -93,6 +94,15 @@ beforeAll(async () => {
       'utf8',
     ),
   )
+  await db.exec(
+    readFileSync(
+      new URL(
+        '../../../../supabase/migrations/20261130034056_listing_details_and_message_delivery.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  )
   await db.query(
     "insert into posts(id,author_id,body,visibility,web_public,metadata) values($1,$2,'A public idea','public',true,'{\"privateProjectNote\":\"never expose\"}'),($3,$2,'Secret','private',true,'{}'),($4,$2,'Public reply','public',true,'{}')",
     [root, alice, secret, reply],
@@ -120,6 +130,59 @@ beforeAll(async () => {
   )
 }, 30000)
 afterAll(() => db.close())
+it('filters and sorts listings before paging, with quote prices last and no duplicate pages', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await db.query(
+      `insert into marketplace_listings(owner_id,title,summary,is_published,pricing_mode,price_cents,review_count,rating_sum)
+      select $1, 'Pagination test '||n, 'Red chair', true,
+        case when n=27 then 'quote' when n=1 then 'free' else 'fixed' end,
+        case when n in (1,27) then 0 else n*100 end, 2, (n%5+1)*2
+      from generate_series(1,27) n`,
+      [alice],
+    )
+    await as(null)
+    const first = await browse('listings', { q: 'pagination test', sort: 'price_asc', limit: 24 })
+    const second = await browse('listings', {
+      q: 'pagination test',
+      sort: 'price_asc',
+      limit: 24,
+      page: 1,
+    })
+    expect(first).toHaveLength(24)
+    expect(second).toHaveLength(3)
+    expect(new Set([...first, ...second].map((row) => row.id)).size).toBe(27)
+    expect(first[0].pricing_mode).toBe('free')
+    expect(second.at(-1)?.pricing_mode).toBe('quote')
+    const descending = await browse('listings', {
+      q: 'chair red pagination',
+      sort: 'price_desc',
+      limit: 24,
+    })
+    expect(descending[0].price_cents).toBe(2600)
+    expect(await browse('listings', { q: 'pagination test', freeOnly: true })).toHaveLength(1)
+    const rated = await browse('listings', { q: 'pagination test', sort: 'rating', limit: 24 })
+    const ratings = rated.map((row) => Number(row.rating_sum) / Number(row.rating_count))
+    expect(ratings).toEqual([...ratings].sort((a, b) => b - a))
+    expect(await browse('listings', { q: "pagination' OR true --" })).toEqual([])
+    expect(await browse('listings', { q: 'pagination test', limit: 1000 })).toHaveLength(24)
+  } finally {
+    await db.exec('reset role; rollback')
+  }
+})
+it('does not publish a private seller name or include full details in browse cards', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await db.query('update social_profiles set is_private=true where id=$1', [alice])
+    await as(null)
+    const card = (await browse('listings', { ids: [listing] }))[0]
+    expect(card.seller_name).toBeNull()
+    expect(card).not.toHaveProperty('photos')
+    expect(card).not.toHaveProperty('fulfillment_notes')
+  } finally {
+    await db.exec('reset role; rollback')
+  }
+})
 it('returns only web-published posts with an explicit field allowlist and hides private quotes', async () => {
   await as(null)
   const posts = await browse('posts')
@@ -158,6 +221,12 @@ it('never exposes drafts, private listing metadata or private media', async () =
   await as(null)
   const rows = await browse('listings', { id: listing })
   expect(rows[0].title).toBe('Public desk')
+  expect(rows[0]).toMatchObject({
+    seller_type: 'personal',
+    fulfillment_notes: '',
+    fulfillment_days_min: null,
+    fulfillment_days_max: null,
+  })
   expect(JSON.stringify(rows)).not.toMatch(
     /commerce_metadata|workspace_project_id|template_payload|cost/,
   )

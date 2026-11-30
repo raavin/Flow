@@ -11,6 +11,8 @@ import type {
 import { supabase } from './supabase'
 import type { PricingMode } from '@superapp/types'
 import { offerPrice } from './marketplace-model'
+import { prepareListingPhoto } from './prepare-listing-photo'
+import { browseFlow, publicPrice, type PublicListing } from './public-browse'
 
 type MarketplaceRow = {
   id: string
@@ -265,68 +267,41 @@ export async function saveMarketplaceOffer(input: OfferInput): Promise<string> {
   return data as string
 }
 
+export const MARKETPLACE_PAGE_SIZE = 24
 export async function fetchMarketplaceListingsBrowse(
   filters: {
     kind?: MarketplaceKind
     category?: string
     sort?: 'newest' | 'rating' | 'price_asc' | 'price_desc'
+    q?: string
+    freeOnly?: boolean
+    page?: number
   } = {},
+  signal?: AbortSignal,
 ): Promise<BrowseListing[]> {
-  if (!supabase) return []
-
-  // Select base columns — avoid joining to business_profiles (no direct FK from owner_id).
-  // Seller names are fetched via a separate business_profiles query below.
-  let query = supabase
-    .from('marketplace_listings')
-    .select(
-      `id, owner_id, title, summary, kind, category, price_label, price_cents, pricing_mode, currency_code,
-       cover_image_path, location_label, review_count, rating_sum, is_published`,
-    )
-    .eq('is_published', true)
-
-  if (filters.kind) query = query.eq('kind', filters.kind)
-  if (filters.category) query = query.eq('category', filters.category)
-
-  if (filters.sort === 'price_asc') query = query.order('price_cents', { ascending: true })
-  else if (filters.sort === 'price_desc') query = query.order('price_cents', { ascending: false })
-  else query = query.order('created_at', { ascending: false })
-
-  const { data, error } = await query
-  if (error) throw error
-  if (!data?.length) return []
-
-  // Fetch business names for all owner IDs in one round-trip
-  const ownerIds = [...new Set(data.map((r) => r.owner_id as string).filter(Boolean))]
-  const [{ data: bpData }, { data: social }] = await Promise.all([
-    supabase.from('business_profiles').select('id, business_name').in('id', ownerIds),
-    supabase.from('social_profiles').select('id,display_name,handle').in('id', ownerIds),
-  ])
-  const bpMap = new Map(
-    (social ?? []).map((p) => [p.id, p.display_name || p.handle || 'Flow seller']),
+  const rows = await browseFlow<PublicListing>(
+    'listings',
+    { ...filters, limit: MARKETPLACE_PAGE_SIZE },
+    signal,
   )
-  for (const bp of bpData ?? []) if (bp.business_name) bpMap.set(bp.id, bp.business_name)
-
-  return (data as unknown[]).map((row: unknown) => {
-    const r = row as Record<string, unknown>
-    return {
-      id: r.id as string,
-      title: r.title as string,
-      kind: r.kind as MarketplaceKind,
-      category: r.category as string,
-      priceCents: (r.price_cents as number) ?? 0,
-      priceLabel: r.price_label as string,
-      pricingMode: r.pricing_mode as PricingMode,
-      summary: (r.summary as string) ?? '',
-      currencyCode: (r.currency_code as string) ?? 'AUD',
-      coverImagePath: (r.cover_image_path as string | null) ?? null,
-      locationLabel: (r.location_label as string | null) ?? '',
-      reviewCount: (r.review_count as number) ?? 0,
-      ratingSum: (r.rating_sum as number) ?? 0,
-      sellerId: r.owner_id as string,
-      sellerName: bpMap.get(r.owner_id as string) ?? 'Flow seller',
-      isPublished: r.is_published as boolean,
-    }
-  })
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    kind: r.kind as MarketplaceKind,
+    category: r.category,
+    priceCents: r.price_cents,
+    priceLabel: publicPrice(r),
+    pricingMode: r.pricing_mode as PricingMode,
+    summary: r.summary,
+    currencyCode: r.currency_code,
+    coverImagePath: r.cover,
+    locationLabel: r.location,
+    reviewCount: r.rating_count,
+    ratingSum: r.rating_sum,
+    sellerId: r.seller_id ?? '',
+    sellerName: r.seller_name || 'Flow seller',
+    isPublished: true,
+  }))
 }
 
 export async function fetchListingImages(listingId: string): Promise<ListingImage[]> {
@@ -404,9 +379,10 @@ export async function uploadListingImage(
   if (!ext || file.size > 10 * 1024 * 1024)
     throw new Error('Choose a JPG, PNG or WebP image up to 10 MB.')
   const path = `${listingId}/${imageId}.${ext}`
+  const photo = await prepareListingPhoto(file)
   const { error: uploadError } = await supabase.storage
     .from('listing-images')
-    .upload(path, file, { upsert: false })
+    .upload(path, photo, { upsert: false })
   // A retry uses the same file ID, including when the upload succeeded but its response was lost.
   if (
     uploadError &&

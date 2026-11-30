@@ -60,7 +60,7 @@ export const publicMarketplaceRoute = createRoute({
 export const publicListingRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: 'marketplace/$listingId',
-  component: lazyRouteComponent(() => import('@/pages/public-marketplace'), 'PublicListingPage'),
+  component: lazyRouteComponent(() => import('@/pages/listings'), 'PublicListingDetailPage'),
 })
 export const publicSellerRoute = createRoute({
   getParentRoute: () => publicRoute,

@@ -38,6 +38,7 @@ const listing = {
   currency_code: 'AUD',
   pricing_mode: 'fixed',
   photos: [],
+  fulfillment_notes: 'Booking confirmed with the seller.',
 }
 const event = {
   id: eventId,
@@ -113,6 +114,18 @@ it.each([
 ])('opens public content without private table requests: %s', async (path, heading) => {
   await open(path)
   expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeInTheDocument()
+  expect(mocks.from).not.toHaveBeenCalled()
+})
+it('opens full buyer details and returns sign-in to the same listing', async () => {
+  await open(`/marketplace/${listingId}`)
+  expect(await screen.findByText('Workshop information')).toBeVisible()
+  expect(screen.getByText('No photos added')).toBeVisible()
+  const contact = screen.getByRole('link', { name: 'Message seller' })
+  const url = new URL(contact.getAttribute('href')!, 'https://flow.test')
+  expect(url.pathname).toBe('/signin')
+  expect(url.searchParams.get('returnTo')).toBe(`/marketplace/${listingId}`)
+  fireEvent.click(screen.getByRole('button', { name: /Delivery/ }))
+  expect(screen.getByText('Booking confirmed with the seller.')).toBeVisible()
   expect(mocks.from).not.toHaveBeenCalled()
 })
 it.each([
