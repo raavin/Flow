@@ -1,6 +1,6 @@
 # Public browsing and events
 
-Status: implemented; production deployment and verification in progress.
+Status: implemented and deployed, 30 November 2026. [Implementation PR #25](https://github.com/raavin/Flow/pull/25).
 
 Flow should work as a social network before someone creates an account. The home page opens the public feed. Projects, planning and money remain optional steps after a conversation. Public content has its own small navigation: Feed, Explore, Marketplace, Search, Events and Saved. Existing workspace navigation stays intact.
 
@@ -69,7 +69,8 @@ This is a client-rendered release. Search-engine indexing and rich social link p
 - Database tests execute the actual migration with anonymous and authenticated roles in PGlite. Cases cover raw table denial, legacy function denial, private quotes/ancestors, private profiles, bookmark isolation, expected-account checks, event ownership, optional listing links, draft photo isolation and cursor stability.
 - Browser-state and React tests cover unavailable storage, bounded input, retry, StrictMode import, account changes and concurrent optimistic rollback.
 - Guest route tests exercise every public page, private-route sign-in guards, save/reopen behaviour, return destinations and event-to-listing links.
-- Validation: 378 tests pass, TypeScript and lint pass, and the production build verifies 28 lazy page modules plus separate editor/form chunks. Initial application JS is 567.94 kB / 166.58 kB gzip (up about 7 kB gzip from the preceding release).
+- Validation: 378 tests pass, TypeScript and lint pass, and the production build verifies 28 lazy page modules plus separate editor/form chunks. Initial application JS is 568.06 kB / 166.62 kB gzip (up about 7 kB gzip from the preceding release).
 - Applied `public_browsing` and `private_listing_photos` to the hosted database on 30 November 2026. The listing photo table was empty at rollout, so changing the bucket to private before the web deployment did not invalidate existing listing photos. All new uploads use signed URLs. Anonymous role checks return only explicitly published content and deny raw posts, calendars, finance records and save actions.
 - Render must serve `/index.html` for `/*` direct requests. The repository's `_redirects` file alone does not configure a Render static site. Jason confirmed the workspace; the catch-all rewrite was saved in Flow's Render dashboard and verified after reloading the settings. The Render MCP supports service/deploy inspection but not editing existing redirect rules, so the dashboard was used for that specific setting.
+- Production checks: Render reports the release live. Browser checks verified the public feed, discovery/profile, marketplace/detail, search, saved items, Events calendar and the existing private calendar. Full refresh succeeds for a public listing and the exact project-budget URL previously reported as “Not found”, preserving the selected project. Existing calendar data was not published for testing. Public-event publish/copy permissions are covered by database tests; live ticketing/payment actions are not part of this release.
 - Supabase's existing leaked-password protection warning requires an Auth configuration change; no paid plan change has been made. [Remediation](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
