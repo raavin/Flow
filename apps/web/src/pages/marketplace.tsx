@@ -1,3 +1,5 @@
+import { useBrowsing } from '@/hooks/useBrowsing'
+import { ListingImage } from '@/components/listing-image'
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -5,7 +7,7 @@ import { MarketplaceViews } from '@/components/section-views'
 import { AppCard, AppPanel, AppInput } from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
-import { fetchMarketplaceListingsBrowse, getListingImageUrl } from '@/lib/marketplace'
+import { fetchMarketplaceListingsBrowse } from '@/lib/marketplace'
 import { addToCart, fetchCartCount, fetchCartItems } from '@/lib/cart'
 import { OFFER_KINDS, filterOffers } from '@/lib/marketplace-model'
 import { featureError } from '@/lib/supplier-requests'
@@ -56,18 +58,18 @@ function ListingCard({
   saved: boolean
   eager?: boolean
 }) {
-  const imageUrl = listing.coverImagePath ? getListingImageUrl(listing.coverImagePath) : null
+  const imagePath = listing.coverImagePath
 
   return (
-    <div className={`group flex flex-col ${eager ? "" : "flow-deferred-row"}`}>
+    <div className={`group flex flex-col ${eager ? '' : 'flow-deferred-row'}`}>
       {/* Image */}
       <Link to="/app/marketplace/listings/$listingId" params={{ listingId: listing.id }}>
         <div className="relative aspect-square w-full overflow-hidden bg-cloud border border-border">
-          {imageUrl ? (
-            <img
-              loading={eager ? "eager" : "lazy"}
+          {imagePath ? (
+            <ListingImage
+              loading={eager ? 'eager' : 'lazy'}
               decoding="async"
-              src={imageUrl}
+              path={imagePath}
               alt={listing.title}
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             />
@@ -166,7 +168,17 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
   const { session } = useAppStore()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [kindFilter, setKindFilter] = useState<KindFilter>(initialKind)
+  const browsing = useBrowsing()
+  const [chosenKind, chooseKind] = useState<KindFilter>()
+  const kindFilter =
+    chosenKind ??
+    (initialKind !== 'all'
+      ? initialKind
+      : ((browsing.preferences.marketplaceKind || 'all') as KindFilter))
+  const setKindFilter = (kind: KindFilter) => {
+    chooseKind(kind)
+    browsing.changePreferences({ marketplaceKind: kind === 'all' ? '' : kind })
+  }
   const [sort, setSort] = useState<'newest' | 'rating' | 'price_asc' | 'price_desc'>('newest')
   const [search, setSearch] = useState('')
   const [freeOnly, setFreeOnly] = useState(false)

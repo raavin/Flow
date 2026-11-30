@@ -1,3 +1,4 @@
+import PublishCalendarEvent, { PublicCalendarSource } from '@/components/publish-calendar-event'
 import {
   lazy,
   Suspense,
@@ -717,6 +718,12 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
                     Export event
                   </AppButton>
                 </div>
+                {selected.ownerId === owner && (
+                  <>
+                    <PublicCalendarSource calendarEventId={selected.eventId} userId={owner} />
+                    <PublishCalendarEvent event={selected} />
+                  </>
+                )}
                 <CalendarGuests
                   eventId={selected.eventId}
                   ownerId={selected.ownerId}

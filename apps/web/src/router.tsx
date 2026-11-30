@@ -1,3 +1,4 @@
+import { publicRoute, publicRoutes } from './public-routes'
 import { PageLoading } from '@/components/page-loading'
 import {
   templateEditorRoute,
@@ -59,6 +60,7 @@ import { PageError } from '@/components/page-error'
 const routeTree = rootRoute.addChildren([
   landingRoute,
   onboardingRoute,
+  publicRoute.addChildren(publicRoutes),
   appRoute.addChildren([
     homeRoute,
     coordinationRoute,

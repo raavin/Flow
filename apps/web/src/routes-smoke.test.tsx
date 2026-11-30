@@ -498,7 +498,7 @@ it('returns a signed-in visitor to their requested budget after the welcome page
 
 it('ignores an external post-login destination', async () => {
   const { router } = await openPage(
-    '/?returnTo=' + encodeURIComponent('https://evil.test/app/messages'),
+    '/signin?returnTo=' + encodeURIComponent('https://evil.test/app/messages'),
   )
   expect(router.state.location.pathname).toBe('/app/messages')
 })

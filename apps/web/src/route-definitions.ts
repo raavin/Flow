@@ -1,5 +1,5 @@
 // Keep paths/search validation eager; view code is fetched only on navigation or intent preload.
-import { appDestination } from '@/lib/navigation'
+import { signInDestination } from '@/lib/navigation'
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 import { appRoute, rootRoute } from '@/components/layout'
 
@@ -37,7 +37,11 @@ export const jobDetailRoute = createRoute({
 export const calendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'calendar',
-  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined, eventId: typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined}),
+  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({
+    date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined,
+    eventId:
+      typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined,
+  }),
   component: lazyRouteComponent(() => import('@/pages/calendar'), 'CalendarPage'),
 })
 
@@ -79,9 +83,10 @@ export const jobsRoute = createRoute({
 
 export const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
-  validateSearch: (search: Record<string, unknown>): { returnTo?: string } => ({
-    returnTo: appDestination(search.returnTo),
+  path: '/signin',
+  validateSearch: (s: Record<string, unknown>): { returnTo?: string; signup?: boolean } => ({
+    returnTo: signInDestination(s.returnTo),
+    signup: s.signup === true || s.signup === 'true' ? true : undefined,
   }),
   component: lazyRouteComponent(() => import('@/pages/landing'), 'LandingPage'),
 })
@@ -217,7 +222,7 @@ export const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/onboarding',
   validateSearch: (search: Record<string, unknown>): { returnTo?: string } => ({
-    returnTo: appDestination(search.returnTo),
+    returnTo: signInDestination(search.returnTo),
   }),
   component: lazyRouteComponent(() => import('@/pages/onboarding'), 'OnboardingPage'),
 })
@@ -273,7 +278,11 @@ export const projectConversationRoute = createRoute({
 export const projectCalendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'projects/$projectId/calendar',
-  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined, eventId: typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined}),
+  validateSearch: (s: Record<string, unknown>): { date?: string; eventId?: string } => ({
+    date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined,
+    eventId:
+      typeof s.eventId === 'string' && /^[0-9a-f-]{36}$/i.test(s.eventId) ? s.eventId : undefined,
+  }),
   component: lazyRouteComponent(() => import('@/pages/projects'), 'ProjectCalendarPage'),
 })
 

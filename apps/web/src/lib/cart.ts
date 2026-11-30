@@ -1,3 +1,4 @@
+import { queryClient } from './query-client'
 import { optimisticWrite, editRows, removeRows } from './optimistic'
 import type { CartItem, MarketplaceKind, PricingMode } from '@superapp/types'
 import { supabase } from './supabase'
@@ -89,6 +90,7 @@ export async function addToCart(input: {
     p_date: input.bookingDate ?? null,
   })
   if (error) throw error
+  void queryClient.invalidateQueries({ queryKey: ['browsing-state'] })
 }
 
 export async function updateCartItem(input: {
@@ -117,6 +119,7 @@ export async function updateCartItem(input: {
       if (input.bookingNote !== undefined) payload.booking_note = input.bookingNote
       const { error } = await supabase.from('cart_items').update(payload).eq('id', input.cartItemId)
       if (error) throw error
+      void queryClient.invalidateQueries({ queryKey: ['browsing-state'] })
     },
   )
 }
@@ -129,6 +132,7 @@ export async function removeCartItem(cartItemId: string) {
       .update({ status: 'removed' })
       .eq('id', cartItemId)
     if (error) throw error
+    void queryClient.invalidateQueries({ queryKey: ['browsing-state'] })
   })
 }
 

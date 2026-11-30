@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { ListingImage } from '@/components/listing-image'
 import { DeferredSection } from '@/components/deferred-section'
 import { listingDetailRoute, sellerProfileRoute, businessProfileRoute } from '@/route-definitions'
 import { ContactSeller } from '@/components/contact-seller'
@@ -20,7 +22,6 @@ import {
   fetchListingImages,
   fetchMoreFromSeller,
   fetchSellerPublicProfile,
-  getListingImageUrl,
   hasPurchasedListing,
   type ListingDetail,
 } from '@/lib/marketplace'
@@ -89,6 +90,10 @@ function timeAgo(iso: string) {
   return formatDate(iso)
 }
 
+const ListingPublicEvents = lazy(() =>
+  import('./public-events').then((m) => ({ default: m.ListingPublicEvents })),
+)
+
 function AvatarBadge({ label }: { label: string }) {
   return (
     <div className="ui-avatar-badge h-8 w-8 text-sm shrink-0">
@@ -107,8 +112,7 @@ function PhotoGallery({
   title: string
 }) {
   const [activeIdx, setActiveIdx] = useState(0)
-  const urls = images.map((img) => getListingImageUrl(img.storagePath))
-  const active = urls[activeIdx]
+  const active = images[activeIdx]?.storagePath
 
   if (images.length === 0) {
     return (
@@ -132,8 +136,8 @@ function PhotoGallery({
                 idx === activeIdx ? 'border-ink' : 'border-border hover:border-ink/40'
               }`}
             >
-              <img
-                src={getListingImageUrl(img.storagePath)}
+              <ListingImage
+                path={img.storagePath}
                 alt={img.altText || title}
                 className="h-full w-full object-cover"
               />
@@ -145,8 +149,9 @@ function PhotoGallery({
       {/* Main image */}
       <div className="relative flex-1 aspect-square overflow-hidden bg-cloud border border-border">
         {active ? (
-          <img
-            src={active}
+          <ListingImage
+            path={active}
+            loading="eager"
             fetchPriority="high"
             decoding="async"
             alt={images[activeIdx]?.altText || title}
@@ -410,7 +415,7 @@ function MoreFromSeller({
       <p className="text-sm font-semibold text-ink">More from {sellerName}</p>
       <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
         {items.map((item) => {
-          const url = item.coverImagePath ? getListingImageUrl(item.coverImagePath) : null
+          const path = item.coverImagePath
           return (
             <Link
               key={item.id}
@@ -419,9 +424,9 @@ function MoreFromSeller({
               className="group"
             >
               <div className="aspect-square bg-cloud border border-border overflow-hidden">
-                {url ? (
-                  <img
-                    src={url}
+                {path ? (
+                  <ListingImage
+                    path={path}
                     loading="lazy"
                     decoding="async"
                     alt={item.title}
@@ -841,40 +846,44 @@ export function ListingDetailPage() {
       </div>
 
       {/* Reviews section */}
+      <DeferredSection key={`events-${listingId}`} label="Events" minHeight={60}>
+        <Suspense fallback={null}>
+          <ListingPublicEvents listingId={listingId} />
+        </Suspense>
+      </DeferredSection>
       <DeferredSection key={listingId} label="Reviews" minHeight={220}>
-      <AppCard className="space-y-5">
-        <div className="flex items-center justify-between">
-          <SectionHeading
-            eyebrow="Reviews"
-            title={`${listing.review_count} review${listing.review_count !== 1 ? 's' : ''}${listing.review_count > 0 ? ` · ${formatRating(listing.rating_sum, listing.review_count)} ★` : ''}`}
+        <AppCard className="space-y-5">
+          <div className="flex items-center justify-between">
+            <SectionHeading
+              eyebrow="Reviews"
+              title={`${listing.review_count} review${listing.review_count !== 1 ? 's' : ''}${listing.review_count > 0 ? ` · ${formatRating(listing.rating_sum, listing.review_count)} ★` : ''}`}
+            />
+          </div>
+          <ReviewsList
+            listingId={listingId}
+            sellerId={listing.owner_id}
+            showRespondButton={session?.user.id === listing.owner_id}
           />
-        </div>
-        <ReviewsList
-          listingId={listingId}
-          sellerId={listing.owner_id}
-          showRespondButton={session?.user.id === listing.owner_id}
-        />
-      </AppCard>
+        </AppCard>
 
-      {/* Write review (purchase-gated) */}
-      {listing.owner_id && (
-        <WriteReviewSection
-          listingId={listingId}
-          sellerId={listing.owner_id}
-          listingTitle={listing.title}
-        />
-      )}
-
+        {/* Write review (purchase-gated) */}
+        {listing.owner_id && (
+          <WriteReviewSection
+            listingId={listingId}
+            sellerId={listing.owner_id}
+            listingTitle={listing.title}
+          />
+        )}
       </DeferredSection>
       {/* More from seller */}
       <DeferredSection key={`more-${listingId}`} label="More from this seller" minHeight={260}>
-      <AppCard>
-        <MoreFromSeller
-          sellerId={listing.owner_id}
-          excludeId={listingId}
-          sellerName={seller?.businessName ?? 'this seller'}
-        />
-      </AppCard>
+        <AppCard>
+          <MoreFromSeller
+            sellerId={listing.owner_id}
+            excludeId={listingId}
+            sellerName={seller?.businessName ?? 'this seller'}
+          />
+        </AppCard>
       </DeferredSection>
     </div>
   )

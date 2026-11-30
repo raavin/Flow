@@ -1,7 +1,8 @@
+import { ListingImage } from '@/components/listing-image'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AppButton } from '@superapp/ui'
-import { deleteListingImage, fetchListingImages, getListingImageUrl } from '@/lib/marketplace'
+import { deleteListingImage, fetchListingImages } from '@/lib/marketplace'
 import { featureError } from '@/lib/supplier-requests'
 
 export type PendingListingPhoto = { id: string; file: File; preview: string; uploadedPath?: string }
@@ -66,15 +67,15 @@ export function ListingPhotoField({
       <div>
         <h2 className="font-semibold">Photos</h2>
         <p className="text-xs text-ink/65">
-          Up to 10 photos. The first is the cover. Listing photos are public. Keep receipts in
-          Money.
+          Up to 10 photos. The first is the cover. Photos become public when you publish the
+          listing. Keep receipts in Money.
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
         {existing.map((im) => (
           <div key={im.id} className="w-24 space-y-1">
-            <img
-              src={getListingImageUrl(im.storagePath)}
+            <ListingImage
+              path={im.storagePath}
               alt={im.altText}
               width={96}
               height={96}

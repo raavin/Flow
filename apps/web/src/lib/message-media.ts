@@ -72,7 +72,7 @@ export async function getSignedPostImageUrls(paths: string[]): Promise<Record<st
       }
       // Storage-backed video/audio — strip prefix to get actual storage path
       const storagePath = path.replace(/^(vid|aud):/, '')
-      const { data, error } = await client.storage.from('post-media').createSignedUrl(storagePath, 60 * 60)
+      const { data, error } = await client.storage.from('post-media').createSignedUrl(storagePath, 300)
       if (!error) result[path] = data.signedUrl
     }),
   )

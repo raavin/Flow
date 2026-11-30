@@ -1,5 +1,6 @@
+import { BrowsingProvider } from '@/hooks/useBrowsing'
 import { AccountError } from './account-error'
-import { appDestination } from '@/lib/navigation'
+import { appDestination, publicDestination } from '@/lib/navigation'
 import { navSection } from './section-views'
 import { WriteStatus } from './write-status'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -31,33 +32,52 @@ import { AppButton, AppCard } from '@superapp/ui'
 import { AppDialog } from './app-dialog'
 import { AppStoreProvider, useAppStore } from '@/hooks/useAppStore'
 
-import { THEME_LABELS, useTheme } from '@/hooks/useTheme'
+import { THEME_LABELS, THEMES } from '@/hooks/useTheme'
+import { useBrowsing } from '@/hooks/useBrowsing'
 
 const CalendarReminders = lazy(() => import('./calendar-reminders'))
 
 function RootComponent() {
   return (
     <AppStoreProvider>
-      <div className="page-shell">
-        <Outlet />
-      </div>
+      <BrowsingProvider>
+        <div className="page-shell">
+          <Outlet />
+        </div>
+      </BrowsingProvider>
     </AppStoreProvider>
   )
 }
 
 function AppLayout() {
-  const { session, profile, businessProfile, signOut, setActiveMode, loading, accountError, retryAccount } =
-    useAppStore()
+  const {
+    session,
+    profile,
+    businessProfile,
+    signOut,
+    setActiveMode,
+    loading,
+    accountError,
+    retryAccount,
+  } = useAppStore()
   const destination = useRouterState({ select: (state) => appDestination(state.location.href) })
   const activeSection = useRouterState({ select: (state) => navSection(state.location.pathname) })
   const navigate = useNavigate()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
-  const { theme, cycleTheme } = useTheme()
+  const browsing = useBrowsing()
+  const { theme } = browsing.theme
+  const cycleTheme = () =>
+    browsing.changePreferences({ theme: THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] })
 
   useEffect(() => {
-    if (!loading && !session && !accountError) {
-      void navigate({ to: '/', search: { returnTo: destination }, replace: true })
+    if (!loading && !session && !accountError && destination) {
+      const publicPath = publicDestination(destination)
+      void navigate(
+        publicPath
+          ? { to: publicPath, replace: true }
+          : { to: '/signin', search: { returnTo: destination }, replace: true },
+      )
     }
   }, [accountError, destination, loading, navigate, session])
 
@@ -85,7 +105,7 @@ function AppLayout() {
         <AppCard className="p-6">
           <p className="text-sm text-ink/70">Sign in or create an account to open the full app.</p>
           <Link
-            to="/"
+            to="/signin"
             search={{ returnTo: destination }}
             className="mt-4 inline-flex rounded-full bg-ink px-4 py-3 text-sm font-bold text-white"
           >
@@ -100,7 +120,9 @@ function AppLayout() {
     return (
       <div className="mx-auto max-w-3xl px-6 py-10">
         <AppCard className="p-6">
-          <p className="text-sm text-ink/70">Your account is signed in, but setup is not complete yet.</p>
+          <p className="text-sm text-ink/70">
+            Your account is signed in, but setup is not complete yet.
+          </p>
           <Link
             to="/onboarding"
             search={{ returnTo: destination }}
@@ -140,8 +162,9 @@ function AppLayout() {
   ] as const
 
   const currentSection =
-    [...coreNavItems, ...commerceNavItems, ...utilityNavItems].find((item) => item.to === activeSection)
-      ?.label ?? 'Flow'
+    [...coreNavItems, ...commerceNavItems, ...utilityNavItems].find(
+      (item) => item.to === activeSection,
+    )?.label ?? 'Flow'
   const navigation = (
     <>
       {/* Frozen header — stays put while nav scrolls underneath */}
@@ -183,7 +206,9 @@ function AppLayout() {
           )}
         </button>
         {businessProfile?.business_name ? (
-          <p className={`mt-1 pl-3 text-sm font-bold ${theme === 'flow' ? 'text-white/70' : 'text-ink/70'}`}>
+          <p
+            className={`mt-1 pl-3 text-sm font-bold ${theme === 'flow' ? 'text-white/70' : 'text-ink/70'}`}
+          >
             {businessProfile.business_name}
           </p>
         ) : null}
@@ -293,6 +318,12 @@ function AppLayout() {
             ))}
           </div>
 
+          <Link
+            to="/"
+            className="ui-nav-link !min-h-11 !flex-row !justify-start !gap-3 !px-3 !text-sm"
+          >
+            Public site
+          </Link>
           {/* Theme cycle */}
           <button
             type="button"
@@ -328,7 +359,11 @@ function AppLayout() {
         Skip to content
       </a>
       <header className="ui-card sticky top-0 z-40 flex items-center justify-between gap-3 !p-3 lg:hidden">
-        <Link to="/app/messages" aria-label="Flow home" className="flex min-h-11 items-center gap-3">
+        <Link
+          to="/app/messages"
+          aria-label="Flow home"
+          className="flex min-h-11 items-center gap-3"
+        >
           <img src="/logo-flow.png" alt="flow" className="w-20" />
         </Link>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{currentSection}</span>
@@ -355,7 +390,30 @@ function AppLayout() {
       ) : null}
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
         <WriteStatus />
-      <Suspense fallback={null}><CalendarReminders key={session.user.id} ownerId={session.user.id}/></Suspense>
+        {browsing.pending && (
+          <p role="status" className="mb-3 p-3 text-sm">
+            Adding your browser saves…
+          </p>
+        )}
+        {browsing.notice && (
+          <p role="status" className="mb-3 border border-border p-3 text-sm">
+            {browsing.notice}{' '}
+            <Link to="/saved" className="underline">
+              View saved
+            </Link>
+          </p>
+        )}
+        {browsing.error && (
+          <p role="alert" className="mb-3 border border-border p-3 text-sm">
+            {browsing.error}{' '}
+            <button className="underline" onClick={browsing.retryImport}>
+              Retry
+            </button>
+          </p>
+        )}
+        <Suspense fallback={null}>
+          <CalendarReminders key={session.user.id} ownerId={session.user.id} />
+        </Suspense>
         <Outlet />
       </main>
     </div>
