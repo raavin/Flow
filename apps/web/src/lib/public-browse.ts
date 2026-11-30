@@ -15,6 +15,10 @@ export type PublicPost = {
   author: PublicPerson
   reply_to: string | null
   quote: { id: string; body: string; author: PublicPerson } | null
+  sort_at?: string
+  repostCount?: number
+  viewerReposted?: boolean
+  reflowed_by?: PublicPerson | null
   likes: number
   replies: number
   media: string[]
@@ -68,9 +72,12 @@ export async function browseFlow<T>(
   if (error) throw error
   return Array.isArray(data) ? (data as T[]) : []
 }
-export function browseCursor(rows: { created_at: string; id: string }[]) {
+export function browseCursor(rows: { created_at: string; sort_at?: string; id: string }[]) {
   return rows.length === PUBLIC_PAGE_SIZE
-    ? { before: rows[rows.length - 1].created_at, beforeId: rows[rows.length - 1].id }
+    ? {
+        before: rows[rows.length - 1].sort_at ?? rows[rows.length - 1].created_at,
+        beforeId: rows[rows.length - 1].id,
+      }
     : undefined
 }
 export function validPublicId(value: string) {

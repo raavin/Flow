@@ -103,6 +103,12 @@ beforeAll(async () => {
       'utf8',
     ),
   )
+  await db.exec(
+    readFileSync(
+      new URL('../../../../supabase/migrations/20261130082305_reflow.sql', import.meta.url),
+      'utf8',
+    ),
+  )
   await db.query(
     "insert into posts(id,author_id,body,visibility,web_public,metadata) values($1,$2,'A public idea','public',true,'{\"privateProjectNote\":\"never expose\"}'),($3,$2,'Secret','private',true,'{}'),($4,$2,'Public reply','public',true,'{}')",
     [root, alice, secret, reply],
@@ -404,4 +410,244 @@ it('shows only attached published listing photos and rejects cross-listing paths
       listing + '/other.jpg',
     ]),
   ).rejects.toThrow(/row-level security/)
+})
+
+it('Reflow is idempotent, preserves likes/saves and uses a stable server timestamp', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await as(bob)
+    await db.query('insert into post_engagements(post_id,user_id,liked) values($1,$2,true)', [
+      root,
+      bob,
+    ])
+    await db.query('insert into post_bookmarks(post_id,user_id) values($1,$2)', [root, bob])
+    await db.query('select set_post_reflow($1,true)', [root])
+    const first = (
+      await db.query<{ reposted_at: string }>(
+        'select reposted_at from post_engagements where post_id=$1 and user_id=$2',
+        [root, bob],
+      )
+    ).rows[0].reposted_at
+    await db.query('select set_post_reflow($1,true)', [root])
+    await db.query('select set_post_reflow($1,false)', [root])
+    await db.query('select set_post_reflow($1,true)', [root])
+    await db.query(
+      "update post_engagements set created_at='2099-01-01',reposted_at='2099-01-01' where post_id=$1 and user_id=$2",
+      [root, bob],
+    )
+    const state = (
+      await db.query(
+        'select liked,reposted,reposted_at from post_engagements where post_id=$1 and user_id=$2',
+        [root, bob],
+      )
+    ).rows
+    expect(state).toEqual([{ liked: true, reposted: true, reposted_at: first }])
+    expect(
+      (await db.query('select * from post_bookmarks where post_id=$1 and user_id=$2', [root, bob]))
+        .rows,
+    ).toHaveLength(1)
+    const member = (await browse('posts', { id: root }))[0]
+    expect(member).toMatchObject({ repostCount: 1, viewerReposted: true })
+    await as(null)
+    const visitor = (await browse('posts', { id: root }))[0]
+    expect(visitor).toMatchObject({ repostCount: 1, viewerReposted: false })
+    expect(visitor).not.toHaveProperty('engagements')
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+})
+
+it('rejects private/followers/project posts, private authors, private reply parents and blocks', async () => {
+  // Each failure gets its own transaction: PostgreSQL aborts a transaction after an error.
+  for (const restriction of [
+    'private',
+    'followers',
+    'project',
+    'private-author',
+    'private-parent',
+    'block',
+  ]) {
+    await db.exec('reset role; begin')
+    try {
+      if (restriction === 'private-author')
+        await db.query('update social_profiles set is_private=true where id=$1', [alice])
+      else if (restriction === 'private-parent')
+        await db.query('update posts set reply_to_post_id=$1 where id=$2', [secret, root])
+      else if (restriction === 'block')
+        await db.query(
+          'insert into social_preferences(user_id,subject_id,blocked) values($1,$2,true)',
+          [alice, bob],
+        )
+      else await db.query('update posts set visibility=$1 where id=$2', [restriction, root])
+      await as(bob)
+      await expect(db.query('select set_post_reflow($1,true)', [root])).rejects.toThrow(
+        'cannot be reflowed',
+      )
+    } finally {
+      await db.exec('rollback; reset role')
+    }
+  }
+})
+
+it('also protects the direct table API and rejects anonymous writes', async () => {
+  for (const guest of [false, true]) {
+    await db.exec('reset role; begin')
+    try {
+      await as(guest ? null : bob)
+      if (guest)
+        await expect(db.query('select set_post_reflow($1,true)', [root])).rejects.toThrow(
+          'permission denied',
+        )
+      else
+        await expect(
+          db.query('insert into post_engagements(post_id,user_id,reposted) values($1,$2,true)', [
+            secret,
+            bob,
+          ]),
+        ).rejects.toThrow('cannot be reflowed')
+    } finally {
+      await db.exec('rollback; reset role')
+    }
+  }
+})
+
+it('shows the original once in followers/profile feeds and removes it when undone', async () => {
+  await db.exec('reset role; begin')
+  try {
+    const charlie = '00000000-0000-0000-0000-000000000003'
+    await db.query('insert into profiles values($1);', [charlie])
+    await db.query(
+      "insert into social_profiles(id,handle,display_name) values($1,'charlie','Charlie')",
+      [charlie],
+    )
+    await db.query('insert into social_follows values($1,$2)', [charlie, bob])
+    await as(bob)
+    await db.query('select set_post_reflow($1,true)', [root])
+    await as(charlie)
+    expect((await db.query("select id from feed_post_ids('following')")).rows).toEqual([
+      { id: root },
+    ])
+    expect((await db.query('select id from feed_post_ids(p_author:=$1)', [bob])).rows).toEqual([
+      { id: root },
+    ])
+    await as(null)
+    const profile = await browse('posts', { author: bob })
+    expect(profile.map((p) => p.id)).toEqual([root])
+    expect(profile[0].reflowed_by).toMatchObject({ id: bob, handle: 'bob' })
+    expect(profile[0].author).toMatchObject({ id: alice })
+    await as(bob)
+    await db.query('select set_post_reflow($1,false)', [root])
+    await as(charlie)
+    expect((await db.query("select id from feed_post_ids('following')")).rows).toEqual([])
+    await as(null)
+    expect(await browse('posts', { author: bob })).toEqual([])
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+})
+
+it('keeps member-only posts off the web and permits undo after access is removed', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await as(bob)
+    await db.query('select set_post_reflow($1,true)', [old])
+    await as(null)
+    expect(await browse('posts', { author: bob })).toEqual([])
+    await db.exec('reset role')
+    await db.query("update posts set visibility='private' where id=$1", [old])
+    await as(bob)
+    await db.query('select set_post_reflow($1,false)', [old])
+    expect(
+      (
+        await db.query('select reposted from post_engagements where post_id=$1 and user_id=$2', [
+          old,
+          bob,
+        ])
+      ).rows,
+    ).toEqual([{ reposted: false }])
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+})
+
+it('does not expose a private reposter’s profile activity to strangers or visitors', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await as(bob)
+    await db.query('select set_post_reflow($1,true)', [root])
+    await db.exec('reset role')
+    await db.query('update social_profiles set is_private=true where id=$1', [bob])
+    await as(alice)
+    expect((await db.query('select id from feed_post_ids(p_author:=$1)', [bob])).rows).toEqual([])
+    await as(null)
+    expect(await browse('posts', { author: bob })).toEqual([])
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+})
+
+it('honours muted reposters and never changes another account’s Reflow', async () => {
+  await db.exec('reset role; begin')
+  try {
+    await as(bob)
+    await db.query('select set_post_reflow($1,true)', [old])
+    await db.exec('reset role')
+    // Alice already authored this post, so inspect the ordering timestamp instead
+    // of expecting it to disappear from her own feed when Bob is muted.
+    await db.query('insert into social_follows values($1,$2)', [alice, bob])
+    await db.query('insert into social_preferences(user_id,subject_id,muted) values($1,$2,true)', [
+      alice,
+      bob,
+    ])
+    await as(alice)
+    const feed = (
+      await db.query<{ id: string; sort_at: string }>('select * from feed_post_ids(p_post:=$1)', [
+        old,
+      ])
+    ).rows[0]
+    const original = (
+      await db.query<{ created_at: string }>('select created_at from posts where id=$1', [old])
+    ).rows[0]
+    expect(feed.sort_at).toEqual(original.created_at)
+    await db.query('select set_post_reflow($1,false)', [old])
+    expect(
+      (
+        await db.query('select reposted from post_engagements where post_id=$1 and user_id=$2', [
+          old,
+          bob,
+        ])
+      ).rows,
+    ).toEqual([{ reposted: true }])
+  } finally {
+    await db.exec('rollback; reset role')
+  }
+})
+
+it('paginates public profile Reflows by their sort time without duplicate originals', async () => {
+  await db.exec('reset role; begin')
+  try {
+    const inserted = (
+      await db.query<{ id: string }>(
+        "insert into posts(author_id,body,visibility,web_public,created_at) select $1,'Paged Reflow '||n,'public',true,now()-interval '1 day' from generate_series(1,15)n returning id",
+        [alice],
+      )
+    ).rows
+    await as(bob)
+    for (const p of inserted) await db.query('select set_post_reflow($1,true)', [p.id])
+    await as(null)
+    const first = await browse('posts', { author: bob, limit: 12 })
+    const last = first.at(-1)!
+    const second = await browse('posts', {
+      author: bob,
+      limit: 12,
+      before: last.sort_at,
+      beforeId: last.id,
+    })
+    expect(first).toHaveLength(12)
+    expect(second).toHaveLength(3)
+    expect(new Set([...first, ...second].map((p) => p.id)).size).toBe(15)
+    expect(first.every((p) => p.sort_at !== p.created_at)).toBe(true)
+  } finally {
+    await db.exec('rollback; reset role')
+  }
 })
