@@ -1,3 +1,4 @@
+import { setPostReflow, reflowKeys } from './reflow'
 import { queryClient } from './query-client'
 import { optimisticWrite, editRows, removeRows, cachedRow, setFlag, isObject } from './optimistic'
 import { supabase } from './supabase'
@@ -116,8 +117,12 @@ export async function fetchFeed(
     { data: labelFlags, error: labelFlagsError },
     { data: projects, error: projectsError },
     { data: bookmarks, error: bookmarksError },
+    { data: preferences, error: preferencesError },
   ] = await Promise.all([
-    supabase.from('social_profiles').select('id, handle, display_name, bio').in('id', authorIds),
+    supabase
+      .from('social_profiles')
+      .select('id, handle, display_name, bio, is_private')
+      .in('id', authorIds),
     supabase
       .from('post_media')
       .select('post_id, storage_path, sort_order')
@@ -125,14 +130,14 @@ export async function fetchFeed(
       .order('sort_order', { ascending: true }),
     supabase
       .from('post_engagements')
-      .select('post_id, user_id, liked, reposted, bookmarked, created_at')
+      .select('post_id, user_id, liked, reposted, bookmarked, created_at, reposted_at')
       .in('post_id', postIds),
     supabase.from('social_follows').select('followee_id').eq('follower_id', userId),
     supabase.from('post_topics').select('post_id, topics(id, slug, label)').in('post_id', postIds),
     mentionedHandles.length
       ? supabase
           .from('social_profiles')
-          .select('id, handle, display_name, bio')
+          .select('id, handle, display_name, bio, is_private')
           .in('handle', mentionedHandles)
       : Promise.resolve({ data: [], error: null }),
     supabase
@@ -143,7 +148,12 @@ export async function fetchFeed(
       ? supabase.from('projects').select('id, title').in('id', linkedProjectIds)
       : Promise.resolve({ data: [], error: null }),
     supabase.from('post_bookmarks').select('post_id').eq('user_id', userId).in('post_id', postIds),
+    supabase.from('social_preferences').select('subject_id,muted,blocked').eq('user_id', userId),
   ])
+  if (preferencesError) throw preferencesError
+  const hiddenReposters = new Set(
+    (preferences ?? []).filter((p) => p.muted || p.blocked).map((p) => p.subject_id),
+  )
   if (bookmarksError) throw bookmarksError
   if (profilesError) throw profilesError
   if (mediaError) throw mediaError
@@ -158,14 +168,20 @@ export async function fetchFeed(
   const extraProfileIds = [
     ...new Set(
       (engagements ?? [])
+        .filter((engagement) => engagement.reposted)
         .map((engagement) => engagement.user_id)
-        .filter((id) => !authorIds.includes(id)),
+        .filter(
+          (id) =>
+            !authorIds.includes(id) &&
+            !hiddenReposters.has(id) &&
+            (id === userId || followedIds.has(id) || id === options?.authorId),
+        ),
     ),
   ]
   const { data: extraProfiles, error: extraProfilesError } = extraProfileIds.length
     ? await supabase
         .from('social_profiles')
-        .select('id, handle, display_name, bio')
+        .select('id, handle, display_name, bio, is_private')
         .in('id', extraProfileIds)
     : { data: [], error: null }
   if (extraProfilesError) throw extraProfilesError
@@ -194,10 +210,15 @@ export async function fetchFeed(
       .filter(
         (engagement) =>
           engagement.reposted &&
-          (engagement.user_id === userId || followedIds.has(engagement.user_id)),
+          !hiddenReposters.has(engagement.user_id) &&
+          (options?.authorId
+            ? engagement.user_id === options.authorId
+            : engagement.user_id === userId || followedIds.has(engagement.user_id)),
       )
       .sort(
-        (left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime(),
+        (left, right) =>
+          new Date(right.reposted_at ?? right.created_at).getTime() -
+          new Date(left.reposted_at ?? left.created_at).getTime(),
       )
     const latestRepost = repostsByFollowed[0]
     const repostedBy = latestRepost ? (profileMap.get(latestRepost.user_id) ?? null) : null
@@ -256,6 +277,10 @@ export async function fetchFeed(
       likeCount: postEngagements.filter((engagement) => engagement.liked).length,
       repostCount: postEngagements.filter((engagement) => engagement.reposted).length,
       bookmarkCount: 0,
+      canReflow:
+        post.visibility === 'public' &&
+        author?.is_private === false &&
+        (!post.linked_project_id || post.is_promoted),
       viewerLiked: viewer?.liked ?? false,
       viewerReposted: viewer?.reposted ?? false,
       viewerBookmarked: (bookmarks ?? []).some((b) => b.post_id === post.id),
@@ -272,7 +297,7 @@ export async function fetchFeed(
 
   return rankFeedItems(
     rankedItems,
-    mode,
+    options?.authorId ? 'following' : mode,
     {
       viewerId: userId,
       followedIds,
@@ -396,6 +421,16 @@ export async function fetchPost(postId: string, userId: string) {
         )
     : { data: [], error: null }
   if (replyMediaError) throw replyMediaError
+  const { data: replyEngagements, error: replyEngagementError } = replies?.length
+    ? await supabase
+        .from('post_engagements')
+        .select('post_id,user_id,reposted')
+        .in(
+          'post_id',
+          replies.map((r) => r.id),
+        )
+    : { data: [], error: null }
+  if (replyEngagementError) throw replyEngagementError
   const replyAuthorIds = [...new Set((replies ?? []).map((reply) => reply.author_id))]
   const mentionHandles = extractMentions(
     [post.body, ...(replies ?? []).map((reply) => reply.body)].join('\n'),
@@ -403,14 +438,14 @@ export async function fetchPost(postId: string, userId: string) {
   const { data: replyAuthors, error: replyAuthorsError } = replyAuthorIds.length
     ? await supabase
         .from('social_profiles')
-        .select('id, handle, display_name, bio')
+        .select('id, handle, display_name, bio, is_private')
         .in('id', replyAuthorIds)
     : { data: [], error: null }
   if (replyAuthorsError) throw replyAuthorsError
   const { data: mentionedProfiles, error: mentionedProfilesError } = mentionHandles.length
     ? await supabase
         .from('social_profiles')
-        .select('id, handle, display_name, bio')
+        .select('id, handle, display_name, bio, is_private')
         .in('handle', mentionHandles)
     : { data: [], error: null }
   if (mentionedProfilesError) throw mentionedProfilesError
@@ -440,6 +475,16 @@ export async function fetchPost(postId: string, userId: string) {
     },
     replies: (replies ?? []).map((reply) => ({
       ...reply,
+      canReflow:
+        post.canReflow &&
+        reply.visibility === 'public' &&
+        (!reply.linked_project_id || reply.is_promoted) &&
+        (replyAuthors ?? []).some((a) => a.id === reply.author_id && a.is_private === false),
+      viewerReposted: (replyEngagements ?? []).some(
+        (e) => e.post_id === reply.id && e.user_id === userId && e.reposted,
+      ),
+      repostCount: (replyEngagements ?? []).filter((e) => e.post_id === reply.id && e.reposted)
+        .length,
       mediaPaths: (replyMedia ?? [])
         .filter((m) => m.post_id === reply.id)
         .map((m) => m.storage_path),
@@ -499,6 +544,10 @@ export async function togglePostEngagement(input: {
   userId: string
   field: 'liked' | 'reposted' | 'bookmarked'
 }) {
+  if (input.field === 'reposted') {
+    const row = cachedRow(reflowKeys, input.postId)
+    return setPostReflow(input.postId, !row?.viewerReposted)
+  }
   const field = {
     liked: 'viewerLiked',
     reposted: 'viewerReposted',
@@ -553,20 +602,13 @@ export async function togglePostEngagement(input: {
         .maybeSingle()
       if (existingError) throw existingError
 
-      const payload = {
-        liked: existing?.liked ?? false,
-        reposted: existing?.reposted ?? false,
-        bookmarked: existing?.bookmarked ?? false,
-        [input.field]: !(existing?.[input.field] ?? false),
-      }
-      const shouldRefreshRepostTime = input.field === 'reposted' && payload.reposted
+      const payload = { liked: !(existing?.liked ?? false) }
 
       if (existing?.id) {
         const { error } = await supabase
           .from('post_engagements')
           .update({
             ...payload,
-            ...(shouldRefreshRepostTime ? { created_at: new Date().toISOString() } : {}),
           })
           .eq('id', existing.id)
         if (error) throw error
@@ -577,7 +619,6 @@ export async function togglePostEngagement(input: {
         post_id: input.postId,
         user_id: input.userId,
         ...payload,
-        ...(shouldRefreshRepostTime ? { created_at: new Date().toISOString() } : {}),
       })
       if (error) throw error
     },
@@ -922,7 +963,7 @@ export async function fetchSocialProfile(profileId: string, viewerId: string) {
   ] = await Promise.all([
     supabase
       .from('social_profiles')
-      .select('id, handle, display_name, bio')
+      .select('id, handle, display_name, bio, is_private')
       .eq('id', profileId)
       .maybeSingle(),
     supabase.from('social_follows').select('follower_id, followee_id').eq('followee_id', profileId),
@@ -946,7 +987,7 @@ export async function fetchPeopleDirectory(viewerId: string) {
     await Promise.all([
       supabase
         .from('social_profiles')
-        .select('id, handle, display_name, bio')
+        .select('id, handle, display_name, bio, is_private')
         .neq('id', viewerId)
         .order('display_name', { ascending: true }),
       supabase.from('social_follows').select('followee_id').eq('follower_id', viewerId),

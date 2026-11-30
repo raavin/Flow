@@ -1,3 +1,4 @@
+import { ReflowButton } from '@/components/reflow-button'
 import { ListingImage } from '@/components/listing-image'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -116,6 +117,15 @@ export function PublicPostCard({
       className="public-post"
       aria-label={`Post by ${post.author?.name || post.author?.handle || 'Flow member'}`}
     >
+      {post.reflowed_by && (
+        <p className="mb-2 text-xs text-ink/60">
+          <Link to="/people/$profileId" params={{ profileId: post.reflowed_by.id }}>
+            @{post.reflowed_by.handle}
+          </Link>{' '}
+          reflowed
+        </p>
+      )}
+
       <div className="public-post-author">
         <Link
           to="/people/$profileId"
@@ -158,6 +168,7 @@ export function PublicPostCard({
         </div>
       )}
       <div className="public-post-actions">
+        <ReflowButton post={{ ...post, canReflow: true }} />
         <AccountAction
           destination={`/app/messages/post/${post.id}`}
           className="inline-flex items-center gap-1"

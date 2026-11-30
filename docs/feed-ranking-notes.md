@@ -1,28 +1,10 @@
-## Feed Ranking
+# Feed ranking
 
-The message feed now uses a central ranking module in [apps/web/src/lib/feed-ranking.ts](/home/jason/projects/superapp/apps/web/src/lib/feed-ranking.ts).
+The current implementation is in [feed-ranking.ts](../apps/web/src/lib/feed-ranking.ts) and [social.ts](../apps/web/src/lib/social.ts).
 
-This is the tuning surface for:
-- `following`
-- `discover`
-- `bookmarks`
+- **Following** is chronological by original-post or eligible Reflow time. The old Following weight configuration is not used for sorting.
+- **Discover** and **Saved** use capped relationship, engagement and freshness scores. Discover currently reranks only the 12 candidates already selected by the database, not the entire eligible corpus. Topic count is not reader-topic affinity.
+- Profiles show posts and Reflows chronologically. Public browse uses a bounded safe DTO, with no private financial or project data.
+- Reflow is a reference to the original. Audience checks remain authoritative; public Reflows cannot expose member-only posts. The server records its first timestamp and preserves it through undo/redo.
 
-Each feed mode has:
-- `freshnessWindowHours`
-- capped engagement inputs
-- named weights for relationship, reposts, bookmarks, project relevance, topics, and freshness
-
-Design intent:
-- favor trusted ties over pure virality
-- allow reposts to amplify posts without overwhelming direct follows
-- keep weights editable in one place
-- make it easy to later add group/project/context signals
-
-Current implementation:
-- assemble visible candidate posts in `fetchFeed()`
-- attach author, topic, mention, and repost context
-- pass candidates to `rankFeedItems()`
-- sort using explicit weights instead of ad hoc branching
-
-If we want to tune feed behavior later, start in:
-- [apps/web/src/lib/feed-ranking.ts](/home/jason/projects/superapp/apps/web/src/lib/feed-ranking.ts)
+See [Discover, Trending and Reflow](plans/discovery-and-reflow.md) for the current implementation, primary-source research, explicit feed controls, candidate-pool design, diversity options, trend scoring, abuse protections and staged cost-conscious rollout. The proposed Discover/Trending algorithms are not enabled yet.

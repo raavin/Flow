@@ -109,6 +109,7 @@ const rows: Record<string, Record<string, unknown>[]> = {
       handle: 'preview',
       display_name: 'Preview user',
       bio: 'Sample account for interface review.',
+      is_private: false,
     },
   ],
   posts: [

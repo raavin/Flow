@@ -1,3 +1,4 @@
+import { ReflowButton } from '@/components/reflow-button'
 import { useDmRealtime } from '@/hooks/use-dm-realtime'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
@@ -39,7 +40,6 @@ import {
   MessageCircle,
   Paperclip,
   Pencil,
-  Repeat2,
   Search,
   Send,
   Share2,
@@ -621,8 +621,14 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-6 text-sm text-ink/55">
                       {post.repostedBy?.handle && post.repostedBy.id !== post.author_id ? (
                         <>
-                          <span className="font-bold text-teal">@{post.repostedBy.handle}</span>
-                          <span>reposted</span>
+                          <Link
+                            to="/app/messages/profile/$profileId"
+                            params={{ profileId: post.repostedBy.id }}
+                            className="font-bold text-teal"
+                          >
+                            @{post.repostedBy.handle}
+                          </Link>
+                          <span>reflowed</span>
                           <span>·</span>
                         </>
                       ) : null}
@@ -776,21 +782,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                           })
                         }
                       />
-                      <ActionButton
-                        icon={
-                          <Repeat2
-                            className={`h-5 w-5 ${post.viewerReposted ? 'text-teal' : ''}`}
-                          />
-                        }
-                        label={post.viewerReposted ? 'Undo repost' : 'Repost'}
-                        count={post.repostCount}
-                        onClick={() =>
-                          engagementMutation.mutate({
-                            postId: post.id,
-                            field: 'reposted',
-                          })
-                        }
-                      />
+                      <ReflowButton post={post} />
                       <ActionButton
                         icon={
                           <Heart
@@ -1674,6 +1666,7 @@ export function PostDetailPage() {
             <PostText body={postQuery.data.post.body} mentionMap={postQuery.data.post.mentionMap} />
             <PostMedia paths={postQuery.data.post.mediaPaths ?? []} />
             <SourceLinks postId={postId} />
+            <ReflowButton post={postQuery.data.post} />
             <AppButton
               variant="ghost"
               onClick={() => setAction({ id: postId, body: postQuery.data!.post.body })}
@@ -1795,6 +1788,7 @@ export function PostDetailPage() {
             <div className="text-ink">
               <PostText body={reply.body} mentionMap={reply.mentionMap} />
               <PostMedia paths={reply.mediaPaths ?? []} />
+              <ReflowButton post={reply} />
               <AppButton
                 variant="ghost"
                 onClick={() => setAction({ id: reply.id, body: reply.body })}
@@ -1916,8 +1910,19 @@ export function SocialProfilePage() {
       <MutationFeedback mutation={dmMutation} />
       {posts.map((post) => (
         <AppCard key={post.id}>
+          {post.repostedBy && post.repostedBy.id !== post.author_id && (
+            <p className="mb-2 text-xs text-ink/60">@{post.repostedBy.handle} reflowed</p>
+          )}
+          <Link
+            to="/app/messages/profile/$profileId"
+            params={{ profileId: post.author_id }}
+            className="mb-2 block text-sm font-semibold"
+          >
+            {post.author?.display_name || post.author?.handle || 'User'}
+          </Link>
           <PostText body={post.body} mentionMap={post.mentionMap} />
           <PostMedia paths={post.mediaPaths ?? []} />
+          <ReflowButton post={post} />
           <Link
             to="/app/messages/post/$postId"
             params={{ postId: post.id }}
@@ -1988,8 +1993,19 @@ export function TopicFeedPage() {
       <MutationFeedback mutation={subscriptionMutation} />
       {(topicFeedQuery.data?.pages.flat() ?? []).map((post) => (
         <AppCard key={post.id}>
+          {post.repostedBy && post.repostedBy.id !== post.author_id && (
+            <p className="mb-2 text-xs text-ink/60">@{post.repostedBy.handle} reflowed</p>
+          )}
+          <Link
+            to="/app/messages/profile/$profileId"
+            params={{ profileId: post.author_id }}
+            className="mb-2 block text-sm font-semibold"
+          >
+            {post.author?.display_name || post.author?.handle || 'User'}
+          </Link>
           <PostText body={post.body} mentionMap={post.mentionMap} />
           <PostMedia paths={post.mediaPaths ?? []} />
+          <ReflowButton post={post} />
           <Link
             to="/app/messages/post/$postId"
             params={{ postId: post.id }}
