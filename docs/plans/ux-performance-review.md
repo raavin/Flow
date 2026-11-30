@@ -63,3 +63,9 @@ This distinguishes source/fixture coverage from live visual inspection. Live ins
 - [Supabase: Storage bandwidth](https://supabase.com/docs/guides/storage/serving/bandwidth) — size media appropriately and avoid repeated downloads.
 - [Supabase: Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) — publication setup, RLS and filtered-delete limitations.
 - [Supabase: SECURITY DEFINER advisor](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) — remaining advisory context.
+
+## Release verification
+
+PR #27 deployed successfully on Render, commit `1991ccf548fe31961038aa7b31a4d0fc5bdcc3fa`. Migration `20261130034056` is applied; live checks confirm the DM publication is enabled, anonymous raw-table reads remain denied, and the security-advisor baseline is unchanged.
+
+The live guest listing shows the full gallery/details layout, price, seller and delivery section. Its Message seller link returns sign-in to the same public listing. Direct-path reload succeeds. The inspected item has no uploaded photos, so gallery selection/enlargement is covered with fixtures rather than a claim about live photos. No app-origin errors appeared in the inspected console. A final visual cleanup hides empty related-listing sections and removes payment wording from free listings.

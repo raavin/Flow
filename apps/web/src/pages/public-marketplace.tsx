@@ -19,7 +19,13 @@ import {
   MoreButton,
   PublicListingCard,
 } from '@/components/public/cards'
-export function PublicListingList({ options = {} }: { options?: Record<string, unknown> }) {
+export function PublicListingList({
+  options = {},
+  related = false,
+}: {
+  options?: Record<string, unknown>
+  related?: boolean
+}) {
   const query = useInfiniteQuery({
     queryKey: ['public-listings', options],
     initialPageParam: undefined as ReturnType<typeof browseCursor>,
@@ -27,15 +33,17 @@ export function PublicListingList({ options = {} }: { options?: Record<string, u
     getNextPageParam: browseCursor,
   })
   const rows = (query.data?.pages.flat() ?? []).filter((item) => item.id !== options.exclude)
+  if (related && !rows.length && !query.isError) return null
   return (
     <>
+      {related && <h2 className="mb-3 font-semibold">More from this seller</h2>}
       <QueryFeedback query={query} />
       <div className="public-listings">
         {rows.map((l, i) => (
           <PublicListingCard key={l.id} listing={l} eager={i < 2} />
         ))}
       </div>
-      {!query.isPending && !query.isError && !rows.length && (
+      {!related && !query.isPending && !query.isError && !rows.length && (
         <EmptyPublic title="No listings found">Try another category or search.</EmptyPublic>
       )}
       <MoreButton
