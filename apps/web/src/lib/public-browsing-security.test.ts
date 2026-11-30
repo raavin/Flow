@@ -113,13 +113,13 @@ beforeAll(async () => {
   await db.exec(
     readFileSync(
       new URL(
-        '../../../../supabase/migrations/20261130084240_controlled_discovery.sql',
+        '../../../../supabase/migrations/20261130234432_controlled_discovery.sql',
         import.meta.url,
       ),
       'utf8',
     ),
   )
-  await db.exec(readFileSync(new URL('../../../../supabase/migrations/20261201000000_mono_dark_theme.sql',import.meta.url),'utf8'))
+  await db.exec(readFileSync(new URL('../../../../supabase/migrations/20261130234451_mono_dark_theme.sql',import.meta.url),'utf8'))
   await db.query(
     "insert into posts(id,author_id,body,visibility,web_public,metadata) values($1,$2,'A public idea','public',true,'{\"privateProjectNote\":\"never expose\"}'),($3,$2,'Secret','private',true,'{}'),($4,$2,'Public reply','public',true,'{}')",
     [root, alice, secret, reply],
