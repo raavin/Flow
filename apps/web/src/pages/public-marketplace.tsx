@@ -1,4 +1,5 @@
 import { ListingImage } from '@/components/listing-image'
+import { DELIVERY_METHODS } from '@/lib/marketplace-model'
 import { useState, lazy, Suspense } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -134,6 +135,10 @@ export function PublicListingPage() {
         : Promise.resolve([]),
   })
   const l = query.data?.[0]
+  const delivery =
+    l?.delivery_method === 'arrange'
+      ? 'Arrange with seller'
+      : DELIVERY_METHODS[l?.delivery_method as keyof typeof DELIVERY_METHODS]
   return (
     <>
       <QueryFeedback query={query} />
@@ -190,8 +195,8 @@ export function PublicListingPage() {
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
               {l.description || l.summary}
             </p>
-            {l.delivery_method && (
-              <p className="mt-4 text-sm">Delivery: {l.delivery_method.replaceAll('_', ' ')}</p>
+            {l.seller_id && l.kind !== 'template' && delivery && (
+              <p className="mt-4 text-sm">Delivery: {delivery}</p>
             )}
             {l.item_condition && l.item_condition !== 'not_applicable' && (
               <p className="mt-2 text-sm">Condition: {l.item_condition}</p>
