@@ -1,3 +1,4 @@
+import { InfiniteLoadMore } from '@/components/infinite-load-more'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { ListingImage } from '@/components/listing-image'
 import { useEffect, useState } from 'react'
@@ -287,7 +288,7 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
         </select>
       </AppCard>
 
-      {addToCartMutation.error && <p role="alert">{featureError(addToCartMutation.error)}</p>}
+      {addToCartMutation.error && <p role="alert" className="text-danger">{featureError(addToCartMutation.error)}</p>}
       {addToCartMutation.isSuccess && (
         <p role="status" className="text-sm">
           Item saved.
@@ -297,8 +298,8 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
       <AppCard>
         {listingsQuery.isPending ? (
           <p className="text-sm text-ink/50 py-8 text-center">Loading listings…</p>
-        ) : listingsQuery.isError ? (
-          <div className="ui-panel text-sm" role="alert">
+        ) : listingsQuery.isError && !listings.length ? (
+          <div className="ui-panel text-sm text-danger" role="alert">
             Could not load listings.{' '}
             <AppButton variant="secondary" onClick={() => void listingsQuery.refetch()}>
               Try again
@@ -336,17 +337,11 @@ export function MarketplaceBrowsePage({ initialKind = 'all' }: { initialKind?: K
             ))}
           </div>
         )}
-        {listingsQuery.hasNextPage && (
-          <div className="mt-5 flex justify-center">
-            <AppButton
-              variant="secondary"
-              disabled={listingsQuery.isFetchingNextPage}
-              onClick={() => void listingsQuery.fetchNextPage()}
-            >
-              {listingsQuery.isFetchingNextPage ? 'Loading…' : 'Load more listings'}
-            </AppButton>
-          </div>
-        )}
+        <InfiniteLoadMore
+          query={listingsQuery}
+          resetKey={JSON.stringify([kindFilter, sort, debouncedSearch, freeOnly])}
+          label="Load more listings"
+        />
       </AppCard>
     </div>
   )

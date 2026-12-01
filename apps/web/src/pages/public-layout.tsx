@@ -103,7 +103,7 @@ export function PublicLayout() {
           </p>
         )}
         {browsing.error && (
-          <div role="alert" className="public-notice">
+          <div role="alert" className="public-notice text-danger">
             {browsing.error}{' '}
             <button onClick={browsing.retryImport} className="underline">
               Retry

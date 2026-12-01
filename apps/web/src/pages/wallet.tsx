@@ -197,9 +197,9 @@ export function WalletPage() {
         <QueryFeedback query={costs} />
         <QueryFeedback query={projects} />
         {fundId && <QueryFeedback query={plan} />}
-        {fundId && plan.isSuccess && !fund && <p role="alert">This budget group is unavailable.</p>}
+        {fundId && plan.isSuccess && !fund && <p role="alert" className="text-danger">This budget group is unavailable.</p>}
         {remove.error ? (
-          <p role="alert">
+          <p role="alert" className="text-danger">
             Could not delete this entry. Remove its receipts first, then try again.
           </p>
         ) : null}

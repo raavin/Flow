@@ -109,7 +109,7 @@ export function ListingStock({
             />
           </FieldLabel>
         </fieldset>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <AppButton type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save stock'}
         </AppButton>

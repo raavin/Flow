@@ -1,3 +1,4 @@
+import { scheduleColour } from '@/lib/schedule-colours'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { coordinationDays } from '@/lib/coordination-dates'
 import { ScheduleViews } from '@/components/section-views'
@@ -38,6 +39,7 @@ type GanttItem = {
   calendarEventId?: string
   linkedProjectId?: string
   linkedProjectTitle?: string
+  identityId?: string
 }
 
 type ZoomLevel = 'detail' | 'comfortable' | 'overview' | 'strategic'
@@ -56,8 +58,6 @@ const zoomConfig: Record<ZoomLevel, { label: string; cellWidth: number; labelEve
   overview: { label: 'Every 5 days', cellWidth: 22, labelEvery: 5 },
   strategic: { label: 'Every 10 days', cellWidth: 14, labelEvery: 10 },
 }
-
-const TRACK_COLORS = ['#4A6FA5', '#6B8E5E', '#C45A3B', '#9B7FA6', '#C4883B', '#5B8A8A', '#A65B5B', '#6B7B8A']
 
 const LABEL_WIDTH = 240
 const ROW_HEIGHT = 44
@@ -151,6 +151,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
 
           return {
             id: item.id,
+            identityId: item.sourceId ?? item.id,
             title: item.title,
             startsOn: startDay,
             endsOn: endDay,
@@ -210,6 +211,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
           item.displayKind === 'task'
         return {
           id: item.id,
+          identityId: item.sourceId ?? item.id,
           title: item.title,
           startsOn: startDay,
           endsOn: endDay,
@@ -710,10 +712,10 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                           bottom: 0,
                           left: timeline.todayLeft + timeline.cellWidth / 2,
                           width: 2,
-                          backgroundColor: 'rgba(196,90,59,0.8)',
+                          backgroundColor: 'rgb(var(--color-interactive))',
                         }}
                       >
-                        <div className="absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C45A3B] px-2 py-0.5 text-[9px] font-black text-white">
+                        <div className="absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-interactive bg-info-surface px-2 py-0.5 text-[9px] font-semibold text-interactive">
                           Today
                         </div>
                       </div>
@@ -755,7 +757,10 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                   dragState?.itemId === item.id ? dragDays : 0,
                   dragState?.mode,
                 )
-                const color = TRACK_COLORS[index % TRACK_COLORS.length]
+                const paint = scheduleColour({
+                  projectId: item.linkedProjectId ?? (timelineMode === 'project' ? selectedProjectId : undefined),
+                  itemId: item.identityId ?? item.id,
+                })
                 const isDragging = dragState?.itemId === item.id
 
                 return (
@@ -848,7 +853,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                           style={{
                             left: timeline.todayLeft + timeline.cellWidth / 2,
                             width: 1,
-                            backgroundColor: 'rgba(196,90,59,0.15)',
+                            backgroundColor: 'rgb(var(--color-interactive) / 0.25)',
                           }}
                         />
                       ) : null}
@@ -862,7 +867,8 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                             bottom: 6,
                             left: `${geometry.left}px`,
                             width: `${geometry.width}px`,
-                            backgroundColor: color,
+                            backgroundColor: paint.background,
+                            color: paint.foreground,
                             borderRadius: 3,
                             outline: isDragging ? '2px solid rgba(0,0,0,0.35)' : undefined,
                             boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
@@ -883,7 +889,7 @@ export function GanttPage({ linkedProjectId }: { linkedProjectId?: string | null
                             onClick={() => { if (item.calendarEventId) void navigate({to:"/app/calendar",search:{eventId:item.calendarEventId,date:item.startsOn}}) }}
                             aria-label={`${item.calendarEventId ? "Open" : "Move"} ${item.title}`}
                           >
-                            <span className="truncate text-[11px] font-bold text-white">{item.title}</span>
+                            <span className="truncate text-[11px] font-bold">{item.title}</span>
                           </button>
 
                           {!item.isTask && !item.calendarEventId ? (
@@ -1011,7 +1017,7 @@ function Handle({
   return (
     <button
       type="button"
-      className={`h-full w-2.5 shrink-0 cursor-ew-resize bg-white/20 hover:bg-white/35 ${side === 'start' ? 'rounded-l-[3px]' : 'rounded-r-[3px]'}`}
+      className={`h-full w-2.5 shrink-0 cursor-ew-resize bg-black/10 hover:bg-black/20 ${side === 'start' ? 'rounded-l-[3px]' : 'rounded-r-[3px]'}`}
       onPointerDown={onPointerDown}
       aria-label={label}
     />

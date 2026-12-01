@@ -1,3 +1,4 @@
+import { WorkStatus } from '@/components/work-status'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -245,7 +246,7 @@ export function JobsPage() {
                       </button>
                     )}
                     <span>
-                      · {job.status} · {job.payment_state}
+                      <WorkStatus state={job.status} pending={statusMutation.isPending && statusMutation.variables?.jobId === job.id} /> · {job.payment_state}
                     </span>
                   </p>
                 </div>

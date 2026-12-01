@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PageNavigation } from './page-navigation'
 const linkClass = 'inline-flex min-h-11 items-center border-b-2 px-4 py-2 text-sm font-semibold'
-const activeClass = 'border-ink text-ink'
+const activeClass = 'ui-tab--active'
 const inactiveClass = 'border-transparent text-ink/65 hover:border-ink/30 hover:text-ink'
 export function MoneyViews({
   active,

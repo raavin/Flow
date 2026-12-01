@@ -1,3 +1,4 @@
+import { MoneyStatus } from './money-status'
 import { CostPayment } from './cost-payment'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
@@ -170,13 +171,7 @@ export function MoneyActivityTable({
                     {row.direction === 'out' ? formatCurrency(row.amount, row.currency) : '—'}
                   </td>
                   <td className="whitespace-nowrap">
-                    {row.status === 'pending'
-                      ? row.direction === 'in'
-                        ? 'Expected'
-                        : 'Unpaid'
-                      : row.status === 'paid' && row.direction === 'in'
-                        ? 'Received'
-                        : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
+                    <MoneyStatus record={row} />
                   </td>
                   <td className="budget-actions">
                     <CostPayment record={row} />

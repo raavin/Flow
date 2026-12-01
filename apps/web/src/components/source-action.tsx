@@ -134,7 +134,7 @@ export function SourceAction({
             A link keeps the source conversation available to people who already have access.
           </p>
           {mutation.isError && (
-            <p role="alert" className="text-sm text-berry">
+            <p role="alert" className="text-sm text-danger">
               {mutation.error.message}
             </p>
           )}

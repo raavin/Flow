@@ -22,7 +22,7 @@ export function ReflowButton({ post }: { post: ReflowPost }) {
   if (!post.canReflow && !post.viewerReposted) return null
   const active = post.viewerReposted ?? false
   const className =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-ink/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60'
+    'ui-reaction inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-ink/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60'
   const contents = (
     <>
       <Repeat2 size={18} aria-hidden="true" />
@@ -45,7 +45,7 @@ export function ReflowButton({ post }: { post: ReflowPost }) {
     <span className="inline-flex flex-wrap items-center gap-1">
       <button
         type="button"
-        className={`${className} ${active ? 'text-teal' : ''}`}
+        className={className}
         aria-label={active ? 'Undo Reflow' : 'Reflow'}
         aria-pressed={active}
         disabled={pending || mutation.isPending}
@@ -55,7 +55,7 @@ export function ReflowButton({ post }: { post: ReflowPost }) {
         {contents}
       </button>
       {mutation.isError && (
-        <span role="alert" className="text-xs text-berry">
+        <span role="alert" className="text-xs text-danger">
           Couldn’t save your Reflow. Try again; the post may no longer be available.
         </span>
       )}

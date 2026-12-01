@@ -13,6 +13,11 @@ const base: Expense = {
   linked_listing_id: null,
   incurred_on: '2026-11-27',
 }
+it('preserves pending state when deriving money rows', () => {
+  const cost = { ...base, _pending: true }
+  expect(moneyRecords([cost], [])[0]).toMatchObject({ status: 'paid', pending: true })
+  expect(moneyRecords([base], [])[0]).toMatchObject({ pending: false })
+})
 it('retains a paid zero cost rather than substituting its estimate', () => {
   expect(moneyRecords([base], [])[0]).toMatchObject({
     amount: 0,

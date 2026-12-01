@@ -10,6 +10,7 @@ export default {
         'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
         muted: 'rgb(var(--color-muted) / <alpha-value>)',
         danger: 'rgb(var(--color-danger) / <alpha-value>)',
+        interactive: 'rgb(var(--color-interactive) / <alpha-value>)',
         info: 'rgb(var(--color-info) / <alpha-value>)',
         'info-surface': 'rgb(var(--color-info-surface) / <alpha-value>)',
         'info-border': 'rgb(var(--color-info-border) / <alpha-value>)',

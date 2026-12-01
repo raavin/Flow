@@ -91,14 +91,14 @@ body {
 }
 
 .flow-page-link--active {
-  border-bottom-color: rgb(var(--color-ink));
-  color: rgb(var(--color-ink));
+  border-bottom-color: rgb(var(--color-interactive));
+  color: rgb(var(--color-interactive));
   font-weight: 600;
 }
 
 .flow-page-link:focus-visible,
 .flow-page-navigation__compact summary:focus-visible {
-  outline: 2px solid rgb(var(--color-ink));
+  outline: 2px solid rgb(var(--color-interactive));
   outline-offset: 2px;
 }
 
@@ -109,7 +109,7 @@ body {
 }
 
 .flow-page-navigation__compact .flow-page-link--active {
-  border-left-color: rgb(var(--color-ink));
+  border-left-color: rgb(var(--color-interactive));
   background: rgb(var(--color-ink) / 0.06);
 }
 

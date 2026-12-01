@@ -1,3 +1,4 @@
+import { UnreadIndicator } from '@/components/status-indicator'
 import { appDestination } from '@/lib/navigation'
 import { useState } from 'react'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
@@ -87,7 +88,7 @@ export function NotificationsPage() {
           <AppPanel key={item.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold text-ink">{item.title}</p>
+                <div className="flex flex-wrap items-center gap-2"><p className={item.is_read ? "font-normal text-ink" : "font-semibold text-ink"}>{item.title}</p>{!item.is_read && <UnreadIndicator />}</div>
                 <time className="text-xs text-ink/60" dateTime={item.created_at}>
                   {new Date(item.created_at).toLocaleString(undefined, {
                     dateStyle: 'medium',
@@ -102,7 +103,7 @@ export function NotificationsPage() {
                     onClick={() => {
                       if (!item.is_read) mutation.mutate(item.id)
                     }}
-                    className="mt-2 inline-flex text-xs font-bold text-teal hover:underline"
+                    className="mt-2 inline-flex text-xs font-semibold text-interactive underline underline-offset-4"
                   >
                     View →
                   </Link>
@@ -117,7 +118,7 @@ export function NotificationsPage() {
                   Mark read
                 </AppButton>
               ) : (
-                <span className="text-xs font-bold text-teal">Read</span>
+                <span className="text-xs text-muted">Read</span>
               )}
             </div>
           </AppPanel>

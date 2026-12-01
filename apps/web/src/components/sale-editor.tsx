@@ -407,7 +407,7 @@ export function SaleDraftForm({
         Saving a draft does not reserve stock or record income. Confirm it when the customer agrees.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-berry">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

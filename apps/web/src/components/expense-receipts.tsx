@@ -119,7 +119,7 @@ export function ExpenseReceipts({
         </div>
       ))}
       {receipts.error || action.error ? (
-        <p role="alert">{featureError(receipts.error || action.error)}</p>
+        <p role="alert" className="text-danger">{featureError(receipts.error || action.error)}</p>
       ) : null}
     </div>
   )

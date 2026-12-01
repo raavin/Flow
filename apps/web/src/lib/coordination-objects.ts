@@ -404,7 +404,7 @@ export async function deleteCoordinationObject(id: string) {
 export async function updateCoordinationObjectState(id: string, state: CoordinationObjectState) {
   return optimisticWrite(
     'coordination:' + id,
-    [editRows(['coordination-objects', 'coordination-object'], id, { state })],
+    [editRows(['coordination-objects', 'coordination-object'], id, { state, _pending: true })],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
 

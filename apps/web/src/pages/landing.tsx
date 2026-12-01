@@ -126,12 +126,12 @@ export function LandingPage() {
             </div>
           </form>
           {notice ? (
-            <p role="status" className="text-sm text-teal">
+            <p role="status" className="text-sm text-success">
               {notice}
             </p>
           ) : null}
           {error ? (
-            <p role="alert" className="rounded-2xl bg-berry/10 p-3 text-sm text-berry">
+            <p role="alert" className="rounded-2xl bg-berry/10 p-3 text-sm text-danger">
               {error}
             </p>
           ) : null}

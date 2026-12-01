@@ -1,3 +1,4 @@
+import { StatusIndicator } from '@/components/status-indicator'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -163,7 +164,7 @@ export function FeedAdminPage() {
               )}
               {saved && (
                 <p role="status">
-                  Feed settings saved. Existing scrolling sessions keep their order until refreshed.
+                  <StatusIndicator tone="success">Feed settings saved. Existing scrolling sessions keep their order until refreshed.</StatusIndicator>
                 </p>
               )}
               <form
@@ -337,7 +338,7 @@ export function FeedAdminPage() {
                   </section>
                   {dirty && (
                     <details open className="ui-panel p-4">
-                      <summary className="cursor-pointer font-semibold">Review changes</summary>
+                      <summary className="cursor-pointer font-semibold"><StatusIndicator tone="warning">Unsaved changes</StatusIndicator></summary>
                       <ul className="mt-2 space-y-1 text-xs">
                         {Object.keys(config)
                           .filter(
@@ -368,7 +369,7 @@ export function FeedAdminPage() {
                     />
                   </label>
                   {invalid && (
-                    <p role="alert">Each preset and the ranking weights must total 100.</p>
+                    <p role="alert" className="text-danger">Each preset and the ranking weights must total 100.</p>
                   )}
                   <div className="flex flex-wrap gap-3">
                     <AppButton

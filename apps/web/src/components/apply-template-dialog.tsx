@@ -120,7 +120,7 @@ export function ApplyTemplateDialog({
           </fieldset>
           {date && blocks.length > 0 && <TemplatePreview blocks={blocks} anchorDate={date} />}
           {apply.isError && (
-            <p role="alert" className="text-sm text-berry">
+            <p role="alert" className="text-sm text-danger">
               {apply.error.message}
             </p>
           )}

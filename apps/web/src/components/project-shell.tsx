@@ -1,8 +1,9 @@
+import { WorkStatus } from './work-status'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
-import { AppButton, AppCard, AppPill, AppSelect } from '@superapp/ui'
+import { AppButton, AppCard, AppSelect } from '@superapp/ui'
 import { deleteProject, fetchProjectHeader, updateProject } from '@/lib/projects'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
 import { PageNavigation } from '@/components/page-navigation'
@@ -308,9 +309,7 @@ export function ProjectShell({
                 onClick={() => beginEdit('status')}
                 title="Click to change status"
               >
-                <AppPill tone="butter" className="cursor-pointer hover:opacity-75">
-                  {project.status}
-                </AppPill>
+                <span className="inline-flex min-h-11 items-center"><WorkStatus state={project.status} pending={updateMutation.isPending} /></span>
               </button>
             )}
           </div>

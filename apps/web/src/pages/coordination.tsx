@@ -1,3 +1,5 @@
+import { isPendingRecord } from '@/lib/optimistic'
+import { WorkStatus } from '@/components/work-status'
 import { AppDialog } from '@/components/app-dialog'
 import { coordinationDetailRoute } from '@/route-definitions'
 import { calendarDay, coordinationDays } from '@/lib/coordination-dates'
@@ -349,7 +351,7 @@ function CoordinationWorkspace({ editorOnly = false }: { editorOnly?: boolean })
       {applyTemplateMutation.error ||
       saveTemplateMutation.error ||
       starterTemplatesMutation.error ? (
-        <p role="alert" className="ui-panel">
+        <p role="alert" className="ui-panel text-danger">
           {
             (
               applyTemplateMutation.error ||
@@ -812,7 +814,7 @@ function BoardSection({
                 <div className="flex flex-wrap gap-2">
                   <AppPill tone="butter">{item.displayKind}</AppPill>
                   <AppPill tone="teal">{item.intent}</AppPill>
-                  <AppPill>{item.state}</AppPill>
+                  <WorkStatus state={item.state} pending={isPendingRecord(item)} />
                 </div>
                 {editingId === item.id ? (
                   <input
@@ -1174,7 +1176,7 @@ export function CoordinationDetailPage() {
             <>
               <AppPill tone="butter">{flowQuery.data.displayKind}</AppPill>
               <span className="self-center text-sm">{formatTimeWindow(flowQuery.data)}</span>
-              <AppPill>{flowQuery.data.state}</AppPill>
+              <WorkStatus state={flowQuery.data.state} pending={isPendingRecord(flowQuery.data)} />
             </>
           ) : null}
         </div>

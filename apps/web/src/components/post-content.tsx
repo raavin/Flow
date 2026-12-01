@@ -40,6 +40,8 @@ export function PostMedia({ paths, eager = false }: { paths: string[]; eager?: b
   const viewport = useNearViewport()
   const query = useQuery({
     queryKey: ['post-media', paths],
+    staleTime: 240_000,
+    gcTime: 300_000,
     queryFn: () => getSignedPostImageUrls(paths),
     enabled: paths.length > 0 && (eager || viewport.visible),
   })
@@ -85,13 +87,14 @@ export function PostMedia({ paths, eager = false }: { paths: string[]; eager?: b
                 loading={eager ? "eager" : "lazy"}
               />
             )
-          return <video key={path} src={src} controls preload="metadata" className="max-h-96 w-full" />
+          return <video key={path} src={src} controls preload={eager ? "metadata" : "none"} className="max-h-96 w-full" />
         }
         return (
           <a key={path} href={src} target="_blank" rel="noreferrer">
             <img
               src={src}
               alt={`Post attachment ${i + 1}`}
+              decoding="async"
               loading={eager ? "eager" : "lazy"}
               className="max-h-96 w-full rounded-lg object-contain"
             />
@@ -99,8 +102,11 @@ export function PostMedia({ paths, eager = false }: { paths: string[]; eager?: b
         )
       })}
       {query.isError && (
-        <p role="status" className="text-sm text-ink/60">
-          Attachments could not be loaded.
+        <p role="alert" className="text-sm text-danger">
+          Attachments could not be loaded.{' '}
+          <button type="button" className="underline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+            {query.isFetching ? 'Loading…' : 'Try again'}
+          </button>
         </p>
       )}
     </div>

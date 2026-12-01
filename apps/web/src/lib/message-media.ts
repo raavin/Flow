@@ -21,19 +21,22 @@ async function uploadFiles(bucket: MediaBucket, userId: string, files: File[]) {
   return uploadedPaths
 }
 
-async function getSignedUrls(bucket: MediaBucket, paths: string[]) {
+async function getSignedUrls(bucket: MediaBucket, paths: string[], expiresIn = 3600, partial = false) {
   const client = supabase
   if (!client || !paths.length) return {}
-
-  const signedEntries = await Promise.all(
-    paths.map(async (path) => {
-      const { data, error } = await client.storage.from(bucket).createSignedUrl(path, 60 * 60)
-      if (error) throw error
-      return [path, data.signedUrl] as const
-    }),
-  )
-
-  return Object.fromEntries(signedEntries)
+  const unique = [...new Set(paths)]
+  const result = new Map<string, string>()
+  // Bound large conversation histories; normal posts need a single request.
+  for (let start = 0; start < unique.length; start += 100) {
+    const batch = unique.slice(start, start + 100)
+    const { data, error } = await client.storage.from(bucket).createSignedUrls(batch, expiresIn)
+    if (error) throw error
+    for (const item of data ?? []) {
+      if (item.path && !item.error && item.signedUrl) result.set(item.path, item.signedUrl)
+    }
+    if (!partial && batch.some((path) => !result.has(path))) throw new Error('Attachments could not be loaded.')
+  }
+  return Object.fromEntries(result)
 }
 
 export function uploadMessageImages(userId: string, files: File[]) {
@@ -59,24 +62,18 @@ export async function uploadPostAudioFiles(userId: string, files: File[]): Promi
 }
 
 export async function getSignedPostImageUrls(paths: string[]): Promise<Record<string, string>> {
-  const client = supabase
-  if (!client || !paths.length) return {}
-
-  const result: Record<string, string> = {}
-  await Promise.all(
-    paths.map(async (path) => {
-      // External video/audio links — strip prefix and use URL directly
-      if (path.startsWith('video:') || path.startsWith('audio:')) {
-        result[path] = path.replace(/^(video|audio):/, '')
-        return
-      }
-      // Storage-backed video/audio — strip prefix to get actual storage path
-      const storagePath = path.replace(/^(vid|aud):/, '')
-      const { data, error } = await client.storage.from('post-media').createSignedUrl(storagePath, 300)
-      if (!error) result[path] = data.signedUrl
-    }),
-  )
-  return result
+  if (!supabase || !paths.length) return {}
+  const stored = paths.filter((path) => !/^(video|audio):/.test(path))
+  const signed = await getSignedUrls('post-media', stored.map((path) => path.replace(/^(vid|aud):/, '')), 300, true)
+  const result = new Map<string, string>()
+  for (const path of paths) {
+    if (/^(video|audio):/.test(path)) result.set(path, path.replace(/^(video|audio):/, ''))
+    else {
+      const url = signed[path.replace(/^(vid|aud):/, '')]
+      if (url) result.set(path, url)
+    }
+  }
+  return Object.fromEntries(result)
 }
 
 export function uploadDmImages(userId: string, files: File[]) {

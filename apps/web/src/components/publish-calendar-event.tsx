@@ -261,7 +261,7 @@ function PublishForm({
         </p>
       )}
       {mutation.isError && (
-        <p role="alert" className="text-sm">
+        <p role="alert" className="text-sm text-danger">
           Could not save. Check the details and try again.
         </p>
       )}

@@ -13,6 +13,19 @@ vi.mock('@/hooks/useAppStore', () => ({
 vi.mock('./expense-receipts', () => ({ ExpenseReceipts: () => <p>Receipt upload</p> }))
 vi.mock('./cost-payment', () => ({ CostPayment: () => null }))
 afterEach(cleanup)
+it('labels optimistic payments as saving until confirmation', () => {
+  const row: MoneyRecord = {
+    id: 'payment', target: { kind: 'transaction', id: 'payment' }, projectId: null,
+    title: 'Venue deposit', counterparty: 'Venue', date: '2026-12-01', amount: 20000,
+    currency: 'AUD', direction: 'out', status: 'paid', editable: false, pending: true,
+  }
+  const { rerender } = render(<MoneyActivityTable rows={[row]} projects={[]} />)
+  expect(screen.getByText('Saving…')).toBeInTheDocument()
+  expect(screen.queryByText('Paid')).not.toBeInTheDocument()
+  rerender(<MoneyActivityTable rows={[{ ...row, pending: false }]} projects={[]} />)
+  expect(screen.getByText('Paid')).toBeInTheDocument()
+  expect(screen.queryByText('Saving…')).not.toBeInTheDocument()
+})
 it('keeps totals across every page and mounts receipts directly below the opened row', () => {
   const rows: MoneyRecord[] = Array.from({ length: 26 }, (_, i) => ({
     id: String(i),

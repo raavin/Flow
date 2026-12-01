@@ -12,7 +12,7 @@ export function PageError({ reset }: ErrorComponentProps) {
   }
   return (
     <AppCard className="space-y-4">
-      <div role="alert">
+      <div role="alert" className="text-danger">
         <h1 className="text-xl font-bold">This page could not be opened</h1>
         <p className="mt-2 text-sm text-ink/70">Try again, or use the menu to open another page.</p>
       </div>

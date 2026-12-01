@@ -1,3 +1,4 @@
+import { UnreadIndicator } from '@/components/status-indicator'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { AppCard, SectionHeading } from '@superapp/ui'
@@ -52,7 +53,7 @@ function RecentNotifications() {
       <QueryFeedback query={query} />
       {unread.slice(0, 3).map((item) => (
         <p className="border-b border-border py-2 text-sm" key={item.id}>
-          {item.body}
+          <span className="mr-2"><UnreadIndicator /></span>{item.body}
         </p>
       ))}
       {query.isSuccess && !unread.length && (

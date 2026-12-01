@@ -89,7 +89,7 @@ export function ProjectAvailability({ projectId }: { projectId: string }) {
             <AppButton type="submit" disabled={add.isPending}>
               Add option
             </AppButton>
-            {add.isError && <p role="alert">{add.error.message}</p>}
+            {add.isError && <p role="alert" className="text-danger">{add.error.message}</p>}
           </form>
         </details>
       )}
@@ -112,6 +112,7 @@ export function ProjectAvailability({ projectId }: { projectId: string }) {
               {(['yes', 'maybe', 'no'] as const).map((answer) => (
                 <AppButton
                   key={answer}
+                  aria-pressed={slot.availability_votes.some((v) => v.profile_id === session?.user.id && v.answer === answer)}
                   variant={
                     slot.availability_votes.some(
                       (v) => v.profile_id === session?.user.id && v.answer === answer,

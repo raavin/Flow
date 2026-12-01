@@ -1,3 +1,4 @@
+import { QuoteStatus, RequestStatus } from '@/components/commerce-status'
 import { requestsRoute, requestDetailRoute } from '@/route-definitions'
 import { MarketplaceViews } from '@/components/section-views'
 import { useState } from 'react'
@@ -303,14 +304,14 @@ export function RequestsPage() {
               </form>
             )}
             {validation || publish.error || allocations.error ? (
-              <p role="alert">{validation || featureError(publish.error || allocations.error)}</p>
+              <p role="alert" className="text-danger">{validation || featureError(publish.error || allocations.error)}</p>
             ) : null}
           </AppCard>
         </section>
       ) : null}
       {requests.isPending ? <p>Loading requests…</p> : null}
       {requests.error || quotes.error ? (
-        <p role="alert">{featureError(requests.error || quotes.error)}</p>
+        <p role="alert" className="text-danger">{featureError(requests.error || quotes.error)}</p>
       ) : null}
       {!requests.isPending && !requests.error && !rows.length ? (
         <AppCard>
@@ -331,7 +332,7 @@ export function RequestsPage() {
             {r.title}
           </Link>
           <p>
-            {r.status} · {r.location_label || 'Location flexible'} ·{' '}
+            <RequestStatus state={r.status} /> · {r.location_label || 'Location flexible'} ·{' '}
             {r.budget_cents === null ? 'Open to quotes' : formatCurrency(r.budget_cents)}
           </p>
           <p className="line-clamp-2">{r.description}</p>
@@ -410,7 +411,7 @@ function QuoteDiscussion({ quote, me }: { quote: SupplierQuote; me: string }) {
             <AppButton disabled={!body.trim() || send.isPending}>Send message</AppButton>
           </form>
           {messages.error || send.error ? (
-            <p role="alert">{featureError(messages.error || send.error)}</p>
+            <p role="alert" className="text-danger">{featureError(messages.error || send.error)}</p>
           ) : null}
         </div>
       ) : null}
@@ -494,7 +495,7 @@ function QuoteEditor({
         <AppButton disabled={save.isPending}>
           {quote ? 'Save revised quote' : 'Submit quote'}
         </AppButton>
-        {save.error ? <p role="alert">{featureError(save.error)}</p> : null}
+        {save.error ? <p role="alert" className="text-danger">{featureError(save.error)}</p> : null}
       </form>
     </AppCard>
   )
@@ -536,14 +537,14 @@ export function RequestDetail() {
   const owner = r?.owner_id === session?.user.id
   const own = quotes.data?.find((q) => q.supplier_id === session?.user.id)
   if (request.isPending) return <p>Loading request…</p>
-  if (!r) return <p role="alert">{featureError(request.error)}</p>
+  if (!r) return <p role="alert" className="text-danger">{featureError(request.error)}</p>
   return (
     <div className="space-y-4">
       <Link to="/app/marketplace/requests" search={{}} className="underline">
         Back to requests
       </Link>
       <AppCard className="space-y-3">
-        <p className="text-sm uppercase">{r.status}</p>
+        <RequestStatus state={r.status} />
         <Brief request={r} />
         {owner && r.project_id ? (
           <Link
@@ -613,7 +614,7 @@ export function RequestDetail() {
                       ? new Date(`${q.valid_until}T12:00:00`).toLocaleDateString()
                       : 'No expiry set'}
                   </td>
-                  <td>{q.status}</td>
+                  <td><QuoteStatus state={q.status} /></td>
                   <td>
                     <a className="underline" href={`#quote-${q.id}`}>
                       View details
@@ -631,7 +632,7 @@ export function RequestDetail() {
             <div className="flex flex-wrap justify-between gap-2">
               <h3 className="font-bold">{q.supplier_label}</h3>
               <strong>
-                {formatCurrency(q.amount_cents)} AUD · {q.status}
+                {formatCurrency(q.amount_cents)} AUD · <QuoteStatus state={q.status} />
               </strong>
             </div>
             <p className="whitespace-pre-wrap">{q.details}</p>
@@ -712,7 +713,7 @@ export function RequestDetail() {
         />
       ) : null}
       {quotes.error || action.error ? (
-        <p role="alert">{featureError(quotes.error || action.error)}</p>
+        <p role="alert" className="text-danger">{featureError(quotes.error || action.error)}</p>
       ) : null}
     </div>
   )

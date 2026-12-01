@@ -1,3 +1,5 @@
+import { StatusIndicator } from './status-indicator'
+import { taskStatus } from '@/lib/task-status'
 import { isPendingRecord } from '@/lib/optimistic'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -15,6 +17,11 @@ import {
 import { fetchProjectDetail, updateTaskStatus } from '@/lib/projects'
 import { groupCoordinationObjects } from '@/lib/task-groups'
 import type { CoordinationObject } from '@superapp/types'
+
+function TaskStatus(props: Parameters<typeof taskStatus>[0]) {
+  const status = taskStatus(props)
+  return <StatusIndicator tone={status.tone}>{status.label}</StatusIndicator>
+}
 
 export function TaskList({ projectId, parentId }: { projectId?: string; parentId?: string }) {
   const { session } = useAppStore()
@@ -146,7 +153,12 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
               >
                 {task.title}
               </button>
-              <span className="text-xs text-ink/65">
+              <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted">
+                <TaskStatus
+                  state={task.status}
+                  due={task.due_on}
+                  pending={isPendingRecord(task) || (originalStatus.isPending && originalStatus.variables?.id === task.id)}
+                />
                 {task.due_on
                   ? new Date(task.due_on + 'T12:00:00').toLocaleDateString(undefined, {
                       day: 'numeric',
@@ -196,7 +208,7 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
                     />
                     {isPendingRecord(item) ? (
                       <span className="min-w-0 flex-1 break-words font-medium">
-                        {item.title} <span className="text-xs font-normal">Saving…</span>
+                        {item.title}
                       </span>
                     ) : (
                       <Link
@@ -207,7 +219,12 @@ export function TaskList({ projectId, parentId }: { projectId?: string; parentId
                         {item.title}
                       </Link>
                     )}
-                    <span className="text-xs text-ink/65">
+                    <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted">
+                      <TaskStatus
+                        state={item.state}
+                        due={item.time.dueAt}
+                        pending={isPendingRecord(item) || (status.isPending && status.variables?.item.id === item.id)}
+                      />
                       {item.time.dueAt || item.time.startsAt
                         ? new Date((item.time.dueAt || item.time.startsAt)!).toLocaleDateString(
                             undefined,

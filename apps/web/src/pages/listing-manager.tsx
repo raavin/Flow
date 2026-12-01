@@ -1,3 +1,4 @@
+import { StatusIndicator } from '@/components/status-indicator'
 import { ListingImage } from '@/components/listing-image'
 import { Fragment, lazy, Suspense, useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
@@ -89,11 +90,11 @@ function ListingDetails({ item, onEdit }: { item: ManagedListing; onEdit: () => 
           <>
             <QueryFeedback query={inventory} />
             {inventory.isSuccess && (
-              <span>
+              <StatusIndicator tone={inventory.data?.enabled && inventory.data.available === 0 ? "warning" : "neutral"}>
                 {inventory.data?.enabled
-                  ? `${inventory.data.available} available`
+                  ? inventory.data.available === 0 ? 'Out of stock' : `${inventory.data.available} available`
                   : 'Stock not tracked'}
-              </span>
+              </StatusIndicator>
             )}
             <AppButton
               variant="ghost"
@@ -249,7 +250,7 @@ export function ListingsManagementPage() {
         {notice && <p role="status">{notice}</p>}
         <QueryFeedback query={listings} />
         <QueryFeedback query={projects} />
-        {pause.error && <p role="alert">{featureError(pause.error)}</p>}
+        {pause.error && <p role="alert" className="text-danger">{featureError(pause.error)}</p>}
         <div className="ui-ledger-shell" role="region" aria-label="My listings table" tabIndex={0}>
           <table className="ui-data-table min-w-[760px]">
             <caption className="sr-only">
@@ -299,7 +300,7 @@ export function ListingsManagementPage() {
                     <td className="text-right whitespace-nowrap tabular-nums">
                       {item.price_label}
                     </td>
-                    <td>{item.is_published ? 'Published' : 'Draft'}</td>
+                    <td><StatusIndicator tone={pause.isPending && pause.variables?.id === item.id ? 'neutral' : item.is_published ? 'success' : 'neutral'}>{pause.isPending && pause.variables?.id === item.id ? 'Saving…' : item.is_published ? 'Published' : 'Draft'}</StatusIndicator></td>
                     <td>
                       <Link
                         to="/app/budgets"

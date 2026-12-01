@@ -1,3 +1,5 @@
+import { MoneyStatus } from './money-status'
+import { StatusIndicator } from './status-indicator'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -88,7 +90,7 @@ function BudgetAmount({
         </AppButton>
       </div>
       {save.error && (
-        <p role="alert" className="max-w-48 whitespace-normal text-xs text-berry">
+        <p role="alert" className="max-w-48 whitespace-normal text-xs text-danger">
           {featureError(save.error)}
         </p>
       )}
@@ -194,7 +196,7 @@ export function BudgetLedger({
   if (error)
     return (
       <AppCard>
-        <p role="alert">{featureError(error)}</p>
+        <p role="alert" className="text-danger">{featureError(error)}</p>
         <AppButton
           onClick={() => {
             queries.forEach((q) => void q.refetch())
@@ -314,7 +316,7 @@ export function BudgetLedger({
                 <span className="budget-row-name" title={row.name}>
                   {row.name}
                 </span>
-                {!row.pending && <span className="budget-status">{row.record.status}</span>}
+                {!row.pending && <span className="ml-2"><MoneyStatus record={row.record} /></span>}
               </span>
               {details === row.id ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </button>
@@ -352,9 +354,12 @@ export function BudgetLedger({
         </td>
         <td className="budget-money">{formatCurrency(row.expected)}</td>
         <td
-          className={`budget-money ${balance !== null && balance < 0 ? 'text-berry font-semibold' : ''}`}
+          className={`budget-money ${balance !== null && balance < 0 ? 'text-danger font-semibold' : ''}`}
         >
-          {balance === null ? '—' : formatCurrency(balance)}
+          <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">
+            {balance !== null && balance < 0 && <StatusIndicator tone="danger">Over budget</StatusIndicator>}
+            <span>{balance === null ? '—' : formatCurrency(balance)}</span>
+          </span>
         </td>
         <td className="budget-actions">
           {row.record && (
@@ -471,7 +476,7 @@ export function BudgetLedger({
         </div>
       )}
       {mutation.error && (
-        <p role="alert" className="text-sm text-berry">
+        <p role="alert" className="text-sm text-danger">
           {featureError(mutation.error)}
         </p>
       )}

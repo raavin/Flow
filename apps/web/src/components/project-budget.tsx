@@ -21,7 +21,7 @@ export function ProjectBudget({ projectId }: { projectId: string }) {
         </AppCard>
       ) : project.isError ? (
         <AppCard>
-          <p role="alert">Could not load this project.</p>
+          <p role="alert" className="text-danger">Could not load this project.</p>
         </AppCard>
       ) : project.data?.ownerId !== session?.user.id ? (
         <AppCard>The project budget is private to its owner.</AppCard>

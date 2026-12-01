@@ -47,6 +47,7 @@ export function DiscoverFeed() {
     refetchOnWindowFocus: false,
   })
   const visible = posts.data?.pages.flatMap((p) => p.rows) ?? []
+  const reasons = useMemo(() => new Map(snapshot.data?.posts.map((post) => [post.id, post.reason]) ?? []), [snapshot.data])
   const mix = [0, 1, 2].map((n) => ranked.slice(0, 20).filter((p) => p.pool === n).length)
   return (
     <section className="space-y-4" aria-label="Discover feed">
@@ -86,7 +87,7 @@ export function DiscoverFeed() {
             : 'Your interests, nearby conversations and new voices.'}
       </p>
       {f.error && (
-        <p role="alert">
+        <p role="alert" className="text-danger">
           {f.error}{' '}
           <button onClick={f.retry} className="underline">
             Retry
@@ -94,14 +95,14 @@ export function DiscoverFeed() {
         </p>
       )}
       <QueryFeedback query={snapshot} />
-      {!!snapshot.data && <QueryFeedback query={posts} />}
+      {!!snapshot.data && <QueryFeedback query={posts} nextPageErrorHandled />}
       <div className="public-feed">
         {visible.map((post, i) => (
-          <div key={post.id}>
+          <div key={post.id} className={i >= 3 ? "flow-deferred-row" : undefined}>
             <PublicPostCard post={post} eager={i < 2} />
             <FeedPostMenu
               post={post}
-              reason={ranked.find((p) => p.id === post.id)?.reason ?? 'Eligible public post'}
+              reason={reasons.get(post.id) ?? 'Eligible public post'}
             />
           </div>
         ))}
@@ -111,11 +112,7 @@ export function DiscoverFeed() {
           No posts match your preferences yet. Try another topic or check your hidden post types.
         </p>
       )}
-      <MoreButton
-        hasNext={posts.hasNextPage}
-        loading={posts.isFetchingNextPage}
-        onClick={() => void posts.fetchNextPage()}
-      />
+      <MoreButton query={posts} resetKey={JSON.stringify(key)} />
       {!!snapshot.data && !posts.hasNextPage && visible.length > 0 && (
         <p className="text-xs text-ink/60">
           You’re up to date with this selection. Refresh for a new mix.
@@ -208,7 +205,7 @@ export function FeedPostMenu({ post, reason }: { post: PublicPost; reason: strin
           </div>
         </fieldset>
       </details>
-      {f.error && <p role="alert">{f.error}</p>}
+      {f.error && <p role="alert" className="text-danger">{f.error}</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
   )

@@ -84,7 +84,7 @@ export function OnboardingPage() {
             </span>
           </label>
           {error && (
-            <p role="alert" className="text-sm text-berry">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
