@@ -4,6 +4,7 @@ Start here when reviewing Flow's planned work. These are proposals unless marked
 
 | Plan | Status | Scope |
 | --- | --- | --- |
+| [Colour in Mono Dark](colour-review.md) | Proposed; awaiting review | Restrained selected/unread accent, meaningful status colours, compact financial exceptions and stable calendar/project colours. |
 | [Reflow, Discover and Trending](discovery-and-reflow.md) | Implemented; optional MMR trial available | Consistent sharing, user-controlled feed mixes, variety, momentum and low-cost ranking options. |
 | [Interface and operating costs](ux-performance-review.md) | Implemented | Shared full listing, bounded marketplace/message pages, photo sizing and fewer hidden/background requests. |
 | [Public browsing and events](public-browsing.md) | Implemented and deployed | Public feed, profiles, search, marketplace, events/launch links and private local saves that merge at sign-in. |

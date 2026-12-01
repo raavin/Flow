@@ -1456,6 +1456,7 @@
 
 /* Mono Dark shares Mono's typography, spacing and square controls. No media inversion. */
 @layer base {
+  :root:not([data-theme]),
   [data-theme="mono-dark"] {
     color-scheme: dark;
     --color-ink: 236 236 236;

@@ -4,7 +4,7 @@
     "slug": "theme-choice",
     "title": "Change the theme",
     "summary": "Use Mono or Mono Dark across public and signed-in pages.",
-    "body": "Mono is the default. Choose Mono Dark in the Theme selector in the sidebar or mobile menu. The public site has the same selector. Your choice is applied before the page loads and remains after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override your choice.",
+    "body": "Mono Dark is the default. Choose another theme in the Theme selector in the sidebar or mobile menu, or Appearance on the public site. Your choice is applied before the page loads and remains after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override your choice.",
     "tags": [
       "settings",
       "theme"

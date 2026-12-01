@@ -192,7 +192,7 @@ function AppLayout() {
                 flow
               </span>
             </>
-          ) : theme === 'mono' ? (
+          ) : theme === 'mono' || theme === 'mono-dark' ? (
             <img src="/logo-flow.png" alt="flow" className="flow-logo w-28 px-2 py-2" />
           ) : (
             <span
