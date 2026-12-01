@@ -1,3 +1,4 @@
+import { scheduleColour } from '@/lib/schedule-colours'
 import PublishCalendarEvent, { PublicCalendarSource } from '@/components/publish-calendar-event'
 import {
   lazy,
@@ -58,12 +59,6 @@ const views = [
   ['timeGridDay', 'Day'],
   ['listMonth', 'Agenda'],
 ] as const
-const colours = {
-  task: '#6B6C45',
-  block: '#507A43',
-  plan: '#805297',
-  sale: '#A74A30',
-}
 const clock = { hour: 'numeric', minute: '2-digit', hour12: true } as const
 const defaults = () => ({
   view: window.matchMedia?.('(max-width: 639px)').matches ? 'listMonth' : 'dayGridMonth',
@@ -261,18 +256,25 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
   )
   const mapped = useMemo<DisplayEvent[]>(
     () =>
-      visible.map((item) => ({
-        id: 'key' in item ? item.key : item.id,
-        title: item.title,
-        start: item.isAllDay ? item.startsAt.slice(0, 10) : item.startsAt,
-        end: item.isAllDay ? item.endsAt.slice(0, 10) : item.endsAt,
-        allDay: item.isAllDay,
-        color: 'eventId' in item ? (item.color ?? '#4A6FA5') : colours[item.source],
-        contrastColor: '#ffffff',
-        editable: 'eventId' in item && item.ownerId === owner,
-        className: 'availability' in item && item.availability === 'free' ? 'calendar-free' : '',
-        extendedProps: { item },
-      })),
+      visible.map((item) => {
+        const paint = scheduleColour({
+          projectId: item.projectId,
+          itemId: 'eventId' in item ? item.eventId : item.sourceId,
+          colour: 'color' in item ? item.color : null,
+        })
+        return {
+          id: 'key' in item ? item.key : item.id,
+          title: item.title,
+          start: item.isAllDay ? item.startsAt.slice(0, 10) : item.startsAt,
+          end: item.isAllDay ? item.endsAt.slice(0, 10) : item.endsAt,
+          allDay: item.isAllDay,
+          color: paint.background,
+          contrastColor: paint.foreground,
+          editable: 'eventId' in item && item.ownerId === owner,
+          className: 'availability' in item && item.availability === 'free' ? 'calendar-free' : '',
+          extendedProps: { item },
+        }
+      }),
     [visible, owner],
   )
   const datesSet = useCallback((info: DatesSetInfo) => {
@@ -582,7 +584,7 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
           </span>
         </div>
         {error || loadError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 border border-danger/60 p-3">
+          <div role="alert" className="flex flex-wrap items-center gap-3 border border-danger/60 p-3 text-danger">
             <span>{error || 'Some calendar entries could not be loaded.'}</span>
             <AppButton
               variant="ghost"
@@ -612,6 +614,8 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             headerToolbar={false}
             height={settings.view.startsWith('timeGrid') ? 'min(70vh, 48rem)' : 'auto'}
             fixedWeekCount={false}
+            dayCellClass={(info) => info.isToday ? 'calendar-today' : ''}
+            dayHeaderClass={(info) => info.isToday ? 'calendar-today-header' : ''}
             dayMaxEvents={3}
             eventMaxStack={3}
             nowIndicator

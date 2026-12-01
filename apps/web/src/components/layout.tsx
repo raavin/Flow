@@ -397,7 +397,7 @@ function AppLayout() {
           </p>
         )}
         {browsing.error && (
-          <p role="alert" className="mb-3 border border-border p-3 text-sm">
+          <p role="alert" className="mb-3 border border-border p-3 text-sm text-danger">
             {browsing.error}{' '}
             <button className="underline" onClick={browsing.retryImport}>
               Retry

@@ -77,7 +77,7 @@ export function CostPayment({ record }: { record: MoneyRecord }) {
                     ))}
                 </AppSelect>
               </label>
-              {link.isError && <p role="alert">{link.error.message}</p>}
+              {link.isError && <p role="alert" className="text-danger">{link.error.message}</p>}
               <AppButton type="submit" disabled={link.isPending || costs.isPending}>
                 Link payment
               </AppButton>

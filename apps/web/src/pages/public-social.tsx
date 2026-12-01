@@ -51,13 +51,13 @@ export function PublicPostList({ options = {} }: { options?: Record<string, unkn
   const query = useInfiniteQuery({
     queryKey: ['public-posts', settings],
     initialPageParam: undefined as ReturnType<typeof browseCursor>,
-    queryFn: ({ pageParam }) => browseFlow<PublicPost>('posts', { ...settings, ...pageParam }),
+    queryFn: ({ pageParam, signal }) => browseFlow<PublicPost>('posts', { ...settings, ...pageParam }, signal),
     getNextPageParam: browseCursor,
   })
   const rows = query.data?.pages.flat() ?? []
   return (
     <>
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       {!query.isPending && !query.isError && !rows.length ? (
         <EmptyPublic title="No public posts here yet">
           <Link to="/marketplace" className="underline">
@@ -72,11 +72,7 @@ export function PublicPostList({ options = {} }: { options?: Record<string, unkn
           ))}
         </div>
       )}
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} resetKey={JSON.stringify(settings)} />
     </>
   )
 }
@@ -374,11 +370,11 @@ function PublicSearchResults({ kind, q }: { kind: 'people' | 'listings' | 'event
   const query = useInfiniteQuery({
     queryKey: ['public-search', kind, q],
     initialPageParam: undefined as Record<string, string> | undefined,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       browseFlow<PublicPerson | PublicListing | PublicEvent>(kind, {
         q,
         ...pageParam,
-      }),
+      }, signal),
     getNextPageParam: (rows): Record<string, string> | undefined => {
       if (rows.length !== 12) return undefined
       const last = rows[rows.length - 1]
@@ -392,7 +388,7 @@ function PublicSearchResults({ kind, q }: { kind: 'people' | 'listings' | 'event
   const rows = query.data?.pages.flat() ?? []
   return (
     <>
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       {rows.length ? (
         <div
           className={
@@ -419,11 +415,7 @@ function PublicSearchResults({ kind, q }: { kind: 'people' | 'listings' | 'event
         !query.isPending &&
         !query.isError && <EmptyPublic title="No results">Try a different search.</EmptyPublic>
       )}
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} resetKey={`${kind}:${q}`} />
     </>
   )
 }

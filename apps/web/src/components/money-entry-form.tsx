@@ -313,7 +313,7 @@ export function MoneyEntryForm({
         </fieldset>
         {receiptFields}
         {error && (
-          <p role="alert" className="text-sm text-berry">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
@@ -451,10 +451,10 @@ export function MoneyEntryForm({
               )}
               {receiptFields}
               {allocations.error || projects.error ? (
-                <p role="alert">Could not load project options. Please reload before saving.</p>
+                <p role="alert" className="text-danger">Could not load project options. Please reload before saving.</p>
               ) : null}
               {error && (
-                <p role="alert" className="text-sm text-berry">
+                <p role="alert" className="text-sm text-danger">
                   {error}
                 </p>
               )}
@@ -583,11 +583,11 @@ export function MoneyEntryForm({
         </FieldLabel>
       </fieldset>
       {allocations.error || projects.error ? (
-        <p role="alert">Could not load project options. Please reload before saving.</p>
+        <p role="alert" className="text-danger">Could not load project options. Please reload before saving.</p>
       ) : null}
       {receiptFields}
       {error ? (
-        <p role="alert" className="text-sm text-berry">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : null}

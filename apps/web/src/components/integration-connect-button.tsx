@@ -1,3 +1,4 @@
+import { StatusIndicator } from './status-indicator'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AppButton } from '@superapp/ui'
@@ -80,10 +81,10 @@ export function IntegrationConnectButton({ provider, isConnected, onDisconnect }
   if (isConnected) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs font-bold text-teal">Connected</span>
+        <StatusIndicator tone="success">Connected</StatusIndicator>
         {confirmDisconnect ? (
           <>
-            <span className="text-xs font-bold text-berry">Disconnect {PROVIDER_LABELS[provider]}?</span>
+            <span className="text-xs font-bold text-warning">Disconnect {PROVIDER_LABELS[provider]}?</span>
             <AppButton variant="secondary" onClick={() => { setConfirmDisconnect(false); onDisconnect?.() }}>
               Yes
             </AppButton>
@@ -105,7 +106,7 @@ export function IntegrationConnectButton({ provider, isConnected, onDisconnect }
       <AppButton onClick={() => void startOAuth()} disabled={loading}>
         {loading ? 'Connecting…' : `Connect ${PROVIDER_LABELS[provider]}`}
       </AppButton>
-      {error ? <p className="text-xs text-berry">{error}</p> : null}
+      {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
     </div>
   )
 }

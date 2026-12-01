@@ -169,7 +169,7 @@ export async function updateExpense(
   }
   if (input.paymentStatus !== undefined) payload.payment_status = input.paymentStatus
 
-  return optimisticWrite('expense:' + expenseId, [editRows(['expenses'], expenseId, payload)], async () => {
+  return optimisticWrite('expense:' + expenseId, [editRows(['expenses'], expenseId, { ...payload, _pending: true })], async () => {
     if (!supabase) throw new Error('Supabase is not configured.')
     const { error } = await supabase.from('project_expenses').update(payload).eq('id', expenseId)
     if (error) throw error

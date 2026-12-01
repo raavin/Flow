@@ -10,7 +10,7 @@ it.each(['surface','cloud','page-top'])('keeps normal and secondary text readabl
  expect(contrast('ink',background)).toBeGreaterThanOrEqual(7)
  expect(contrast('muted',background)).toBeGreaterThanOrEqual(4.5)
  expect(contrast('subtle',background)).toBeGreaterThanOrEqual(4.5)
- expect(contrast('danger',background)).toBeGreaterThanOrEqual(4.5)
+ for (const role of ['interactive','danger','info','warning','success']) expect(contrast(role,background)).toBeGreaterThanOrEqual(4.5)
 })
 it('keeps inverted actions and form boundaries readable',()=>{
  expect(contrast('on-accent','ink')).toBeGreaterThanOrEqual(7)
@@ -19,4 +19,16 @@ it('keeps inverted actions and form boundaries readable',()=>{
 })
 it.each(['info','warning','success'])('keeps %s messages readable',role=>{
  expect(contrast(role,role+'-surface')).toBeGreaterThanOrEqual(4.5)
+})
+it('keeps selected controls readable on their tint',()=>{
+ expect(contrast('interactive','info-surface')).toBeGreaterThanOrEqual(4.5)
+})
+it('uses readable semantic foregrounds in light Mono as well',()=>{
+ const root=css.match(/:root \{([^}]+)\}/)![1]
+ const mono=css.match(/:is\(\[data-theme="mono"\], \[data-theme="mono-dark"\]\) \{([^}]+)\}/)![1]
+ const light=Object.fromEntries([...`${root}\n${mono}`.matchAll(/--color-([\w-]+):\s*(\d+)\s+(\d+)\s+(\d+);/g)].map(m=>[m[1],m.slice(2).map(Number)]))
+ for(const role of ['interactive','danger','info','warning','success']) for(const background of ['surface','cloud','page-top']) {
+  const values=[luminance(light[role]),luminance(light[background])].sort((x,y)=>y-x)
+  expect((values[0]+.05)/(values[1]+.05),`${role} on ${background}`).toBeGreaterThanOrEqual(4.5)
+ }
 })

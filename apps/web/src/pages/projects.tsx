@@ -1,3 +1,4 @@
+import { WorkStatus } from '@/components/work-status'
 import { isPendingRecord } from '@/lib/optimistic'
 import {
   projectTasksRoute,
@@ -213,7 +214,7 @@ export function ProjectsPage() {
                         })
                       : 'Not set'}
                   </td>
-                  <td className="py-4 capitalize">{p.status}</td>
+                  <td className="whitespace-nowrap"><WorkStatus state={p.status} pending={isPendingRecord(p)} /></td>
                 </tr>
               ))}
             </tbody>

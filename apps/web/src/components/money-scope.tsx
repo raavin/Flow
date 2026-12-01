@@ -131,7 +131,7 @@ export function MoneyProjectFilter({
             <AppButton type="submit" variant="secondary" disabled={!name.trim() || save.isPending}>
               Save view
             </AppButton>
-            {save.isError && <p role="alert">Could not save this view.</p>}
+            {save.isError && <p role="alert" className="text-danger">Could not save this view.</p>}
           </form>
         )}
       </div>

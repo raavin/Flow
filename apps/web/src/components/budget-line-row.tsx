@@ -102,7 +102,7 @@ export function BudgetLineRow({
         <td colSpan={6} className="!py-1">
           <div className="budget-inline-panel flex flex-wrap items-center gap-3 text-xs text-ink/65">
             {save.error ? (
-              <p role="alert" className="text-berry">
+              <p role="alert" className="text-danger">
                 {featureError(save.error)}
               </p>
             ) : !row ? (

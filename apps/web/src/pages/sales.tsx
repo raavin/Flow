@@ -1,3 +1,5 @@
+import { StatusIndicator } from '@/components/status-indicator'
+import { SaleStatus, FulfilmentStatus } from '@/components/commerce-status'
 import { Fragment, lazy, Suspense, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { TablePagination } from '@/components/table-pagination'
@@ -34,8 +36,6 @@ import {
   fetchSales,
   fetchSale,
   fetchSaleEvents,
-  FULFILLMENT,
-  SALE_STATUS,
   saleOwing,
   salePaymentLabel,
   saleSummary,
@@ -250,7 +250,7 @@ export function SalesPage() {
             {search.fundId && (
               <>
                 <QueryFeedback query={plan} />
-                {plan.isSuccess && !fund && <p role="alert">This budget group is unavailable.</p>}
+                {plan.isSuccess && !fund && <p role="alert" className="text-danger">This budget group is unavailable.</p>}
               </>
             )}
             {ready && (
@@ -319,16 +319,19 @@ export function SalesPage() {
                               {formatCurrency(s.received_cents - s.refunded_cents)}
                             </td>
                             <td
-                              className={`budget-money ${saleOwing(s) > 0 && s.due_on && s.due_on < localDay() ? 'text-berry' : ''}`}
+                              className={`budget-money ${saleOwing(s) > 0 && s.due_on && s.due_on < localDay() ? 'text-danger' : ''}`}
                               title={s.due_on ? `Due ${dateLabel(s.due_on)}` : undefined}
                             >
-                              {formatCurrency(saleOwing(s))}
+                              <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">
+                                {saleOwing(s) > 0 && s.due_on && s.due_on < localDay() && <StatusIndicator tone="danger">Overdue</StatusIndicator>}
+                                <span>{formatCurrency(saleOwing(s))}</span>
+                              </span>
                             </td>
-                            <td className="whitespace-nowrap">{SALE_STATUS[s.status]}</td>
+                            <td className="whitespace-nowrap"><SaleStatus state={s.status} /></td>
                             <td className="whitespace-nowrap">
                               {['draft', 'cancelled'].includes(s.status)
                                 ? '—'
-                                : FULFILLMENT[s.fulfillment]}
+                                : <FulfilmentStatus state={s.fulfillment} />}
                             </td>
                           </tr>
                           {expanded === s.id && (
@@ -541,7 +544,7 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
         <SectionHeading
           level={1}
           title={`Sale S-${s.number}`}
-          action={<span className="text-sm font-semibold">{SALE_STATUS[s.status]}</span>}
+          action={<SaleStatus state={s.status} pending={busy} />}
         />
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -648,7 +651,7 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
         ) : (
           active && (
             <p className="text-sm text-ink/65">
-              {FULFILLMENT[s.fulfillment]} · {salePaymentLabel(s)}
+              <FulfilmentStatus state={s.fulfillment} /> · <StatusIndicator tone={busy ? "neutral" : saleOwing(s) > 0 ? "warning" : s.refunded_cents > 0 || s.total_cents === 0 ? "neutral" : "success"}>{busy ? "Saving…" : salePaymentLabel(s)}</StatusIndicator>
             </p>
           )
         )}
@@ -663,7 +666,7 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-berry">
+          <p role="alert" className="text-sm text-danger">
             {error}{' '}
             <AppButton variant="ghost" onClick={() => void refresh()}>
               Reload sale
@@ -986,7 +989,7 @@ function SaleDetail({ id, projects }: { id: string; projects: { id: string; titl
             </AppButton>
           </div>
           {error && (
-            <p role="alert" className="mt-3 text-sm">
+            <p role="alert" className="mt-3 text-sm text-danger">
               {error}
             </p>
           )}
@@ -1086,7 +1089,7 @@ function ItemCost({
         </AppButton>
       )}
       {error && (
-        <p role="alert" className="text-xs">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}

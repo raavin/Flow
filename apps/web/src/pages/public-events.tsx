@@ -27,8 +27,8 @@ export function PublicEventsPage() {
   const query = useInfiniteQuery({
     queryKey: ['public-events', view, from.toISODate(), to.toISODate()],
     initialPageParam: undefined as { before: string; beforeId: string } | undefined,
-    queryFn: ({ pageParam }) =>
-      browseFlow<PublicEvent>('events', { from: from.toISO(), to: to.toISO(), ...pageParam }),
+    queryFn: ({ pageParam, signal }) =>
+      browseFlow<PublicEvent>('events', { from: from.toISO(), to: to.toISO(), ...pageParam }, signal),
     getNextPageParam: (rows) =>
       rows.length === 12
         ? { before: rows[rows.length - 1].starts_at, beforeId: rows[rows.length - 1].id }
@@ -74,7 +74,7 @@ export function PublicEventsPage() {
           </button>
         ))}
       </div>
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       {view === 'month' && (
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -134,6 +134,8 @@ export function PublicEventsPage() {
                       <button
                         aria-label={`${date.toLocaleString(DateTime.DATE_FULL)}, ${items.length} loaded events`}
                         aria-pressed={day === date.toISODate()}
+                        aria-current={date.hasSame(DateTime.local(), "day") ? "date" : undefined}
+                        title={date.hasSame(DateTime.local(), "day") ? "Today" : undefined}
                         onClick={() => setDay(date.toISODate()!)}
                         className="public-event-day"
                       >
@@ -182,11 +184,7 @@ export function PublicEventsPage() {
           Choose another date, or publish an event from your calendar.
         </EmptyPublic>
       )}
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} resetKey={`${view}:${from.toISODate()}`} automatic={view === "list"} />
     </>
   )
 }
@@ -258,7 +256,7 @@ export function PublicEventPage() {
               </Link>
             )}
           </div>
-          {add.isError && <p role="alert">The event could not be added. Please try again.</p>}
+          {add.isError && <p role="alert" className="text-danger">The event could not be added. Please try again.</p>}
           <p className="whitespace-pre-wrap">{event.description}</p>
           {eventAdmission(event) && <p className="font-semibold">{eventAdmission(event)}</p>}
           {event.listing && (
@@ -301,8 +299,8 @@ export function ListingPublicEvents({ listingId }: { listingId: string }) {
   const query = useInfiniteQuery({
     queryKey: ['public-events', 'listing', listingId],
     initialPageParam: undefined as { before: string; beforeId: string } | undefined,
-    queryFn: ({ pageParam }) =>
-      browseFlow<PublicEvent>('events', { listing: listingId, ...pageParam }),
+    queryFn: ({ pageParam, signal }) =>
+      browseFlow<PublicEvent>('events', { listing: listingId, ...pageParam }, signal),
     getNextPageParam: (rows) =>
       rows.length === 12
         ? { before: rows[rows.length - 1].starts_at, beforeId: rows[rows.length - 1].id }
@@ -313,17 +311,13 @@ export function ListingPublicEvents({ listingId }: { listingId: string }) {
   return (
     <section className="my-5">
       <h2 className="mb-3 font-semibold">Events & launch dates</h2>
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       <div className="grid gap-3">
         {events.map((event) => (
           <PublicEventCard key={event.id} event={event} />
         ))}
       </div>
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} automatic={false} />
     </section>
   )
 }

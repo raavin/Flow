@@ -1,3 +1,5 @@
+import { InfiniteLoadMore } from '@/components/infinite-load-more'
+import { UnreadIndicator } from '@/components/status-indicator'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
 const DiscoverFeed = lazy(() =>
   import('@/components/discover-feed').then((m) => ({
@@ -542,6 +544,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                   {(['following', 'discover', 'bookmarks'] as FeedMode[]).map((item) => (
                     <AppButton
                       key={item}
+                      aria-pressed={mode === item}
                       variant={mode === item ? 'primary' : 'ghost'}
                       disabled={feedPreferences.pending || !feedPreferences.ready}
                       onClick={() => {
@@ -631,7 +634,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                   Undo last feed preference change
                 </button>
               )}
-              {feedPreferences.error && <p role="alert">{feedPreferences.error}</p>}
+              {feedPreferences.error && <p role="alert" className="text-danger">{feedPreferences.error}</p>}
             </div>
           )}
           {mode === 'discover' && !linkedProjectId ? (
@@ -640,7 +643,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
             </Suspense>
           ) : (
             <>
-              <QueryFeedback query={feedQuery} />
+              <QueryFeedback query={feedQuery} nextPageErrorHandled />
               <div className="ui-feed-shell space-y-0">
                 {filteredFeed.map((post, index) => (
                   <article
@@ -842,10 +845,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                           <ActionButton
                             icon={
                               <Heart
-                                className={`h-5 w-5 ${post.viewerLiked ? 'fill-current text-berry' : ''}`}
+                                className={`h-5 w-5 ${post.viewerLiked ? 'fill-current' : ''}`}
                               />
                             }
                             label={post.viewerLiked ? 'Unlike' : 'Like'}
+                            pressed={!!post.viewerLiked}
                             count={post.likeCount}
                             onClick={() =>
                               engagementMutation.mutate({
@@ -865,10 +869,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                               <ActionButton
                                 icon={
                                   <Bookmark
-                                    className={`h-5 w-5 ${post.viewerBookmarked ? 'fill-current text-ink' : ''}`}
+                                    className={`h-5 w-5 ${post.viewerBookmarked ? 'fill-current' : ''}`}
                                   />
                                 }
                                 label={post.viewerBookmarked ? 'Unsave' : 'Save'}
+                                pressed={!!post.viewerBookmarked}
                                 onClick={() =>
                                   engagementMutation.mutate({
                                     postId: post.id,
@@ -1033,16 +1038,11 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     </div>
                   </article>
                 ))}
-                {feedQuery.hasNextPage && (
-                  <AppButton
-                    variant="secondary"
-                    className="m-4"
-                    disabled={feedQuery.isFetchingNextPage}
-                    onClick={() => void feedQuery.fetchNextPage()}
-                  >
-                    {feedQuery.isFetchingNextPage ? 'Loading…' : 'Load more posts'}
-                  </AppButton>
-                )}
+                <InfiniteLoadMore
+                  query={feedQuery}
+                  resetKey={JSON.stringify([session?.user.id, mode, linkedProjectId])}
+                  label="Load more posts"
+                />
                 {!feedQuery.isPending && !feedQuery.isError && !filteredFeed.length ? (
                   <div className="px-5 py-6 text-sm text-ink/60">
                     {linkedProjectId
@@ -1140,13 +1140,13 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     params={{ threadId: thread.id }}
                     className="ui-panel block"
                   >
-                    <p className="font-extrabold text-ink">{thread.title || 'Direct message'}</p>
+                    <p className={thread.unread > 0 ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
                     <p className="line-clamp-1 text-sm text-ink/65">
                       {thread.last_body || 'No messages yet'}
                     </p>
                     <p className="text-xs text-ink/55">
                       {timeAgo(thread.last_at || thread.created_at)}
-                      {thread.unread > 0 ? ` · ${thread.unread} unread` : ''}
+                      {thread.unread > 0 ? <span className="ml-2"><UnreadIndicator label={`${thread.unread} unread`} /></span> : null}
                     </p>
                   </Link>
                 ))}
@@ -1981,7 +1981,7 @@ export function SocialProfilePage() {
           )}
           {session?.user.id !== profileId ? (
             <div className="flex gap-2">
-              <AppButton onClick={() => followMutation.mutate()}>
+              <AppButton aria-pressed={!!profileQuery.data?.viewerFollows} disabled={followMutation.isPending} onClick={() => followMutation.mutate()}>
                 {profileQuery.data?.viewerFollows ? 'Following' : 'Follow'}
               </AppButton>
               <AppButton
@@ -2000,11 +2000,11 @@ export function SocialProfilePage() {
         </p>
       </AppCard>
       <QueryFeedback query={profileQuery} />
-      <QueryFeedback query={feedQuery} />
+      <QueryFeedback query={feedQuery} nextPageErrorHandled />
       <MutationFeedback mutation={followMutation} />
       <MutationFeedback mutation={dmMutation} />
-      {posts.map((post) => (
-        <AppCard key={post.id}>
+      {posts.map((post, index) => (
+        <AppCard key={post.id} className={index >= 3 ? "flow-deferred-row" : undefined}>
           {post.repostedBy && post.repostedBy.id !== post.author_id && (
             <p className="mb-2 text-xs text-ink/60">@{post.repostedBy.handle} reflowed</p>
           )}
@@ -2027,15 +2027,7 @@ export function SocialProfilePage() {
           </Link>
         </AppCard>
       ))}
-      {feedQuery.hasNextPage && (
-        <AppButton
-          variant="secondary"
-          disabled={feedQuery.isFetchingNextPage}
-          onClick={() => void feedQuery.fetchNextPage()}
-        >
-          Load more
-        </AppButton>
-      )}
+      <InfiniteLoadMore query={feedQuery} resetKey={profileId} label="Load more posts" />
     </div>
   )
 }
@@ -2076,7 +2068,7 @@ export function TopicFeedPage() {
           title={topic?.label || slug}
           action={
             topic ? (
-              <AppButton onClick={() => subscriptionMutation.mutate()}>
+              <AppButton aria-pressed={!!topic.viewerSubscribed} disabled={subscriptionMutation.isPending} onClick={() => subscriptionMutation.mutate()}>
                 {topic.viewerSubscribed ? 'Following topic' : 'Follow topic'}
               </AppButton>
             ) : null
@@ -2084,10 +2076,10 @@ export function TopicFeedPage() {
         />
         <p className="text-sm text-ink/60">Posts about this topic.</p>
       </AppCard>
-      <QueryFeedback query={topicFeedQuery} />
+      <QueryFeedback query={topicFeedQuery} nextPageErrorHandled />
       <MutationFeedback mutation={subscriptionMutation} />
-      {(topicFeedQuery.data?.pages.flat() ?? []).map((post) => (
-        <AppCard key={post.id}>
+      {(topicFeedQuery.data?.pages.flat() ?? []).map((post, index) => (
+        <AppCard key={post.id} className={index >= 3 ? 'flow-deferred-row' : undefined}>
           {post.repostedBy && post.repostedBy.id !== post.author_id && (
             <p className="mb-2 text-xs text-ink/60">@{post.repostedBy.handle} reflowed</p>
           )}
@@ -2110,15 +2102,7 @@ export function TopicFeedPage() {
           </Link>
         </AppCard>
       ))}
-      {topicFeedQuery.hasNextPage && (
-        <AppButton
-          variant="secondary"
-          disabled={topicFeedQuery.isFetchingNextPage}
-          onClick={() => void topicFeedQuery.fetchNextPage()}
-        >
-          Load more
-        </AppButton>
-      )}
+      <InfiniteLoadMore query={topicFeedQuery} resetKey={slug} label="Load more posts" />
     </div>
   )
 }
@@ -2204,13 +2188,13 @@ export function DmInboxPage() {
           >
             <AvatarBadge label={thread.title || profile?.first_name || 'D'} />
             <div>
-              <p className="font-extrabold text-ink">{thread.title || 'Direct message'}</p>
+              <p className={thread.unread > 0 ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
               <p className="line-clamp-1 text-sm text-ink/65">
                 {thread.last_body || 'No messages yet'}
               </p>
               <p className="text-xs text-ink/55">
                 {timeAgo(thread.last_at || thread.created_at)}
-                {thread.unread > 0 ? ` · ${thread.unread} unread` : ''}
+                {thread.unread > 0 ? <span className="ml-2"><UnreadIndicator label={`${thread.unread} unread`} /></span> : null}
               </p>
             </div>
           </Link>
@@ -2528,16 +2512,19 @@ function ActionButton({
   label,
   count,
   onClick,
+  pressed,
 }: {
   icon: ReactNode
   label: string
   count?: number
+  pressed?: boolean
   onClick?: () => void
 }) {
   return (
     <button
       type="button"
-      className="group relative ui-action-button"
+      className="group relative ui-action-button ui-reaction"
+      aria-pressed={pressed}
       onClick={onClick}
       aria-label={label}
     >

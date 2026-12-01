@@ -1,6 +1,7 @@
 import type { ReceiptTarget } from './supplier-requests'
 import type { fetchWalletEntries } from './wallet'
 import type { fetchExpenses } from './planning'
+import { isPendingRecord } from './optimistic'
 
 export type MoneyRecord = {
   id: string
@@ -16,6 +17,7 @@ export type MoneyRecord = {
   currency: string
   direction: 'in' | 'out'
   status: string
+  pending?: boolean
   editable: boolean
   expenseId?: string | null
   hasPayments?: boolean
@@ -40,6 +42,7 @@ export function moneyRecords(
   return [
     ...costs.map((c) => ({
       id: `expense:${c.id}`,
+      pending: isPendingRecord(c),
       target: { kind: 'expense' as const, id: c.id },
       projectId: c.project_id,
       listingId: c.linked_listing_id,
@@ -72,6 +75,7 @@ export function moneyRecords(
       .filter((p) => p.saleEntryKind !== 'receivable' || p.status === 'pending')
       .map((p) => ({
         id: `transaction:${p.id}`,
+        pending: isPendingRecord(p),
         target: { kind: 'transaction' as const, id: p.id },
         projectId: p.linkedProjectId,
         listingId: p.linkedListingId,

@@ -359,7 +359,7 @@ export async function updateProject(
 ) {
   return optimisticWrite(
     'project:' + projectId,
-    [editRows(['projects', 'project-header', 'project-detail'], projectId, input)],
+    [editRows(['projects', 'project-header', 'project-detail'], projectId, { ...input, _pending: true })],
     async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const updates: Record<string, unknown> = {}
@@ -743,7 +743,7 @@ export async function updateTaskStatus(taskId: string, status: 'todo' | 'doing' 
   return optimisticWrite(
     'task:' + taskId,
     [
-      editRows(['project-detail'], taskId, { status }),
+      editRows(['project-detail'], taskId, { status, _pending: true }),
       {
         keys: ['coordination-objects', 'coordination-object'],
         apply: (data) =>
@@ -753,6 +753,7 @@ export async function updateTaskStatus(taskId: string, status: 'todo' | 'doing' 
                   ...row,
                   state:
                     status === 'done' ? 'completed' : status === 'doing' ? 'active' : 'pending',
+                  _pending: true,
                 }
               : row,
           ),

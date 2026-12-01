@@ -1,6 +1,22 @@
 # Colour in Mono Dark
 
-Reviewed 1 December 2026. **Proposal only: the colour changes below are not implemented.** Mono Dark becoming the default is a separate, approved change.
+Approved and implemented 1 December 2026. Mono Dark remains the default; existing appearance preferences are preserved. The review and original recommendations are retained below.
+
+## Implementation notes
+
+- Added a separate interaction token and shared labelled status icons. Selected navigation, filters, reactions, follows and saved items use blue. Unread notifications and direct messages have a blue dot, an unread label and stronger titles. Ordinary primary actions remain white in Mono Dark.
+- Added consistent project/task/job, publication, quote, sale and fulfilment states. Error messages use the danger token, including receipt and listing-photo uploads. Actual failed/saved states are separate from neutral pending writes. Money records retain the pending marker when derived from optimistic data; status-changing edits keep that marker until the write settles.
+- Kept financial tables, their columns and totals. Negative remaining balances show **Over budget** and overdue sale amounts show **Overdue**, alongside the amount. Other figures remain neutral. Payment recording and fulfilment are separate; a coloured record does not claim Flow processed the payment.
+- Task deadlines use the viewer's local calendar. A date-only task is overdue after that date ends. A timestamp deadline is overdue at its exact instant. **Due soon** means the next three local calendar dates; **Due today** is separate. Completed, cancelled, archived and paused tasks are excluded. No background polling was added.
+- Calendar and Timeline now share stable project/item colours, independent of row order and filtering. Calendar keeps explicitly chosen event colours and computes readable text from the actual fill. Today uses the interaction accent. Calendar's free/busy distinction remains dashed; removing whole-event opacity preserves the text contrast.
+- Timeline projections currently do not contain a calendar event's custom colour. They use the stable project/item colour without fetching extra event records. Persisted cross-view custom project colours remain a possible later enhancement.
+- Stock shows **Out of stock** only for an enabled stock record with zero available. No arbitrary low-stock threshold or forecast-warning threshold was introduced. Unsupported integrations stay neutral and no AI features were enabled.
+
+### Verification
+
+The full suite passed (488 tests across 68 files), including all authenticated/public route-render checks, deadline and daylight-saving boundaries, pending-payment rendering, and actual Mono/Mono Dark token contrast. Event foreground checks cover every shorthand RGB colour and the generated palette. Production build and lint pass; all 30 page modules and the existing editor/form chunks remain lazy-loaded. Compiled styles are checked for the semantic selectors so production CSS pruning cannot silently remove them.
+
+Live public pages are checked in the browser. Signed-in page coverage comes from source review and the existing isolated route fixtures; the browser cannot connect to this workspace's local preview, and its live session is signed out. This is not a claim of a complete authenticated visual or colour-vision audit. No database migration, new API request, background worker, added package or new external service is required.
 
 ## Recommendation
 
@@ -12,7 +28,7 @@ Colour should help someone answer one of three questions: where am I, what have 
 
 The route definitions, all page modules, shared UI tokens and reusable components were inspected. This includes public and signed-in social views, project workspaces, calendars, templates, marketplace, quotes, sales, money, settings, integrations, support and feed administration. Source findings below are distinguished from proposed behaviour. Public pages were also inspected in the live browser. Signed-in views were assessed from implementation and the route-render tests, not a new authenticated visual walkthrough.
 
-### Findings in the current implementation
+### Findings before this change
 
 - Mono Dark already has accessible `info`, `success`, `warning` and `danger` colours. They are used in some message notices, but many older components still use `berry` or `teal`. In this theme those two tokens are grey and near-white. As a result, errors and positive states can look much like ordinary text.
 - In `components/budget-ledger.tsx`, a negative remaining budget uses `text-berry`. In `pages/sales.tsx`, an overdue amount uses the same token. These are particularly valuable places to add a clear exception colour and a visible label.
@@ -67,7 +83,7 @@ Ratios are calculated for opaque foreground colours against the current field ba
 | Support, Help, About and Privacy | Mostly neutral. Blue underlined links and selected search results; semantic warnings only when necessary. | Long-form reading benefits from restraint. No decorative colour panels or catchline headings. |
 | Shared dialogs, forms and errors | Consistent semantic icon, short label and recovery action. Preserve visible focus outlines and sufficient field contrast. | Fixes the same problem across many pages through shared components, including the older grey error labels. |
 
-## Implementation after approval
+## Implementation approach
 
 1. **Status clarity first.** Update shared query/mutation feedback, upload errors, over-budget balances and overdue sales. Use dedicated status tokens with visible words/icons. Do not globally recolour `berry` or `teal`.
 2. **One interaction accent.** Add an `interactive` token, selected-state class and focus treatment; apply them to navigation, selected feed actions, filters and unread markers. Keep white primary buttons in the first pass. No additional setting or colour picker is needed.

@@ -59,9 +59,9 @@ export function SaveButton({ kind, id }: { kind: 'posts' | 'listings' | 'events'
         setBusy(true)
         void state.save(kind, id).finally(() => setBusy(false))
       }}
-      className="inline-flex min-h-10 items-center gap-1.5 text-sm"
+      className="ui-reaction inline-flex min-h-10 items-center gap-1.5 text-sm"
     >
-      <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />
+      <Bookmark size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
       {saved ? 'Saved' : 'Save'}
     </button>
   )
@@ -257,23 +257,4 @@ export function EmptyPublic({
     </div>
   )
 }
-export function MoreButton({
-  hasNext,
-  loading,
-  onClick,
-}: {
-  hasNext: boolean
-  loading: boolean
-  onClick: () => void
-}) {
-  return hasNext ? (
-    <button
-      type="button"
-      className="ui-button ui-button--secondary mt-5"
-      disabled={loading}
-      onClick={onClick}
-    >
-      {loading ? 'Loading…' : 'Load more'}
-    </button>
-  ) : null
-}
+export { InfiniteLoadMore as MoreButton } from '../infinite-load-more'

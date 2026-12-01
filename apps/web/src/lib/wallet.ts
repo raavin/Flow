@@ -380,6 +380,7 @@ export async function updateWalletEntry(
     [
       editRows(['wallet'], entryId, {
         ...input,
+        _pending: true,
         counterpartyLabel: input.counterparty,
         totalCents: input.amountCents,
         subtotalCents: input.amountCents,

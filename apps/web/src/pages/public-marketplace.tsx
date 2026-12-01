@@ -29,7 +29,7 @@ export function PublicListingList({
   const query = useInfiniteQuery({
     queryKey: ['public-listings', options],
     initialPageParam: undefined as ReturnType<typeof browseCursor>,
-    queryFn: ({ pageParam }) => browseFlow<PublicListing>('listings', { ...options, ...pageParam }),
+    queryFn: ({ pageParam, signal }) => browseFlow<PublicListing>('listings', { ...options, ...pageParam }, signal),
     getNextPageParam: browseCursor,
   })
   const rows = (query.data?.pages.flat() ?? []).filter((item) => item.id !== options.exclude)
@@ -37,7 +37,7 @@ export function PublicListingList({
   return (
     <>
       {related && <h2 className="mb-3 font-semibold">More from this seller</h2>}
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       <div className="public-listings">
         {rows.map((l, i) => (
           <PublicListingCard key={l.id} listing={l} eager={i < 2} />
@@ -46,11 +46,7 @@ export function PublicListingList({
       {!related && !query.isPending && !query.isError && !rows.length && (
         <EmptyPublic title="No listings found">Try another category or search.</EmptyPublic>
       )}
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} resetKey={JSON.stringify(options)} automatic={!related} />
     </>
   )
 }
@@ -128,15 +124,15 @@ export function PublicListingReviews({ listingId }: { listingId: string }) {
   const query = useInfiniteQuery({
     queryKey: ['public-reviews', listingId],
     initialPageParam: undefined as ReturnType<typeof browseCursor>,
-    queryFn: ({ pageParam }) =>
-      browseFlow<PublicReview>('reviews', { id: listingId, ...pageParam }),
+    queryFn: ({ pageParam, signal }) =>
+      browseFlow<PublicReview>('reviews', { id: listingId, ...pageParam }, signal),
     getNextPageParam: browseCursor,
   })
   const rows = query.data?.pages.flat() ?? []
   return (
     <section className="public-panel mt-6">
       <h2 className="font-semibold">Reviews</h2>
-      <QueryFeedback query={query} />
+      <QueryFeedback query={query} nextPageErrorHandled />
       {rows.length
         ? rows.map((r) => (
             <article key={r.id} className="border-b border-border py-4 text-sm">
@@ -155,11 +151,7 @@ export function PublicListingReviews({ listingId }: { listingId: string }) {
           ))
         : !query.isPending &&
           !query.isError && <p className="mt-3 text-sm text-ink/60">No reviews yet.</p>}
-      <MoreButton
-        hasNext={query.hasNextPage}
-        loading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <MoreButton query={query} automatic={false} />
     </section>
   )
 }

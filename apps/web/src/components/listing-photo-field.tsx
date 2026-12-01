@@ -190,7 +190,7 @@ export function ListingPhotoField({
       <p className="text-xs text-ink/65">JPG, PNG or WebP · up to 10 MB each</p>
       {listingId && images.isPending && <p role="status">Loading photos…</p>}
       {images.isError && (
-        <p role="alert">
+        <p role="alert" className="text-danger">
           Photos could not load.{' '}
           <button type="button" className="underline" onClick={() => void images.refetch()}>
             Try again
@@ -198,7 +198,7 @@ export function ListingPhotoField({
         </p>
       )}
       {(error || remove.error) && (
-        <p role="alert" className="text-sm text-berry">
+        <p role="alert" className="text-sm text-danger">
           {error || featureError(remove.error)}
         </p>
       )}

@@ -516,7 +516,7 @@ export function ListingDetailView({
         <AppCard>
           <ListingGallery images={images} title={listing.title} />
           {imagesQuery.isError && (
-            <p role="alert" className="mt-3 text-sm">
+            <p role="alert" className="mt-3 text-sm text-danger">
               Some photos could not load.{' '}
               <button onClick={() => void imagesQuery.refetch()} className="underline">
                 Try again
@@ -606,7 +606,7 @@ export function ListingDetailView({
               </p>
             )}
             {projectOpen && projectsQuery.isError && (
-              <p role="alert" className="text-sm">
+              <p role="alert" className="text-sm text-danger">
                 Could not load projects.{' '}
                 <button onClick={() => void projectsQuery.refetch()} className="underline">
                   Try again
@@ -745,7 +745,7 @@ export function ListingDetailView({
                 {moneyNotice}
               </p>
             )}
-            {addToCartMutation.error && <p role="alert">{featureError(addToCartMutation.error)}</p>}
+            {addToCartMutation.error && <p role="alert" className="text-danger">{featureError(addToCartMutation.error)}</p>}
             {budgetOpen && (
               <AppDialog title="Add to budget" onClose={() => setBudgetOpen(false)}>
                 {listing.currency_code !== 'AUD' && (

@@ -49,7 +49,7 @@ export function PostSafety({ postId, authorId }: { postId: string; authorId: str
       <button type="button" className="block min-h-11" onClick={() => setReport(true)}>
         Report post
       </button>
-      {change.isError && <p role="alert">Could not save. Try again.</p>}
+      {change.isError && <p role="alert" className="text-danger">Could not save. Try again.</p>}
       {report && (
         <AppDialog title="Report post" onClose={() => setReport(false)}>
           {change.data === 'report' ? (

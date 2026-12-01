@@ -1,3 +1,4 @@
+import { StatusIndicator } from './status-indicator'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AppButton, AppSelect } from '@superapp/ui'
@@ -37,7 +38,7 @@ export function FeedControls() {
         stays in date order.
       </p>
       {f.error && (
-        <p role="alert">
+        <p role="alert" className="text-danger">
           {f.error}{' '}
           <button type="button" className="underline" onClick={f.retry}>
             Reload preferences
@@ -291,7 +292,7 @@ export function FeedControls() {
           )}
         </div>
       </fieldset>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status"><StatusIndicator tone="success">{notice}</StatusIndicator></p>}
       <Link to="/help" hash="feed" className="inline-flex min-h-11 items-center underline">
         How feeds and trending work
       </Link>

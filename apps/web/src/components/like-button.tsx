@@ -17,14 +17,14 @@ export function LikeButton({
   })
   const contents = (
     <>
-      <Heart size={17} fill={post.viewerLiked ? 'currentColor' : 'none'} />
+      <Heart size={17} aria-hidden="true" fill={post.viewerLiked ? 'currentColor' : 'none'} />
       <span>
         {post.likes} {post.likes === 1 ? 'like' : 'likes'}
       </span>
     </>
   )
   const className =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm disabled:opacity-60'
+    'ui-reaction inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm disabled:opacity-60'
   if (!session)
     return (
       <Link to="/signin" search={{ returnTo: `/post/${post.id}` }} className={className}>
@@ -44,7 +44,7 @@ export function LikeButton({
         {contents}
       </button>
       {mutation.isError && (
-        <span className="text-xs text-berry" role="alert">
+        <span className="text-xs text-danger" role="alert">
           Couldn’t save your like. Try again.
         </span>
       )}

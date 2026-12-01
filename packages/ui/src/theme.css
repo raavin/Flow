@@ -9,6 +9,7 @@
     --color-on-accent: 255 255 255;
     --color-muted: 102 102 102;
     --color-danger: 185 28 28;
+    --color-interactive: 29 78 216;
     --color-info: 37 99 235;
     --color-info-surface: 239 246 255;
     --color-info-border: 191 219 254;
@@ -1478,6 +1479,7 @@
     --color-page-mid: 18 18 18;
     --color-page-bottom: 18 18 18;
     --color-danger: 252 165 165;
+    --color-interactive: 147 197 253;
     --color-info: 147 197 253;
     --color-info-surface: 23 37 54;
     --color-info-border: 56 78 104;
@@ -1509,4 +1511,31 @@
   [data-theme="mono-dark"] :is(.text-ink\/30,.text-ink\/35,.text-ink\/40,.text-ink\/45) {
     color: rgb(var(--color-muted));
   }
+}
+
+/* Colour explains state; ordinary text, amounts, surfaces and primary actions stay neutral. */
+@layer components {
+  .ui-status { display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; font-weight: 500; line-height: 1.35; vertical-align: middle; }
+  .ui-status > svg { flex: none; }
+  .ui-status--neutral { color: rgb(var(--color-muted)); }
+  .ui-status--info { color: rgb(var(--color-info)); }
+  .ui-status--success { color: rgb(var(--color-success)); }
+  .ui-status--warning { color: rgb(var(--color-warning)); }
+  .ui-status--danger { color: rgb(var(--color-danger)); }
+  .ui-unread { display: inline-flex; align-items: center; gap: 6px; color: rgb(var(--color-interactive)); font-size: .75rem; font-weight: 600; }
+  .ui-unread-dot { display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; }
+  .ui-reaction[aria-pressed="true"] { color: rgb(var(--color-interactive)); }
+  .ui-tab--active { color: rgb(var(--color-interactive)); border-color: currentColor; }
+  :is([data-theme="mono"], [data-theme="mono-dark"]) .ui-nav-link--active { border-left-color: rgb(var(--color-interactive)); }
+  :is([data-theme="mono"], [data-theme="mono-dark"]) .ui-nav-link--active > svg { color: rgb(var(--color-interactive)); }
+  :is([data-theme="mono"], [data-theme="mono-dark"]) :is(.ui-chip-toggle--active, .ui-button[aria-pressed="true"]) {
+    color: rgb(var(--color-interactive));
+    background: rgb(var(--color-info-surface));
+    border-color: rgb(var(--color-interactive));
+  }
+  :is([data-theme="mono"], [data-theme="mono-dark"]) :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--color-interactive));
+    outline-offset: 3px;
+  }
+  :is([data-theme="mono"], [data-theme="mono-dark"]) :is(input[type="checkbox"], input[type="radio"]) { accent-color: rgb(var(--color-interactive)); }
 }
