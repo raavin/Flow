@@ -203,8 +203,9 @@ it('opens the compact app menu, navigates and restores the page after closing', 
     'aria-current',
     'page',
   )
-  for (const name of ['Profile', 'Integrations', 'Support'])
+  for (const name of ['Profile', 'Support'])
     expect(within(dialog).getByRole('link', { name })).toBeVisible()
+  expect(within(dialog).queryByRole('link', { name: 'Integrations' })).toBeNull()
   expect(within(dialog).getByRole('button', { name: 'Personal' })).toBeVisible()
   expect(within(dialog).getByRole('combobox', { name: 'Theme' })).toBeVisible()
   fireEvent.click(within(navigation).getByRole('link', { name: 'Money' }))
@@ -509,4 +510,13 @@ it('keeps activity scoped to the project when leaving a budget allocation', asyn
   await openPage('/app/budgets?view=allocation%3Asample-food')
   const nav = screen.getByRole('navigation', { name: 'Money views' })
   await waitFor(() => expect(within(nav).getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/app/wallet?projectId=sample-party'))
+})
+
+
+it('redirects old integrations bookmarks to the working profile settings', async () => {
+  const { router, main } = await openPage('/app/integrations')
+  expect(router.state.location.pathname).toBe('/app/settings')
+  expect(within(main).getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+  expect(within(main).queryByText('Manage connections')).toBeNull()
+  expect(within(main).queryByRole('heading', { name: 'Preferences' })).toBeNull()
 })

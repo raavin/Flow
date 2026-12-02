@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { lazy, Suspense } from 'react'
 import { ListingImage } from '@/components/listing-image'
 import { DeferredSection } from '@/components/deferred-section'
@@ -108,13 +109,7 @@ const ListingPublicEvents = lazy(() =>
   import('./public-events').then((m) => ({ default: m.ListingPublicEvents })),
 )
 
-function AvatarBadge({ label }: { label: string }) {
-  return (
-    <div className="ui-avatar-badge h-8 w-8 text-sm shrink-0">
-      {label.slice(0, 1).toUpperCase()}
-    </div>
-  )
-}
+
 
 // ─── Reviews list ─────────────────────────────────────────────────────────────
 
@@ -164,7 +159,7 @@ function ReviewsList({
         <div key={review.id} className="space-y-3">
           {/* Reviewer message */}
           <div className="flex gap-3">
-            <AvatarBadge label={review.reviewerDisplayName || review.reviewerHandle || '?'} />
+            <ProfileAvatar profileId={review.reviewerId} label={review.reviewerDisplayName || review.reviewerHandle || '?'} size={32} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm text-ink/55">
                 <span className="font-extrabold text-ink">
@@ -183,7 +178,7 @@ function ReviewsList({
           {/* Seller reply */}
           {review.responseBody ? (
             <div className="flex gap-3 pl-6">
-              <AvatarBadge label="S" />
+              <ProfileAvatar profileId={review.sellerId} label="Seller" size={32} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-sm text-ink/55">
                   <span className="font-extrabold text-ink">Shop owner</span>
@@ -200,7 +195,7 @@ function ReviewsList({
           ) : isSeller && showRespondButton ? (
             respondingTo === review.id ? (
               <div className="flex gap-3 pl-6">
-                <AvatarBadge label="S" />
+                <ProfileAvatar profileId={review.sellerId} label="Seller" size={32} />
                 <div className="min-w-0 flex-1 space-y-2">
                   <AppTextarea
                     value={responseText}
@@ -996,9 +991,7 @@ export function SellerProfilePage() {
       {/* Seller card */}
       <AppCard className="space-y-4">
         <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-start sm:text-left">
-          <div className="ui-avatar-badge h-16 w-16 shrink-0 text-xl">
-            {(profile?.businessName ?? '?')[0].toUpperCase()}
-          </div>
+          <ProfileAvatar profileId={sellerId} label={profile?.businessName || '?'} size={64} eager />
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-semibold text-ink">
               {profile?.businessName ??

@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
 const DiscoverFeed = lazy(() =>
   import('@/components/discover-feed').then((m) => ({
@@ -262,9 +263,12 @@ export function PublicProfilePage() {
         <>
           <div className="public-panel mb-6">
             <div className="public-page-head">
-              <div>
+              <div className="flex min-w-0 items-center gap-3">
+                <ProfileAvatar profileId={person.id} label={person.name || person.handle || '?'} size={64} eager />
+                <div>
                 <h1>{person.name || person.handle}</h1>
                 <p>@{person.handle}</p>
+                </div>
               </div>
               <AccountAction
                 destination={`/app/messages/profile/${person.id}`}

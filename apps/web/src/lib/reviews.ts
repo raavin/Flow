@@ -19,7 +19,6 @@ type ReviewRow = {
   social_profiles?: {
     handle: string | null
     display_name: string | null
-    avatar_path: string | null
   } | null
 }
 
@@ -41,16 +40,26 @@ function rowToReview(row: ReviewRow): ListingReview {
     updatedAt: row.updated_at,
     reviewerHandle: row.social_profiles?.handle ?? null,
     reviewerDisplayName: row.social_profiles?.display_name ?? null,
-    reviewerAvatarPath: row.social_profiles?.avatar_path ?? null,
+    reviewerAvatarPath: null,
   }
 }
 
 const REVIEW_SELECT = `
   id, listing_id, order_id, reviewer_id, seller_id, rating, body,
   response_body, response_at, conversation_thread_id, conversation_message_id,
-  is_visible, created_at, updated_at,
-  social_profiles!reviewer_id ( handle, display_name, avatar_path )
+  is_visible, created_at, updated_at
 `
+
+// Reviewer foreign keys point to private profiles, not social_profiles. Fetch only
+// public identity fields in a separate batch; profile images use the avatar reader.
+async function withReviewers(rows: ReviewRow[]): Promise<ListingReview[]> {
+  const ids = [...new Set(rows.map((row) => row.reviewer_id))]
+  if (!ids.length || !supabase) return []
+  const { data, error } = await supabase.from('social_profiles').select('id,handle,display_name').in('id', ids)
+  if (error) throw error
+  const people = new Map((data ?? []).map((person) => [person.id, person]))
+  return rows.map((row) => rowToReview({ ...row, social_profiles: people.get(row.reviewer_id) ?? null }))
+}
 
 export async function fetchListingReviews(listingId: string): Promise<ListingReview[]> {
   if (!supabase) return []
@@ -61,7 +70,7 @@ export async function fetchListingReviews(listingId: string): Promise<ListingRev
     .eq('is_visible', true)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return ((data as unknown as ReviewRow[]) ?? []).map(rowToReview)
+  return withReviewers((data as unknown as ReviewRow[]) ?? [])
 }
 
 export async function fetchSellerReviews(sellerId: string, limit = 6): Promise<ListingReview[]> {
@@ -74,7 +83,7 @@ export async function fetchSellerReviews(sellerId: string, limit = 6): Promise<L
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error
-  return ((data as unknown as ReviewRow[]) ?? []).map(rowToReview)
+  return withReviewers((data as unknown as ReviewRow[]) ?? [])
 }
 
 export async function checkCanReview(

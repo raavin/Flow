@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { BrowsingProvider } from '@/hooks/useBrowsing'
 import { AccountError } from './account-error'
 import { appDestination, publicDestination } from '@/lib/navigation'
@@ -23,7 +24,6 @@ import {
   MessageCircleMore,
   Menu,
   Palette,
-  Plug,
   Search,
   ShoppingBag,
   Wallet,
@@ -155,7 +155,6 @@ function AppLayout() {
       label: profile?.active_mode === 'business' ? 'Profile & Admin' : 'Profile',
       icon: CircleUserRound,
     },
-    { to: '/app/integrations', label: 'Integrations', icon: Plug },
     { to: '/app/support', label: 'Support', icon: CircleHelp },
   ] as const
 
@@ -310,7 +309,7 @@ function AppLayout() {
                     'ui-nav-link ui-nav-link--active !min-h-11 !flex-row !justify-start !gap-3 !px-3 !text-sm !text-left',
                 }}
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                {to === '/app/settings' ? <ProfileAvatar profileId={session.user.id} label={`${profile.first_name} ${profile.last_name}`.trim()} size={24} eager /> : <Icon className="h-5 w-5 shrink-0" />}
                 <span className="text-sm">{label}</span>
               </Link>
             ))}

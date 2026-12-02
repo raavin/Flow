@@ -19,6 +19,29 @@
     "route": "/app/settings"
   },
   {
+    "id": "profile-image",
+    "slug": "profile-image",
+    "title": "Profile photo and colour",
+    "summary": "Add a photo or choose a colour for your initials.",
+    "body": "Open Profile → Profile image. Choose a JPG, PNG or WebP photo up to 10 MB, adjust the crop and select Save image. Only the resized square image is uploaded. Remove photo returns to your initials. Under Colour without a photo, choose Automatic or a colour and select Save colour. Automatic gives your account a consistent colour; adding or removing a photo keeps your colour choice. Profile images follow the existing profile visibility and blocking settings. Hiding your profile excludes it from public browsing, rather than hiding it from every signed-in member.",
+    "route": "/app/settings",
+    "tags": [
+      "profile",
+      "photos",
+      "settings"
+    ],
+    "keywords": [
+      "avatar",
+      "icon",
+      "colour",
+      "color",
+      "initials",
+      "picture",
+      "upload",
+      "crop"
+    ]
+  },
+  {
     "id": "feed-preferences",
     "slug": "feed-preferences",
     "title": "Choose your feed",

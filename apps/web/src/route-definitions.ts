@@ -1,6 +1,6 @@
 // Keep paths/search validation eager; view code is fetched only on navigation or intent preload.
 import { signInDestination } from '@/lib/navigation'
-import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
+import { createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import { appRoute, rootRoute } from '@/components/layout'
 
 export const templateEditorRoute = createRoute({
@@ -72,7 +72,7 @@ export const homeRoute = createRoute({
 export const integrationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'integrations',
-  component: lazyRouteComponent(() => import('@/pages/integrations'), 'IntegrationsPage'),
+  beforeLoad: () => { throw redirect({ to: '/app/settings', replace: true }) },
 })
 
 export const jobsRoute = createRoute({

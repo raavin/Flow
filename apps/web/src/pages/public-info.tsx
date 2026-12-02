@@ -32,7 +32,7 @@ export function PublicPrivacyPage() {
       <h2>Your private work</h2>
       <p>
         Direct messages, private and followers-only posts, projects, calendars, budgets, receipts,
-        sales records and integrations require sign-in and permission. Sharing a public post about a
+        sales records require sign-in and permission. Sharing a public post about a
         project does not share the project.
       </p>
       <h2>Browser saves</h2>

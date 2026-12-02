@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { InfiniteLoadMore } from '@/components/infinite-load-more'
 import { UnreadIndicator } from '@/components/status-indicator'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
@@ -601,7 +602,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
               className="ui-panel ui-panel--surface flex w-full items-center gap-3 text-left transition hover:-translate-y-0.5"
               onClick={() => setComposerOpen(true)}
             >
-              <AvatarBadge label={profile?.first_name || 'Y'} />
+              <ProfileAvatar profileId={session?.user.id} label={`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'You'} eager />
               <div className="min-w-0 flex-1">
                 <p className="text-base font-bold text-ink/65">Write a post…</p>
               </div>
@@ -651,7 +652,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     className={`ui-feed-row ${index >= 3 ? 'flow-deferred-row' : ''}`}
                   >
                     <div className="flex gap-3">
-                      <AvatarBadge label={post.author?.display_name || 'U'} />
+                      <ProfileAvatar profileId={post.author_id} label={post.author?.display_name || post.author?.handle || 'User'} />
                       <div className="relative min-w-0 flex-1">
                         <div className="absolute right-0 top-0">
                           {post.content_kind !== 'note' && post.content_kind !== 'update' && (
@@ -1749,7 +1750,7 @@ export function PostDetailPage() {
       {postQuery.data?.post ? (
         <AppCard className="space-y-4">
           <div className="flex items-center gap-3">
-            <AvatarBadge label={postQuery.data.post.author?.display_name || 'U'} />
+            <ProfileAvatar profileId={postQuery.data.post.author_id} label={postQuery.data.post.author?.display_name || postQuery.data.post.author?.handle || 'User'} eager />
             <div>
               <p className="text-xl font-extrabold text-ink">
                 {postQuery.data.post.author?.display_name || 'User'}
@@ -1876,7 +1877,8 @@ export function PostDetailPage() {
         )}
         {(postQuery.data?.replies ?? []).map((reply) => (
           <AppPanel key={reply.id} className="space-y-2">
-            <p className="text-sm font-bold text-ink/60">
+            <p className="flex items-center gap-2 text-sm font-bold text-ink/60">
+              <ProfileAvatar profileId={reply.author_id} label={reply.author?.display_name || reply.author?.handle || 'User'} size={32} />
               {reply.author?.display_name || reply.author?.handle || 'User'} ·{' '}
               {timeAgo(reply.created_at)}
             </p>
@@ -1963,7 +1965,7 @@ export function SocialProfilePage() {
       <AppCard className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex gap-3">
-            <AvatarBadge label={profileQuery.data?.profile?.display_name || 'U'} />
+            <ProfileAvatar profileId={profileId} label={profileQuery.data?.profile?.display_name || profileQuery.data?.profile?.handle || 'User'} size={64} eager />
             <div>
               <h2 className="ui-section-title text-2xl">
                 {profileQuery.data?.profile?.display_name || 'User'}
@@ -2108,7 +2110,7 @@ export function TopicFeedPage() {
 }
 
 export function DmInboxPage() {
-  const { session, profile } = useAppStore()
+  const { session } = useAppStore()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const threadsQuery = useQuery({
@@ -2186,7 +2188,7 @@ export function DmInboxPage() {
             params={{ threadId: thread.id }}
             className="flex items-center gap-3"
           >
-            <AvatarBadge label={thread.title || profile?.first_name || 'D'} />
+            <ProfileAvatar label={thread.title || 'Direct message'} />
             <div>
               <p className={thread.unread > 0 ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
               <p className="line-clamp-1 text-sm text-ink/65">
@@ -2503,9 +2505,6 @@ export function DmThreadPage() {
   )
 }
 
-function AvatarBadge({ label }: { label: string }) {
-  return <div className="ui-avatar-badge">{label.slice(0, 1).toUpperCase()}</div>
-}
 
 function ActionButton({
   icon,
