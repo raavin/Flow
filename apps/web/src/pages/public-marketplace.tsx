@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -172,12 +173,15 @@ export function PublicSellerPage() {
         <>
           <div className="public-panel mb-6">
             <div className="public-page-head">
-              <div>
+              <div className="flex min-w-0 items-center gap-3">
+                <ProfileAvatar profileId={s.id} label={s.name || s.handle || '?'} size={64} eager />
+                <div>
                 <h1>{s.name || s.handle}</h1>
                 <p>
                   {s.category}
                   {s.service_area ? ` · ${s.service_area}` : ''}
                 </p>
+                </div>
               </div>
               <Link
                 to="/people/$profileId"

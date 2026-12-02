@@ -111,6 +111,7 @@ beforeEach(() => {
         error: null,
       }
     if (name === 'discovery_posts') return { data: [post], error: null }
+    if (name === 'get_profile_photos') return { data: [], error: null }
     if (name !== 'browse_flow') throw new Error('Visitors must not mutate server data')
     const options = args.p_options as Record<string, unknown>
     const data =
@@ -199,7 +200,7 @@ it('saves locally without a server write and reads it after reopening Saved', as
   await open(`/post/${postId}`)
   fireEvent.click(await screen.findByRole('button', { name: 'Save post' }))
   await waitFor(() => expect(getVisitorState().posts).toEqual([postId]))
-  expect(mocks.rpc.mock.calls.every(([name]) => name === 'browse_flow')).toBe(true)
+  expect(mocks.rpc.mock.calls.every(([name]) => ['browse_flow', 'get_profile_photos'].includes(name))).toBe(true)
   cleanup()
   await open('/saved')
   expect(await screen.findByText('A public conversation')).toBeInTheDocument()
@@ -240,7 +241,7 @@ it('offers visitor discovery controls, keeps writes local and supports undo afte
   await waitFor(() => expect(getLocalFeedPreferences().preferences.hidden_posts).toEqual([]))
   expect(
     mocks.rpc.mock.calls.every(([name]) =>
-      ['browse_flow', 'discovery_candidates', 'discovery_posts'].includes(name),
+      ['browse_flow', 'discovery_candidates', 'discovery_posts', 'get_profile_photos'].includes(name),
     ),
   ).toBe(true)
 })

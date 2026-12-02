@@ -11,6 +11,7 @@ const project = {
   budget_cents: 50000,
 }
 const rows: Record<string, Record<string, unknown>[]> = {
+  profiles: [{ id: 'audit-owner', avatar_path: null, avatar_colour: null }],
   money_budget_settings: [{ owner_id: 'audit-owner', budget_cents: 200000 }],
   budget_funds: [{ id: 'sample-personal', name: 'Personal', budget_cents: 80000 }],
   project_budget_limits: [

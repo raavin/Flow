@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { isPendingRecord } from '@/lib/optimistic'
 import { WorkStatus } from '@/components/work-status'
 import { AppDialog } from '@/components/app-dialog'
@@ -1365,9 +1366,7 @@ function FlowMessageCard({ message }: { message: CoordinationMessage }) {
   return (
     <div className="ui-feed-row rounded-[28px] border border-surface/70 bg-surface/90 shadow-[var(--shadow-card)]">
       <div className="flex gap-3">
-        <div className="ui-avatar-badge">
-          {(message.author?.displayName || message.author?.handle || 'U').slice(0, 1).toUpperCase()}
-        </div>
+        <ProfileAvatar profileId={message.authorId} label={message.author?.displayName || message.author?.handle || 'User'} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-ink/55">
             <span className="font-extrabold text-ink">{message.author?.displayName || 'User'}</span>

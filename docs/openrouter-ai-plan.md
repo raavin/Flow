@@ -2,6 +2,8 @@
 
 Status: planned; this document does not enable AI or change the running app.
 
+Update, 2 December 2026: Integrations is hidden while no working connection is available; its old URL redirects to Profile. Restore the setup destination only when an end-to-end connection is ready. The future location remains Integrations, and AI controls remain hidden until configured.
+
 Updated: 28 November 2026. Repository baseline: `66911c4` on `main`.
 
 ## Purpose and product decisions

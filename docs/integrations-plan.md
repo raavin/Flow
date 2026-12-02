@@ -1,5 +1,7 @@
 # Integrations Framework Plan
 
+Current status, 2 December 2026: historical proposal and prototype notes, not a list of working features. Integrations navigation and inactive connection preferences are hidden; old links redirect to Profile. There are no active external connections and no deployed Edge Functions in the linked project. OAuth handlers remain disabled. See [the current audit](plans/profile-images-and-placeholders.md) before reusing any prototype code.
+
 ## Context
 
 The app has a complete commerce model (`commerce_orders`, `financial_transactions`, `place_order_from_cart()`) but payments are mocked (`payment_provider = 'mock'`), there's no way to connect real payment providers, no accounting sync, and no API surface for Shiftly (the sister staff scheduling app) to read or write data. There's a placeholder `integrations text[]` column on `profiles` that has never been used.

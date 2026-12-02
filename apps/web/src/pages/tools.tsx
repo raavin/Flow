@@ -4,7 +4,7 @@ import { MarketplaceViews } from '@/components/section-views'
 import { PrivacySettings } from '@/components/privacy-settings'
 import { BusinessSettings } from '@/components/business-settings'
 import { QueryFeedback, MutationFeedback } from '@/components/request-feedback'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -30,6 +30,8 @@ import { fetchMarketplaceProjects } from '@/lib/marketplace'
 import { universalSearch } from '@/lib/search'
 import { updateProfileSettings } from '@/lib/profile'
 import { fetchSocialProfile } from '@/lib/social'
+
+const ProfilePhotoEditor = lazy(() => import('@/components/profile-photo-editor'))
 
 export function CategoryBrowsePage() {
   const { category } = categoryBrowseRoute.useParams()
@@ -390,7 +392,6 @@ export function SettingsPage() {
   const [lastName, setLastName] = useState(profile?.last_name ?? '')
   const [location, setLocation] = useState(profile?.location ?? '')
   const [timeZone, setTimeZone] = useState(profile?.time_zone ?? 'Australia/Sydney')
-  const [integrations, setIntegrations] = useState<string[]>(profile?.integrations ?? [])
   const [bio, setBio] = useState('')
   const [handle, setHandle] = useState('')
 
@@ -408,7 +409,7 @@ export function SettingsPage() {
         lastName,
         location,
         timeZone,
-        integrations,
+        integrations: profile?.integrations ?? [],
         bio,
         handle: handle.trim() || undefined,
       })
@@ -425,6 +426,9 @@ export function SettingsPage() {
     <div className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
       <AppCard className="space-y-4">
         <SectionHeading level={1} title="Profile" />
+        {session && <Suspense fallback={<p className="text-sm text-muted">Loading profile image…</p>}>
+          <ProfilePhotoEditor key={session.user.id} userId={session.user.id} name={`${firstName} ${lastName}`.trim() || handle || 'You'} />
+        </Suspense>}
         <FieldLabel>
           First name
           <AppInput
@@ -493,43 +497,6 @@ export function SettingsPage() {
         <MutationFeedback mutation={mutation} success="Profile saved." />
       </AppCard>
 
-      <AppCard className="space-y-4">
-        <SectionHeading title="Preferences" />
-        <p className="text-sm text-ink/65">
-          Features you want to use. Save changes with your profile.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {['calendar', 'contacts', 'notifications'].map((item) => (
-            <button
-              key={item}
-              aria-pressed={integrations.includes(item)}
-              onClick={() =>
-                setIntegrations((current) =>
-                  current.includes(item)
-                    ? current.filter((value) => value !== item)
-                    : [...current, item],
-                )
-              }
-              className={
-                integrations.includes(item)
-                  ? 'ui-chip-toggle ui-chip-toggle--active'
-                  : 'ui-chip-toggle ui-chip-toggle--inactive'
-              }
-            >
-              {item.charAt(0).toUpperCase() + item.slice(1)}
-            </button>
-          ))}
-        </div>
-        {
-          <AppPanel tone="surface" className="text-sm text-ink/65">
-            These preferences do not connect external accounts. Manage external accounts in
-            Connections.
-            <Link to="/app/integrations" className="mt-2 block underline">
-              Manage connections
-            </Link>
-          </AppPanel>
-        }
-      </AppCard>
       <BusinessSettings />
       <AppCard className="space-y-3">
         <SectionHeading title="Feed" />

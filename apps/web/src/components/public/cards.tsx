@@ -1,3 +1,4 @@
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { LikeButton } from '@/components/like-button'
 import { ReflowButton } from '@/components/reflow-button'
 import { ListingImage } from '@/components/listing-image'
@@ -91,9 +92,7 @@ export function ShareButton({ path }: { path: string }) {
 export function PersonLink({ person }: { person: PublicPerson }) {
   return (
     <Link to="/people/$profileId" params={{ profileId: person.id }} className="public-person">
-      <span className="public-avatar" aria-hidden="true">
-        {(person.name || person.handle || '?')[0].toUpperCase()}
-      </span>
+      <ProfileAvatar profileId={person.id} label={person.name || person.handle || '?'} size={40} />
       <span className="min-w-0">
         <strong className="block text-sm">{person.name || person.handle}</strong>
         <span className="text-xs text-ink/60">@{person.handle}</span>
@@ -131,10 +130,10 @@ export function PublicPostCard({
         <Link
           to="/people/$profileId"
           params={{ profileId: post.author.id }}
-          className="public-avatar"
+          className="shrink-0"
           aria-label={`View ${post.author.name || post.author.handle}`}
         >
-          {(post.author.name || post.author.handle || '?')[0].toUpperCase()}
+          <ProfileAvatar profileId={post.author.id} label={post.author.name || post.author.handle || '?'} size={40} eager={eager} />
         </Link>
         <div className="min-w-0 flex-1">
           <Link

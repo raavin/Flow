@@ -4,6 +4,7 @@ Start here when reviewing Flow's planned work. These are proposals unless marked
 
 | Plan | Status | Scope |
 | --- | --- | --- |
+| [Profile images and unfinished features](profile-images-and-placeholders.md) | Profile images implemented; cleanup decisions recorded | Photos, automatic/chosen avatar colours, hidden Integrations, and remaining sample/prototype findings. |
 | [Scrolling and media loading](scroll-loading.md) | Implemented 1 Dec 2026 | Automatic browse pagination, request/error guards, cancellation, batched attachment URLs and deferred off-screen rendering. |
 | [Colour in Mono Dark](colour-review.md) | Implemented 1 Dec 2026 | Restrained selected/unread accent, meaningful status colours, compact financial exceptions and stable calendar/project colours. |
 | [Reflow, Discover and Trending](discovery-and-reflow.md) | Implemented; optional MMR trial available | Consistent sharing, user-controlled feed mixes, variety, momentum and low-cost ranking options. |
