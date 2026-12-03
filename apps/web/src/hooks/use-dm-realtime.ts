@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 
 /** Keep a slow safety refresh: filtered DELETE events are not supported by Realtime. */
-export function useDmRealtime(threadId: string) {
+export function useDmRealtime(threadId: string, shouldMarkRead = true) {
   const queryClient = useQueryClient()
+  const reading = useRef(shouldMarkRead)
+  reading.current = shouldMarkRead
   const [connectedThread, setConnectedThread] = useState<string | null>(null)
   useEffect(() => {
     if (!supabase) return
@@ -16,7 +18,7 @@ export function useDmRealtime(threadId: string) {
       void queryClient.invalidateQueries({ queryKey: ['dm-messages', threadId] })
     }
     const markRead = () => {
-      if (!active || document.visibilityState === 'hidden') return
+      if (!active || !reading.current || document.visibilityState === 'hidden') return
       void client.rpc('mark_dm_read', { p_thread_id: threadId }).then(({ error }) => {
         if (active && !error) void queryClient.invalidateQueries({ queryKey: ['dm-threads'] })
       })

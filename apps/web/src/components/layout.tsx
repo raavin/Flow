@@ -21,6 +21,7 @@ import {
   CircleHelp,
   CircleUserRound,
   LayoutGrid,
+  House,
   MessageCircleMore,
   Menu,
   Palette,
@@ -135,7 +136,8 @@ function AppLayout() {
 
   // Keep the common workflow in the same order in Personal and Business mode.
   const coreNavItems = [
-    { to: '/app/messages', label: 'Messages', icon: MessageCircleMore },
+    { to: '/app/messages', label: 'Home', icon: House },
+    { to: '/app/messages/dm', label: 'Messages', icon: MessageCircleMore },
     { to: '/app/projects', label: 'Projects', icon: BriefcaseBusiness },
     { to: '/app/coordination', label: 'Plans', icon: LayoutGrid },
     { to: '/app/calendar', label: 'Calendar', icon: CalendarDays },

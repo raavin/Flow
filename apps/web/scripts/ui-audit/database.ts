@@ -106,6 +106,7 @@ const rows: Record<string, Record<string, unknown>[]> = {
     },
   ],
   social_profiles: [
+    { id: 'sample-sam', handle: 'sam', display_name: 'Sam Lee', is_private: false },
     {
       id: 'audit-owner',
       handle: 'preview',
@@ -160,24 +161,15 @@ const rows: Record<string, Record<string, unknown>[]> = {
     },
   ],
   dm_threads: [
-    {
-      id: 'sample-chat',
-      owner_id: 'audit-owner',
-      title: 'Dinner planning',
-      thread_kind: 'direct',
-      linked_project_id: 'sample-party',
-      created_at: '2026-11-26T00:00:00Z',
-    },
+    { id:'sample-chat',owner_id:'audit-owner',title:'Birthday dinner',thread_kind:'project',linked_project_id:'sample-party',created_at:'2026-12-03T07:00:00Z',dm_thread_members:[{user_id:'audit-owner',muted:false},{user_id:'sample-sam',muted:false}] },
+    { id:'sample-group',owner_id:'audit-owner',title:'Weekend makers',thread_kind:'group',linked_project_id:null,created_at:'2026-12-03T06:00:00Z',dm_thread_members:[{user_id:'audit-owner',muted:false},{user_id:'sample-sam',muted:false}] },
+    { id:'sample-direct',owner_id:'audit-owner',title:'Sam Lee',thread_kind:'direct',linked_project_id:null,created_at:'2026-12-03T05:00:00Z',dm_thread_members:[{user_id:'audit-owner',muted:false},{user_id:'sample-sam',muted:false}] },
   ],
   dm_messages: [
-    {
-      id: 'sample-message',
-      thread_id: 'sample-chat',
-      author_id: 'audit-owner',
-      body: 'Let’s confirm the menu.',
-      metadata: {},
-      created_at: '2026-11-26T00:00:00Z',
-    },
+    {id:'message-3',thread_id:'sample-chat',author_id:'sample-sam',body:'Perfect. I can bring the drinks. Shall we add the shopping to the plan?',metadata:{},created_at:'2026-12-03T07:15:00Z',reply_to_id:'message-2',pinned_at:null,dm_reactions:[]},
+    {id:'message-2',thread_id:'sample-chat',author_id:'audit-owner',body:'Let’s do a shared dinner on Saturday. I’ve added the venue and the budget to the project.',metadata:{},created_at:'2026-12-03T07:12:00Z',reply_to_id:null,pinned_at:'2026-12-03T07:14:00Z',dm_reactions:[{user_id:'sample-sam',emoji:'👍'}]},
+    {id:'message-1',thread_id:'sample-chat',author_id:'sample-sam',body:'Is everyone free next Saturday? I found a nice spot for the birthday dinner.',metadata:{},created_at:'2026-12-03T07:10:00Z',reply_to_id:null,pinned_at:null,dm_reactions:[]},
+    {id:'message-4',thread_id:'sample-group',author_id:'sample-sam',body:'Does anyone want to work on the zine this weekend?',metadata:{},created_at:'2026-12-03T06:00:00Z',reply_to_id:null,pinned_at:null,dm_reactions:[]},
   ],
   marketplace_requests: [
     {
@@ -332,6 +324,8 @@ function query(table: string) {
               if (['insert', 'update', 'delete', 'upsert'].includes(String(key)))
                 throw new Error('Visual preview: saving is disabled.')
               if (['single', 'maybeSingle'].includes(String(key))) single = true
+              if (key === 'not' && args[1] === 'is' && args[2] === null) data = data.filter(row => row[String(args[0])] != null)
+              if (key === 'ilike') data = data.filter(row => String(row[String(args[0])] ?? '').toLowerCase().includes(String(args[1]).replaceAll('%','').toLowerCase()))
               if (key === 'eq') data = data.filter((row) => row[String(args[0])] === args[1])
               if (key === 'in')
                 data = data.filter((row) => (args[1] as unknown[]).includes(row[String(args[0])]))
@@ -434,16 +428,20 @@ export const supabase = {
       )
       return { data: posts.map((post) => ({ id: post.id, sort_at: post.created_at })), error: null }
     }
-    if (name === 'dm_inbox')
+    if (name === 'dm_inbox' || name === 'conversation_inbox')
       return {
         data: rows.dm_threads.map((thread) => ({
           ...thread,
           last_body: 'Let’s confirm the menu.',
           last_at: thread.created_at,
-          unread: 0,
+          unread: thread.id === 'sample-group' ? 2 : 0,
+          muted: false,
         })),
         error: null,
       }
+    if (name === 'open_project_conversation') return { data: 'sample-chat', error: null }
+    if (name === 'conversation_people') return { data: rows.social_profiles, error: null }
+    if (name === 'mark_conversation_read') return { data: null, error: null }
     if (name === 'project_invitations') return { data: [], error: null }
     if (name === 'mark_dm_read') return { data: null, error: null }
     if (name === 'search_flow')
