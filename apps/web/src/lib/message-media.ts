@@ -103,5 +103,5 @@ export function uploadDmImages(userId: string, files: File[]) {
 }
 
 export function getSignedDmImageUrls(paths: string[]) {
-  return getSignedUrls('dm-media', paths)
+  return getSignedUrls('dm-media', paths, 300, true)
 }

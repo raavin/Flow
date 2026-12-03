@@ -35,6 +35,7 @@ const CalendarPage = lazy(() =>
   import('@/pages/calendar').then((m) => ({ default: m.CalendarPage })),
 )
 const GanttPage = lazy(() => import('@/pages/gantt').then((m) => ({ default: m.GanttPage })))
+const ProjectChat = lazy(() => import('@/pages/conversations').then(m => ({ default: m.ProjectChat })))
 const MessagesFeedPage = lazy(() =>
   import('@/pages/messages').then((m) => ({ default: m.MessagesFeedPage })),
 )
@@ -272,11 +273,16 @@ export function ProjectTasksPage() {
 
 export function ProjectConversationPage() {
   const { projectId } = projectConversationRoute.useParams()
+  const [view, setView] = useState<'chat' | 'posts'>('chat')
   return (
     <ProjectShell projectId={projectId} activeTab="conversation">
-      <SourceLinks projectId={projectId} />
+      <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Conversation view">
+        <AppButton variant={view === 'chat' ? 'primary' : 'ghost'} aria-pressed={view === 'chat'} onClick={() => setView('chat')}>Chat</AppButton>
+        <AppButton variant={view === 'posts' ? 'primary' : 'ghost'} aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Posts</AppButton>
+        <SourceLinks projectId={projectId} />
+      </div>
       <Suspense fallback={<PageLoading />}>
-        <MessagesFeedPage linkedProjectId={projectId} />
+        {view === 'chat' ? <ProjectChat key={projectId} projectId={projectId} /> : <MessagesFeedPage linkedProjectId={projectId} />}
       </Suspense>
     </ProjectShell>
   )

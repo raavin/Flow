@@ -41,9 +41,13 @@ async function openPage(path: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  await waitFor(() => expect(router.state.status).toBe('idle'), { timeout: 5000 })
+  await waitFor(() => expect(router.state.status).toBe('idle'), {
+    timeout: 5000,
+  })
   const main = await screen.findByRole('main')
-  await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 5000 })
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0), {
+    timeout: 5000,
+  })
   return { main, router, queryClient }
 }
 
@@ -120,7 +124,9 @@ it('covers every registered app page', () => {
 
 it('opens a budget deep link directly and retains its selected project', async () => {
   const { router } = await openPage('/app/budgets?view=project%3Asample-party')
-  expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' })
+  expect(router.state.location.search).toMatchObject({
+    view: 'project:sample-party',
+  })
   expect(await screen.findByRole('heading', { name: 'Birthday dinner' })).toBeVisible()
 })
 
@@ -130,7 +136,10 @@ it.each(routes)('renders %s with a signed-in account and no failed data queries'
     .getQueryCache()
     .getAll()
     .filter((query) => query.state.status === 'error')
-    .map((query) => ({ key: query.queryKey, error: String(query.state.error) }))
+    .map((query) => ({
+      key: query.queryKey,
+      error: String(query.state.error),
+    }))
   expect(errors).toEqual([])
   expect(within(main).queryByText('Something went wrong!')).not.toBeInTheDocument()
   expect(within(main).queryByText('This page could not be opened')).not.toBeInTheDocument()
@@ -161,7 +170,9 @@ it('keeps the familiar sidebar and project sections visible while navigating bet
     }),
   )
   await waitFor(() => expect(queryClient.isFetching()).toBe(0))
-  const projectMenu = await screen.findByRole('navigation', { name: 'Project navigation' })
+  const projectMenu = await screen.findByRole('navigation', {
+    name: 'Project navigation',
+  })
   for (const name of [
     'Conversation',
     'Tasks',
@@ -178,7 +189,7 @@ it('keeps the familiar sidebar and project sections visible while navigating bet
     'page',
   )
   await act(() => router.navigate({ to: '/app/messages/dm' }))
-  expect(await screen.findByText('Dinner planning')).toBeVisible()
+  expect(await screen.findByText('Birthday dinner')).toBeVisible()
   expect(within(menu).getByRole('link', { name: 'Messages' })).toHaveClass('ui-nav-link--active')
   await act(() => router.navigate({ to: '/app/coordination' }))
   expect(await screen.findByRole('heading', { name: 'Plans' })).toBeVisible()
@@ -193,12 +204,14 @@ it('opens the compact app menu, navigates and restores the page after closing', 
   const dialog = await screen.findByRole('dialog', { name: 'Menu' })
   expect(trigger).toHaveAttribute('aria-expanded', 'true')
   expect(document.body.style.overflow).toBe('hidden')
-  const navigation = within(dialog).getByRole('navigation', { name: 'Main navigation' })
+  const navigation = within(dialog).getByRole('navigation', {
+    name: 'Main navigation',
+  })
   expect(
     within(navigation)
       .getAllByRole('link')
       .map((link) => link.textContent),
-  ).toEqual(['Messages', 'Projects', 'Plans', 'Calendar', 'Money', 'Marketplace'])
+  ).toEqual(['Home', 'Messages', 'Projects', 'Plans', 'Calendar', 'Money', 'Marketplace'])
   expect(within(navigation).getByRole('link', { name: 'Projects' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -278,7 +291,9 @@ it('lets the compact project chooser reach every section without leaving the pro
   )
   const currentSummary = await screen.findByLabelText('Project page: Availability')
   expect(currentSummary.closest('details')).not.toHaveAttribute('open')
-  const desktop = screen.getByRole('navigation', { name: 'Project navigation' })
+  const desktop = screen.getByRole('navigation', {
+    name: 'Project navigation',
+  })
   expect(within(desktop).getByRole('link', { name: 'People' })).toHaveClass(
     'flow-page-link--active',
   )
@@ -319,7 +334,9 @@ it('keeps owner-only budgets out of both project navigation layouts for collabor
     ownerId: 'another-owner',
   })
   await openPage('/app/projects/sample-party/notes')
-  const desktop = screen.getByRole('navigation', { name: 'Project navigation' })
+  const desktop = screen.getByRole('navigation', {
+    name: 'Project navigation',
+  })
   expect(within(desktop).queryByRole('link', { name: 'Budget' })).not.toBeInTheDocument()
   const summary = screen.getByLabelText('Project page: Notes')
   fireEvent.click(summary)
@@ -332,7 +349,9 @@ it('combines project budgets, allocations and costs in one navigable table', asy
   const { main } = await openPage('/app/projects/sample-party/budget')
   const table = within(main).getByRole('region', { name: 'Budget breakdown' })
   expect(
-    within(table).getByRole('button', { name: 'Edit budget for Birthday dinner' }),
+    within(table).getByRole('button', {
+      name: 'Edit budget for Birthday dinner',
+    }),
   ).toBeInTheDocument()
   fireEvent.click(within(table).getByRole('button', { name: 'Open Food budget' }))
   expect(await within(main).findByRole('heading', { name: 'Food' })).toBeInTheDocument()
@@ -345,11 +364,19 @@ it('drills from overall funds to groups and projects and supports browser back',
   const { main, router } = await openPage('/app/budgets')
   fireEvent.click(within(main).getByRole('button', { name: 'Open Personal budget' }))
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }),
+    expect(router.state.location.search).toMatchObject({
+      view: 'fund:sample-personal',
+    }),
   )
-  fireEvent.click(await within(main).findByRole('button', { name: 'Open Birthday dinner budget' }))
+  fireEvent.click(
+    await within(main).findByRole('button', {
+      name: 'Open Birthday dinner budget',
+    }),
+  )
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' }),
+    expect(router.state.location.search).toMatchObject({
+      view: 'project:sample-party',
+    }),
   )
   router.history.back()
   expect(await within(main).findByRole('heading', { name: 'Personal' })).toBeInTheDocument()
@@ -359,17 +386,23 @@ it('keeps group activity scoped and links back to the same budget', async () => 
   const { main, router } = await openPage('/app/budgets?view=fund:sample-personal')
   fireEvent.click(within(main).getByRole('link', { name: 'Group activity & receipts' }))
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ fundId: 'sample-personal' }),
+    expect(router.state.location.search).toMatchObject({
+      fundId: 'sample-personal',
+    }),
   )
   expect(
     await within(main).findByRole('heading', { name: 'Personal activity' }),
   ).toBeInTheDocument()
-  const activity = within(main).getByRole('region', { name: 'Money activity table' })
+  const activity = within(main).getByRole('region', {
+    name: 'Money activity table',
+  })
   expect(activity).toHaveTextContent('Guest contributions')
   expect(activity).not.toHaveTextContent('Equipment')
   fireEvent.click(within(main).getByRole('link', { name: 'View budget' }))
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ view: 'fund:sample-personal' }),
+    expect(router.state.location.search).toMatchObject({
+      view: 'fund:sample-personal',
+    }),
   )
 })
 
@@ -391,7 +424,9 @@ it('keeps marketplace sections connected with one current page in each navigatio
     ['Saved items', 'My listings', '/app/marketplace/manage'],
     ['My listings', 'Browse', '/app/marketplace'],
   ]) {
-    const desktop = screen.getByRole('navigation', { name: 'Marketplace navigation' })
+    const desktop = screen.getByRole('navigation', {
+      name: 'Marketplace navigation',
+    })
     expect(
       within(desktop)
         .getAllByRole('link')
@@ -436,7 +471,9 @@ it.each(['/app/wallet', '/app/projects/sample-party/budget'])(
     const { main } = await openPage(path)
     expect(within(main).getAllByRole('table').length).toBeGreaterThan(0)
     fireEvent.click(
-      within(main).getByRole('button', { name: path === '/app/wallet' ? 'Add entry' : 'Add cost' }),
+      within(main).getByRole('button', {
+        name: path === '/app/wallet' ? 'Add entry' : 'Add cost',
+      }),
     )
     expect(await screen.findByLabelText('Choose receipt')).toHaveAttribute(
       'accept',
@@ -452,7 +489,9 @@ it('keeps navigation available and supports retry when a page throws', async () 
   const fetch = vi.spyOn(projectApi, 'fetchProjects').mockResolvedValue([undefined] as never)
   const { queryClient } = await openPage('/app/projects')
   expect(
-    await screen.findByRole('heading', { name: 'This page could not be opened' }),
+    await screen.findByRole('heading', {
+      name: 'This page could not be opened',
+    }),
   ).toBeVisible()
   expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   fetch.mockRestore()
@@ -496,7 +535,9 @@ it('returns a signed-in visitor to their requested budget after the welcome page
     '/?returnTo=' + encodeURIComponent('/app/budgets?view=project%3Asample-party'),
   )
   expect(router.state.location.pathname).toBe('/app/budgets')
-  expect(router.state.location.search).toMatchObject({ view: 'project:sample-party' })
+  expect(router.state.location.search).toMatchObject({
+    view: 'project:sample-party',
+  })
 })
 
 it('ignores an external post-login destination', async () => {
@@ -509,9 +550,13 @@ it('ignores an external post-login destination', async () => {
 it('keeps activity scoped to the project when leaving a budget allocation', async () => {
   await openPage('/app/budgets?view=allocation%3Asample-food')
   const nav = screen.getByRole('navigation', { name: 'Money views' })
-  await waitFor(() => expect(within(nav).getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/app/wallet?projectId=sample-party'))
+  await waitFor(() =>
+    expect(within(nav).getByRole('link', { name: 'Activity' })).toHaveAttribute(
+      'href',
+      '/app/wallet?projectId=sample-party',
+    ),
+  )
 })
-
 
 it('redirects old integrations bookmarks to the working profile settings', async () => {
   const { router, main } = await openPage('/app/integrations')
@@ -519,4 +564,106 @@ it('redirects old integrations bookmarks to the working profile settings', async
   expect(within(main).getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
   expect(within(main).queryByText('Manage connections')).toBeNull()
   expect(within(main).queryByRole('heading', { name: 'Preferences' })).toBeNull()
+})
+
+it('keeps Home distinct from Messages and shares project chat history', async () => {
+  const { router } = await openPage('/app/messages/dm/sample-chat')
+  const menu = screen.getByRole('navigation', { name: 'Main navigation' })
+  expect(within(menu).getByRole('link', { name: 'Messages' })).toHaveClass(
+    'ui-nav-link--active',
+  )
+  expect(within(menu).getByRole('link', { name: 'Home' })).not.toHaveClass(
+    'ui-nav-link--active',
+  )
+  const text = 'Is everyone free next Saturday? I found a nice spot for the birthday dinner.'
+  expect(screen.getByText(text)).toBeVisible()
+  await act(() =>
+    router.navigate({
+      to: '/app/projects/$projectId/conversation',
+      params: { projectId: 'sample-party' },
+    }),
+  )
+  expect(await screen.findByText(text)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Posts' }))
+  expect(await screen.findByText('Project posts')).toBeVisible()
+})
+
+it('sends with Enter, preserves a failed draft and reuses its ID on retry', async () => {
+  const api = await import('./lib/dm')
+  const send = vi
+    .spyOn(api, 'sendDmMessage')
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce(undefined)
+  await openPage('/app/messages/dm/sample-chat')
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  fireEvent.change(input, { target: { value: 'Bring the plates' } })
+  fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+  expect(input).toHaveValue('Bring the plates')
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry message' }))
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+  expect(send.mock.calls[1][0].clientId).toBe(send.mock.calls[0][0].clientId)
+  await waitFor(() => expect(input).toHaveValue(''))
+})
+
+it('keeps reply and project context without exposing extra actions to the wrong author', async () => {
+  const api = await import('./lib/dm')
+  const send = vi.spyOn(api, 'sendDmMessage').mockResolvedValue(undefined)
+  await openPage('/app/messages/dm/sample-chat')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0])
+  expect(screen.getByText('Replying to Sam Lee')).toBeVisible()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
+    target: { value: 'Yes, Saturday works' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+  await waitFor(() =>
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        threadId: 'sample-chat',
+        replyToId: 'message-1',
+      }),
+    ),
+  )
+  fireEvent.click(screen.getAllByRole('button', { name: 'Message actions' })[0])
+  const menu = screen.getByRole('dialog', { name: 'Message actions' })
+  expect(within(menu).queryByRole('button', { name: 'Delete message' })).toBeNull()
+  fireEvent.click(within(menu).getByRole('button', { name: 'Create task, event or project' }))
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: 'Project (optional)' })).toHaveValue(
+      'sample-party',
+    ),
+  )
+})
+
+it('reuses uploaded photos after a message fails to send', async () => {
+  const api = await import('./lib/dm'),
+    media = await import('./lib/message-media')
+  const upload = vi.spyOn(media, 'uploadDmImages').mockResolvedValue(['audit-owner/photo.webp'])
+  const send = vi
+    .spyOn(api, 'sendDmMessage')
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce(undefined)
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => 'blob:test-photo'),
+      revokeObjectURL: vi.fn(),
+    }),
+  )
+  await openPage('/app/messages/dm/sample-chat')
+  const photo = new File(['photo'], 'photo.png', { type: 'image/png' })
+  fireEvent.change(screen.getByLabelText('Add photos'), {
+    target: { files: [photo] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry message' }))
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+  expect(upload).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[1][0]).toMatchObject({
+    imagePaths: ['audit-owner/photo.webp'],
+    clientId: send.mock.calls[0][0].clientId,
+  })
 })

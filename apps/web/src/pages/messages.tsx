@@ -3,7 +3,6 @@ import { InfiniteLoadMore } from '@/components/infinite-load-more'
 import { UnreadIndicator } from '@/components/status-indicator'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
 import { ReflowButton } from '@/components/reflow-button'
-import { useDmRealtime } from '@/hooks/use-dm-realtime'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
@@ -12,7 +11,6 @@ import {
   postRoute,
   socialProfileRoute,
   topicRoute,
-  dmThreadRoute,
 } from '@/route-definitions'
 import { ProjectShell } from '@/components/project-shell'
 import { PostText, PostMedia } from '@/components/post-content'
@@ -37,7 +35,6 @@ import {
   Bookmark,
   Globe,
   Heart,
-  ImagePlus,
   MessageCircle,
   Paperclip,
   Pencil,
@@ -54,26 +51,20 @@ import {
   AppCard,
   AppInput,
   AppPanel,
-  AppSelect,
   AppTextarea,
   SectionHeading,
 } from '@superapp/ui'
 
 import { useAppStore } from '@/hooks/useAppStore'
 import {
-  getSignedDmImageUrls,
   getSignedPostImageUrls,
-  uploadDmImages,
   uploadPostImages,
   uploadPostVideoFiles,
   uploadPostAudioFiles,
 } from '@/lib/message-media'
 import {
   createDmThread,
-  fetchDmMessagePage,
-  dmMessageCursor,
   fetchDmThreads,
-  sendDmMessage,
 } from '@/lib/dm'
 import {
   createPost,
@@ -541,7 +532,7 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
             <div className="flex flex-wrap items-center justify-between gap-3">
               {linkedProjectId ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-bold">Project conversation</p>
+                  <p className="font-bold">Project posts</p>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -1144,13 +1135,13 @@ export function MessagesFeedPage({ linkedProjectId }: { linkedProjectId?: string
                     params={{ threadId: thread.id }}
                     className="ui-panel block"
                   >
-                    <p className={thread.unread > 0 ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
+                    <p className={thread.unread > 0 && !thread.muted ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
                     <p className="line-clamp-1 text-sm text-ink/65">
                       {thread.last_body || 'No messages yet'}
                     </p>
                     <p className="text-xs text-ink/55">
                       {timeAgo(thread.last_at || thread.created_at)}
-                      {thread.unread > 0 ? <span className="ml-2"><UnreadIndicator label={`${thread.unread} unread`} /></span> : null}
+                      {thread.unread > 0 && !thread.muted ? <span className="ml-2"><UnreadIndicator label={`${thread.unread} unread`} /></span> : null}
                     </p>
                   </Link>
                 ))}
@@ -2108,402 +2099,6 @@ export function TopicFeedPage() {
         </AppCard>
       ))}
       <InfiniteLoadMore query={topicFeedQuery} resetKey={slug} label="Load more posts" />
-    </div>
-  )
-}
-
-export function DmInboxPage() {
-  const { session } = useAppStore()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const threadsQuery = useQuery({
-    queryKey: ['dm-threads'],
-    queryFn: fetchDmThreads,
-  })
-  const peopleQuery = useQuery({
-    queryKey: ['people-directory', session?.user.id],
-    queryFn: () => fetchPeopleDirectory(session!.user.id),
-    enabled: Boolean(session?.user.id),
-  })
-  const [memberId, setMemberId] = useState('')
-  const createMutation = useMutation({
-    mutationFn: () =>
-      createDmThread({
-        ownerId: session!.user.id,
-        title:
-          peopleQuery.data?.find((person) => person.id === memberId)?.display_name ||
-          peopleQuery.data?.find((person) => person.id === memberId)?.handle ||
-          'Messages',
-        threadKind: 'direct',
-        memberIds: memberId ? [memberId] : [],
-      }),
-    onSuccess: (thread) => {
-      setMemberId('')
-      void queryClient.invalidateQueries({ queryKey: ['dm-threads'] })
-      void navigate({
-        to: '/app/messages/dm/$threadId',
-        params: { threadId: thread.id },
-      })
-    },
-  })
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <AppCard className="space-y-4">
-        <SectionHeading
-          title="Messages"
-          action={
-            <Link to="/app/messages" className="ui-button ui-button--ghost">
-              Back to feed
-            </Link>
-          }
-        />
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <AppSelect
-            aria-label="Recipient"
-            value={memberId}
-            onChange={(event) => setMemberId(event.target.value)}
-          >
-            <option value="">Choose a person</option>
-            {(peopleQuery.data ?? []).map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.display_name || person.handle}
-              </option>
-            ))}
-          </AppSelect>
-          <AppButton
-            disabled={!session || createMutation.isPending || !memberId}
-            onClick={() => createMutation.mutate()}
-          >
-            Start
-          </AppButton>
-        </div>
-      </AppCard>
-      <QueryFeedback query={threadsQuery} />
-      <MutationFeedback mutation={createMutation} />
-      {!threadsQuery.isPending && !threadsQuery.isError && !threadsQuery.data?.length && (
-        <AppCard>No messages yet. Choose a person to start a conversation.</AppCard>
-      )}
-      {(threadsQuery.data ?? []).map((thread) => (
-        <AppCard key={thread.id}>
-          <Link
-            to="/app/messages/dm/$threadId"
-            params={{ threadId: thread.id }}
-            className="flex items-center gap-3"
-          >
-            <ProfileAvatar label={thread.title || 'Direct message'} />
-            <div>
-              <p className={thread.unread > 0 ? "font-semibold text-ink" : "font-normal text-ink"}>{thread.title || 'Direct message'}</p>
-              <p className="line-clamp-1 text-sm text-ink/65">
-                {thread.last_body || 'No messages yet'}
-              </p>
-              <p className="text-xs text-ink/55">
-                {timeAgo(thread.last_at || thread.created_at)}
-                {thread.unread > 0 ? <span className="ml-2"><UnreadIndicator label={`${thread.unread} unread`} /></span> : null}
-              </p>
-            </div>
-          </Link>
-        </AppCard>
-      ))}
-    </div>
-  )
-}
-
-export function DmThreadPage() {
-  const { session } = useAppStore()
-  const { threadId } = dmThreadRoute.useParams()
-  const [action, setAction] = useState<{ id: string; body: string } | null>(null)
-  const sendId = useRef(crypto.randomUUID())
-  const queryClient = useQueryClient()
-  const [body, setBody] = useState('')
-  const [selectedImages, setSelectedImages] = useState<File[]>([])
-  const [autocomplete, setAutocomplete] = useState<AutocompleteState | null>(null)
-  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0)
-  const composerRef = useRef<HTMLTextAreaElement>(null)
-  const peopleQuery = useQuery({
-    queryKey: ['people-directory', session?.user.id],
-    queryFn: () => fetchPeopleDirectory(session!.user.id),
-    enabled: Boolean(session?.user.id),
-  })
-  const topicsQuery = useQuery({
-    queryKey: ['topics', session?.user.id],
-    queryFn: () => fetchTopics(session?.user.id),
-    enabled: Boolean(session?.user.id),
-  })
-  const threadsQuery = useQuery({
-    queryKey: ['dm-threads'],
-    queryFn: fetchDmThreads,
-  })
-  const refreshInterval = useDmRealtime(threadId)
-  const messagesQuery = useInfiniteQuery({
-    queryKey: ['dm-messages', threadId],
-    initialPageParam: undefined as ReturnType<typeof dmMessageCursor>,
-    queryFn: ({ pageParam, signal }) => fetchDmMessagePage(threadId, pageParam, signal),
-    getNextPageParam: dmMessageCursor,
-    refetchInterval: refreshInterval,
-    refetchIntervalInBackground: false,
-  })
-  const messages = useMemo(
-    () => (messagesQuery.data?.pages.flat() ?? []).slice().reverse(),
-    [messagesQuery.data],
-  )
-  const imagePaths = useMemo(
-    () =>
-      messages.flatMap((message) =>
-        Array.isArray(message.metadata?.imagePaths)
-          ? (message.metadata.imagePaths as string[])
-          : [],
-      ),
-    [messages],
-  )
-  const signedImagesQuery = useQuery({
-    queryKey: ['dm-images', threadId, imagePaths],
-    queryFn: () => getSignedDmImageUrls(imagePaths),
-    enabled: imagePaths.length > 0,
-  })
-  const sendMutation = useMutation({
-    mutationFn: async (draft: { text: string; files: File[]; clientId: string }) => {
-      const imagePaths = draft.files.length
-        ? await uploadDmImages(session!.user.id, draft.files)
-        : []
-      return sendDmMessage({
-        threadId,
-        authorId: session!.user.id,
-        body: draft.text,
-        imagePaths,
-        clientId: draft.clientId,
-      })
-    },
-    onSuccess: async (_data, draft) => {
-      sendId.current = crypto.randomUUID()
-      setBody((current) => (current === draft.text ? '' : current))
-      setSelectedImages((current) => (current === draft.files ? [] : current))
-      await queryClient.invalidateQueries({
-        queryKey: ['dm-messages', threadId],
-      })
-    },
-  })
-
-  const autocompleteOptions = useMemo(() => {
-    if (!autocomplete) return []
-    return buildAutocompleteOptions(autocomplete, peopleQuery.data ?? [], topicsQuery.data ?? [])
-  }, [autocomplete, peopleQuery.data, topicsQuery.data])
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      {action && (
-        <SourceAction messageId={action.id} body={action.body} onClose={() => setAction(null)} />
-      )}
-      <AppCard className="space-y-4">
-        <SectionHeading
-          title={threadsQuery.data?.find((thread) => thread.id === threadId)?.title || 'Messages'}
-          action={
-            <Link to="/app/messages/dm" className="ui-button ui-button--ghost">
-              Inbox
-            </Link>
-          }
-        />
-      </AppCard>
-      <AppCard className="space-y-3">
-        <QueryFeedback query={messagesQuery} />
-        <MutationFeedback mutation={sendMutation} />
-        {messagesQuery.hasNextPage && (
-          <AppButton
-            variant="secondary"
-            disabled={messagesQuery.isFetchingNextPage}
-            onClick={() => void messagesQuery.fetchNextPage()}
-          >
-            {messagesQuery.isFetchingNextPage ? 'Loading…' : 'Load earlier messages'}
-          </AppButton>
-        )}
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${message.author_id === session?.user.id ? 'justify-end' : 'justify-start'}`}
-          >
-            <div
-              className={`max-w-[80%] rounded-[24px] px-4 py-3 ${message.author_id === session?.user.id ? 'bg-ink text-on-accent' : 'bg-cloud text-ink'}`}
-            >
-              <p className="whitespace-pre-wrap break-words text-sm">{message.body}</p>
-              <time dateTime={message.created_at} className="mt-1 block text-xs opacity-70">
-                {new Date(message.created_at).toLocaleString(undefined, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
-              </time>
-              <button
-                type="button"
-                className="mt-1 min-h-11 text-xs underline"
-                onClick={() => setAction({ id: message.id, body: message.body })}
-              >
-                Create task, event or project
-              </button>
-              {Array.isArray(message.metadata?.imagePaths) && message.metadata.imagePaths.length ? (
-                <div className="mt-2 grid gap-2">
-                  {(message.metadata.imagePaths as string[]).map((path) => (
-                    <img
-                      key={path}
-                      src={signedImagesQuery.data?.[path]}
-                      alt=""
-                      className="h-56 w-full rounded-[18px] object-cover"
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ))}
-        {sendMutation.isPending &&
-          !messages.some((message) => message.client_id === sendMutation.variables.clientId) && (
-            <div role="status" className="flex justify-end">
-              <div className="max-w-[80%] rounded-[24px] bg-ink/70 px-4 py-3 text-on-accent">
-                <p className="whitespace-pre-wrap break-words text-sm">
-                  {sendMutation.variables.text}
-                </p>
-                <p className="mt-1 text-xs">
-                  {sendMutation.variables.files.length
-                    ? 'Uploading attachments and sending…'
-                    : 'Sending…'}
-                </p>
-              </div>
-            </div>
-          )}
-        <div className="relative">
-          <AppTextarea
-            ref={composerRef}
-            value={body}
-            onChange={(event) => {
-              setBody(event.target.value)
-              updateAutocomplete(
-                'dm',
-                event.target.value,
-                event.target.selectionStart ?? event.target.value.length,
-                setAutocomplete,
-                setActiveSuggestionIndex,
-              )
-            }}
-            onKeyDown={(event) =>
-              handleAutocompleteKeyDown({
-                event,
-                autocomplete,
-                options: autocompleteOptions,
-                activeSuggestionIndex,
-                setActiveSuggestionIndex,
-                applyOption: (option) =>
-                  applyAutocompleteOption({
-                    kind: 'dm',
-                    option,
-                    autocomplete,
-                    refs: { post: null, reply: null, dm: composerRef },
-                    values: { post: '', reply: '', dm: body },
-                    setters: {
-                      post: () => undefined,
-                      reply: () => undefined,
-                      dm: setBody,
-                    },
-                    clearAutocomplete: () => setAutocomplete(null),
-                  }),
-                clearAutocomplete: () => setAutocomplete(null),
-              })
-            }
-            onClick={(event) =>
-              updateAutocomplete(
-                'dm',
-                event.currentTarget.value,
-                event.currentTarget.selectionStart ?? event.currentTarget.value.length,
-                setAutocomplete,
-                setActiveSuggestionIndex,
-              )
-            }
-            onKeyUp={(event) =>
-              updateAutocomplete(
-                'dm',
-                event.currentTarget.value,
-                event.currentTarget.selectionStart ?? event.currentTarget.value.length,
-                setAutocomplete,
-                setActiveSuggestionIndex,
-              )
-            }
-            className="min-h-24 bg-surface"
-            aria-label="Message"
-            placeholder="Write a message..."
-          />
-          {autocomplete?.kind === 'dm' ? (
-            <AutocompleteMenu
-              options={autocompleteOptions}
-              activeIndex={activeSuggestionIndex}
-              onSelect={(option) =>
-                applyAutocompleteOption({
-                  kind: 'dm',
-                  option,
-                  autocomplete,
-                  refs: { post: null, reply: null, dm: composerRef },
-                  values: { post: '', reply: '', dm: body },
-                  setters: {
-                    post: () => undefined,
-                    reply: () => undefined,
-                    dm: setBody,
-                  },
-                  clearAutocomplete: () => setAutocomplete(null),
-                })
-              }
-            />
-          ) : null}
-        </div>
-        {selectedImages.length ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {selectedImages.map((file, index) => (
-              <div key={`${file.name}-${index}`} className="ui-media-frame">
-                <img src={URL.createObjectURL(file)} alt="" className="h-40 w-full object-cover" />
-                <button
-                  type="button"
-                  className="ui-soft-icon-button absolute right-2 top-2"
-                  onClick={() =>
-                    setSelectedImages((current) =>
-                      current.filter((_, currentIndex) => currentIndex !== index),
-                    )
-                  }
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex items-center justify-between">
-          <label className="ui-upload-chip">
-            <ImagePlus className="mr-1 inline h-3 w-3" />
-            Add image
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(event) =>
-                setSelectedImages((current) => [
-                  ...current,
-                  ...Array.from(event.target.files ?? []),
-                ])
-              }
-            />
-          </label>
-          <AppButton
-            disabled={
-              !session || sendMutation.isPending || (!body.trim() && !selectedImages.length)
-            }
-            onClick={() =>
-              sendMutation.mutate({
-                text: body,
-                files: selectedImages,
-                clientId: sendId.current,
-              })
-            }
-          >
-            <Send className="mr-2 h-4 w-4" />
-            Send
-          </AppButton>
-        </div>
-      </AppCard>
     </div>
   )
 }

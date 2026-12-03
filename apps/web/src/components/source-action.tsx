@@ -11,17 +11,19 @@ export function SourceAction({
   postId,
   messageId,
   body,
+  defaultProjectId,
   onClose,
 }: {
   postId?: string
   messageId?: string
   body: string
+  defaultProjectId?: string | null
   onClose: () => void
 }) {
   const [id] = useState(() => crypto.randomUUID())
   const [kind, setKind] = useState('task')
   const [title, setTitle] = useState(() => postPlainText(body).slice(0, 100))
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(defaultProjectId ?? '')
   const [date, setDate] = useState('')
   const projects = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
   const client = useQueryClient()
@@ -41,7 +43,7 @@ export function SourceAction({
       return data as { project_id: string | null; object_id: string | null }
     },
     onSuccess: () => {
-      for (const key of ['projects', 'coordination-objects', 'calendar-events', 'source-actions'])
+      for (const key of ['projects', 'coordination-objects', 'calendar-events', 'source-actions', 'message-actions'])
         void client.invalidateQueries({ queryKey: [key] })
     },
   })

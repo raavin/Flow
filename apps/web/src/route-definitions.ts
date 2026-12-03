@@ -203,13 +203,13 @@ export const topicRoute = createRoute({
 export const dmInboxRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'messages/dm',
-  component: lazyRouteComponent(() => import('@/pages/messages'), 'DmInboxPage'),
+  component: lazyRouteComponent(() => import('@/pages/conversations'), 'DmInboxPage'),
 })
 
 export const dmThreadRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'messages/dm/$threadId',
-  component: lazyRouteComponent(() => import('@/pages/messages'), 'DmThreadPage'),
+  component: lazyRouteComponent(() => import('@/pages/conversations'), 'DmThreadPage'),
 })
 
 export const notificationsRoute = createRoute({

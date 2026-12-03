@@ -1,5 +1,28 @@
 [
   {
+    "id": "messages-and-project-chat",
+    "slug": "messages-and-project-chat",
+    "title": "Messages and project conversations",
+    "summary": "Chat with a person or group, then turn a message into work when you need to.",
+    "body": "Home contains social posts, replies, follows and reflows. Messages is your private inbox. Select New message, choose a person, or select several people and give the group a name. You do not need a project to have a group chat. Open a project’s Conversation tab for its chat; that same conversation also appears in Messages. Posts in the project are kept under Posts. Use Reply to keep the original message attached. The message actions menu contains reactions, Pin, Create task, event or project, and Edit or Delete for your own messages. Photos can be attached before sending. Enter sends; Shift + Enter starts a new line. If sending fails, your draft stays in the composer; try sending again. Use Search messages to search the full conversation. Pinned messages keeps shared information easy to find. Conversation details shows the people and lets you mute unread badges. Group owners can rename their group and add people; new people can read earlier messages. You can leave a group there too. Project chat access follows active project membership. Creating a task or project from a private message preserves the source’s audience: it does not add anyone to the project or make private messages public. Only project owners can add project work; others can create personal tasks. Voice and video calls are not available.",
+    "route": "/app/messages/dm",
+    "tags": [
+      "messages",
+      "projects",
+      "privacy"
+    ],
+    "keywords": [
+      "chat",
+      "groups",
+      "replies",
+      "pin",
+      "mute",
+      "unread",
+      "photos",
+      "conversation"
+    ]
+  },
+  {
     "id": "theme-choice",
     "slug": "theme-choice",
     "title": "Change the theme",
