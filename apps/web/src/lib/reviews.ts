@@ -93,23 +93,27 @@ export async function checkCanReview(
   if (!supabase) return { canReview: false, orderId: null, alreadyReviewed: false }
 
   // Check for existing review first
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('listing_reviews')
     .select('id')
     .eq('listing_id', listingId)
     .eq('reviewer_id', buyerId)
     .maybeSingle()
+  if (existingError) throw existingError
 
   if (existing) return { canReview: false, orderId: null, alreadyReviewed: true }
 
   // Check for a fulfilled order containing this listing
-  const { data: orderItem } = await supabase
-    .from('order_items')
-    .select('order_id, commerce_orders!inner(id, buyer_profile_id, status)')
+  const { data: orderItem, error: orderError } = await supabase
+    .from('commerce_order_items')
+    .select('order_id, commerce_orders!inner(id, buyer_profile_id, status, payment_provider)')
     .eq('listing_id', listingId)
     .eq('commerce_orders.buyer_profile_id', buyerId)
     .eq('commerce_orders.status', 'fulfilled')
+    .neq('commerce_orders.payment_provider', 'mock')
+    .limit(1)
     .maybeSingle()
+  if (orderError) throw orderError
 
   if (!orderItem) return { canReview: false, orderId: null, alreadyReviewed: false }
 
@@ -125,7 +129,6 @@ export async function createReview(input: {
   rating: number
   body: string
   listingTitle?: string | null
-  threadId?: string | null
 }): Promise<ListingReview> {
   if (!supabase) throw new Error('Supabase not configured')
 
@@ -162,35 +165,6 @@ export async function createReview(input: {
       rating: input.rating,
     },
   })
-
-  // Post a message to the conversation thread if one is provided
-  if (input.threadId) {
-    const { data: msgData, error: msgError } = await supabase
-      .from('messages')
-      .insert({
-        thread_id: input.threadId,
-        author_id: input.reviewerId,
-        body: input.body,
-        message_type: 'review',
-        metadata: {
-          rating: input.rating,
-          listing_id: input.listingId,
-          review_id: review.id,
-        },
-      })
-      .select('id')
-      .single()
-
-    if (!msgError && msgData) {
-      const { id: messageId } = msgData as { id: string }
-      await supabase
-        .from('listing_reviews')
-        .update({ conversation_thread_id: input.threadId, conversation_message_id: messageId })
-        .eq('id', review.id)
-      review.conversationThreadId = input.threadId
-      review.conversationMessageId = messageId
-    }
-  }
 
   return review
 }

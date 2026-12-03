@@ -174,7 +174,7 @@ export function FeedAdminPage() {
                   mutation.mutate()
                 }}
               >
-                <fieldset disabled={mutation.isPending} className="space-y-6">
+                <fieldset disabled={mutation.isPending} className="min-w-0 space-y-6">
                   <div className="flex flex-wrap gap-5">
                     <label className="flex gap-2">
                       <input

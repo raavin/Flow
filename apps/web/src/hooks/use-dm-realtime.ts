@@ -10,6 +10,7 @@ export function useDmRealtime(threadId: string) {
     if (!supabase) return
     const client = supabase
     let active = true
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined
     const refresh = () => {
       if (!active || document.visibilityState === 'hidden') return
       void queryClient.invalidateQueries({ queryKey: ['dm-messages', threadId] })
@@ -37,8 +38,11 @@ export function useDmRealtime(threadId: string) {
           filter: `thread_id=eq.${threadId}`,
         },
         () => {
-          refresh()
-          markRead()
+          if (!active || document.visibilityState === 'hidden') return
+          // Coalesce a burst into one query/read receipt, without delaying the
+          // initial conversation or visibility/reconnection catch-up.
+          clearTimeout(refreshTimer)
+          refreshTimer = setTimeout(() => { refresh(); markRead() }, 250)
         },
       )
       .subscribe((status) => {
@@ -49,6 +53,7 @@ export function useDmRealtime(threadId: string) {
       })
     return () => {
       active = false
+      clearTimeout(refreshTimer)
       document.removeEventListener('visibilitychange', resume)
       void client.removeChannel(channel)
     }

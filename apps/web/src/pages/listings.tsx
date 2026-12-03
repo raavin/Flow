@@ -1,5 +1,5 @@
 import { ProfileAvatar } from '@/components/profile-avatar'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { ListingImage } from '@/components/listing-image'
 import { DeferredSection } from '@/components/deferred-section'
 import { listingDetailRoute, sellerProfileRoute, businessProfileRoute } from '@/route-definitions'
@@ -1105,11 +1105,13 @@ export function SellerProfilePage() {
 export function BusinessProfilePage() {
   const { ownerId } = businessProfileRoute.useParams()
   const navigate = useNavigate()
-  void navigate({
-    to: '/app/marketplace/seller/$sellerId',
-    params: { sellerId: ownerId },
-    replace: true,
-  })
+  useEffect(() => {
+    void navigate({
+      to: '/app/marketplace/seller/$sellerId',
+      params: { sellerId: ownerId },
+      replace: true,
+    })
+  }, [navigate, ownerId])
   return null
 }
 

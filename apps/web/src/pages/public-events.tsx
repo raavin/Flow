@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DateTime } from 'luxon'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { publicEventRoute } from '@/public-routes'
@@ -7,6 +8,8 @@ import { useAppStore } from '@/hooks/useAppStore'
 import { browseFlow, validPublicId, type PublicEvent } from '@/lib/public-browse'
 import { supabase } from '@/lib/supabase'
 import { QueryFeedback } from '@/components/request-feedback'
+import { CalendarProgress } from '@/components/calendar-progress'
+import './calendar.css'
 import {
   AccountAction,
   EmptyPublic,
@@ -74,10 +77,11 @@ export function PublicEventsPage() {
           </button>
         ))}
       </div>
-      <QueryFeedback query={query} nextPageErrorHandled />
+      {view === 'list' && <QueryFeedback query={query} nextPageErrorHandled />}
       {view === 'month' && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="calendar-toolbar mb-4">
+            <div className="flex items-center gap-1">
             <button
               className="ui-button ui-button--ghost"
               aria-label="Previous month"
@@ -86,9 +90,8 @@ export function PublicEventsPage() {
                 setDay('')
               }}
             >
-              Previous
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <h2 className="font-semibold">{month.toFormat('MMMM yyyy')}</h2>
             <button
               className="ui-button ui-button--ghost"
               aria-label="Next month"
@@ -97,10 +100,12 @@ export function PublicEventsPage() {
                 setDay('')
               }}
             >
-              Next
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
+            </div>
+            <h2 className="calendar-period" aria-live="polite">{month.toFormat('MMMM yyyy')}</h2>
             <button
-              className="text-sm underline"
+              className="ui-button ui-button--secondary"
               onClick={() => {
                 setMonth(DateTime.local().startOf('month'))
                 setDay('')
@@ -110,10 +115,12 @@ export function PublicEventsPage() {
             </button>
           </div>
           <div
-            className="public-event-calendar"
-            role="grid"
+            className="public-event-calendar calendar-frame"
+            role="table"
             aria-label={month.toFormat('MMMM yyyy')}
+            aria-busy={query.isFetching}
           >
+            <CalendarProgress busy={query.isFetching} />
             <div role="row" className="contents">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                 <div role="columnheader" key={d}>
@@ -127,9 +134,9 @@ export function PublicEventsPage() {
                   const items = events.filter((e) => onDay(e, date))
                   return (
                     <div
-                      role="gridcell"
+                      role="cell"
                       key={date.toISODate()}
-                      className={date.month === month.month ? '' : 'opacity-50'}
+                      className={`public-event-cell${date.month !== month.month ? ' calendar-other-month' : ''}${day === date.toISODate() ? ' calendar-selected' : ''}${date.hasSame(DateTime.local(), 'day') ? ' calendar-today' : ''}`}
                     >
                       <button
                         aria-label={`${date.toLocaleString(DateTime.DATE_FULL)}, ${items.length} loaded events`}
@@ -139,8 +146,8 @@ export function PublicEventsPage() {
                         onClick={() => setDay(date.toISODate()!)}
                         className="public-event-day"
                       >
-                        {date.day}
-                        {!!items.length && <span className="text-xs"> · {items.length}</span>}
+                        <span className="calendar-date">{date.day}</span>
+                        {!!items.length && <span className="public-event-count">{items.length}<span className="sr-only"> events</span></span>}
                       </button>
                       {items.slice(0, 2).map((e) => (
                         <Link
@@ -158,6 +165,7 @@ export function PublicEventsPage() {
               </div>
             ))}
           </div>
+          {!query.isPending && <QueryFeedback query={query} nextPageErrorHandled />}
           <p className="my-4 text-xs text-ink/60">
             Times in {DateTime.local().zoneName}. Calendar shows loaded events.
             {query.hasNextPage ? ' Load more below to see the rest.' : ''}

@@ -335,7 +335,7 @@
 
   /* Ledger */
   .ui-ledger-shell {
-    @apply overflow-x-auto;
+    @apply relative overflow-x-auto;
     border-radius: var(--radius-panel);
     border: 1px solid rgb(var(--color-ink) / 0.1);
     background-color: rgb(var(--color-surface) / 0.7);

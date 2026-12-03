@@ -29,6 +29,7 @@ import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
 import './calendar.css'
+import { CalendarProgress } from '@/components/calendar-progress'
 import { DateTime } from 'luxon'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AppButton, AppCard, AppInput, AppSelect, FieldLabel, SectionHeading } from '@superapp/ui'
@@ -574,12 +575,8 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
         ) : null}
         <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
           <span>Times in {settings.zone.replaceAll('_', ' ')}</span>
-          <span role="status">
-            {loading
-              ? 'Loading events…'
-              : events.isFetching || linked.isFetching
-                ? 'Updating…'
-                : `${visible.length} entries`}
+          <span role="status" className="min-h-4">
+            {!loading ? `${visible.length} entries` : ''}
             {notice ? ` · ${notice}` : ''}
           </span>
         </div>
@@ -599,7 +596,8 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             </AppButton>
           </div>
         ) : null}
-        <div className="flow-calendar min-w-0" aria-label="Calendar entries" aria-busy={loading}>
+        <div className="flow-calendar calendar-frame min-w-0" data-view={settings.view} aria-label="Calendar entries" aria-busy={events.isFetching || linked.isFetching || exceptions.isFetching}>
+          <CalendarProgress busy={events.isFetching || linked.isFetching || exceptions.isFetching} />
           <FullCalendar
             ref={api}
             plugins={plugins}
@@ -614,7 +612,9 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             headerToolbar={false}
             height={settings.view.startsWith('timeGrid') ? 'min(70vh, 48rem)' : 'auto'}
             fixedWeekCount={false}
-            dayCellClass={(info) => info.isToday ? 'calendar-today' : ''}
+            dayCellClass={(info) => `calendar-cell${info.isToday ? ' calendar-today' : ''}`}
+            dayCellInnerClass="calendar-cell-inner"
+            dayCellTopInnerClass="calendar-date"
             dayHeaderClass={(info) => info.isToday ? 'calendar-today-header' : ''}
             dayMaxEvents={3}
             eventMaxStack={3}
@@ -639,6 +639,7 @@ export function CalendarPage({ linkedProjectId }: { linkedProjectId?: string | n
             eventClick={clicked}
             eventDrop={moved}
             eventResize={moved}
+            dateClick={(info) => newEvent(info.dateStr, undefined, info.allDay)}
             select={(info) => {
               newEvent(info.startStr, info.endStr, info.allDay)
               api.current?.getApi().unselect()

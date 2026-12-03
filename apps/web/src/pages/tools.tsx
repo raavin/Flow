@@ -381,7 +381,7 @@ export function SearchPage() {
 }
 
 export function SettingsPage() {
-  const { session, profile } = useAppStore()
+  const { session, profile, refreshProfile } = useAppStore()
   const queryClient = useQueryClient()
   const socialProfileQuery = useQuery({
     queryKey: ['social-profile', session?.user.id, session?.user.id],
@@ -394,12 +394,14 @@ export function SettingsPage() {
   const [timeZone, setTimeZone] = useState(profile?.time_zone ?? 'Australia/Sydney')
   const [bio, setBio] = useState('')
   const [handle, setHandle] = useState('')
+  const [profileRefreshFailed, setProfileRefreshFailed] = useState(false)
 
   useEffect(() => {
     setBio(socialProfileQuery.data?.profile?.bio ?? '')
     setHandle(socialProfileQuery.data?.profile?.handle ?? '')
   }, [socialProfileQuery.data?.profile?.bio, socialProfileQuery.data?.profile?.handle])
   const mutation = useMutation({
+    onMutate: () => setProfileRefreshFailed(false),
     mutationFn: () => {
       const handleError = settingsValidateHandle(handle)
       if (handleError) throw new Error(handleError)
@@ -414,11 +416,12 @@ export function SettingsPage() {
         handle: handle.trim() || undefined,
       })
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['profile'] })
+    onSuccess: async () => {
       void queryClient.invalidateQueries({
         queryKey: ['social-profile', session?.user.id, session?.user.id],
       })
+      // A failed refresh must not turn a completed save into a failed mutation.
+      await refreshProfile().catch(() => setProfileRefreshFailed(true))
     },
   })
 
@@ -495,6 +498,7 @@ export function SettingsPage() {
           {mutation.isPending ? 'Saving…' : 'Save profile'}
         </AppButton>
         <MutationFeedback mutation={mutation} success="Profile saved." />
+        {profileRefreshFailed && <p role="status" className="text-sm text-muted">Reload the page to show your updated account details.</p>}
       </AppCard>
 
       <BusinessSettings />

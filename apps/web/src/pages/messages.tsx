@@ -2,21 +2,11 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { InfiniteLoadMore } from '@/components/infinite-load-more'
 import { UnreadIndicator } from '@/components/status-indicator'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
-const DiscoverFeed = lazy(() =>
-  import('@/components/discover-feed').then((m) => ({
-    default: m.DiscoverFeed,
-  })),
-)
 import { ReflowButton } from '@/components/reflow-button'
 import { useDmRealtime } from '@/hooks/use-dm-realtime'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { useNearViewport } from '@/components/deferred-section'
 import { relativePostDate as timeAgo } from '@/lib/display-date'
-const RichPostEditor = lazy(() =>
-  import('@/components/rich-post-editor').then((m) => ({
-    default: m.RichPostEditor,
-  })),
-)
 import {
   projectMessagesRoute,
   postRoute,
@@ -105,6 +95,19 @@ import {
 } from '@/lib/social'
 import { fetchProjects } from '@/lib/projects'
 import { searchSupportEntries } from '@/lib/support'
+
+const DiscoverFeed = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.DiscoverFeed,
+  })),
+)
+
+const RichPostEditor = lazy(() =>
+  import('@/components/rich-post-editor').then((m) => ({
+    default: m.RichPostEditor,
+  })),
+)
+
 
 function MediaPill({
   icon,
@@ -2595,9 +2598,9 @@ function LabelBadge({
         ) : null}
         {flagCount > 0 ? <span className="ml-1 text-[10px]">{flagCount}</span> : null}
       </button>
-      <div className="pointer-events-none absolute left-1/2 top-[calc(100%+0.65rem)] z-[80] w-64 -translate-x-1/2 translate-y-0 opacity-0 transition duration-150 ease-out group-hover:translate-y-1 group-hover:opacity-100">
+      <div className="pointer-events-none invisible absolute right-0 top-[calc(100%+0.65rem)] z-[80] w-64 max-w-[calc(100vw-3rem)] translate-y-0 opacity-0 transition duration-150 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <div className="relative origin-top scale-95 rounded-[18px] border border-ink/10 bg-surface px-3 py-2 text-left shadow-xl transition duration-150 ease-out group-hover:scale-100 group-hover:shadow-2xl">
-          <div className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
+          <div className="absolute right-2 top-0 h-3 w-3 -translate-y-1/2 rotate-45 border-l border-t border-ink/10 bg-surface" />
           <p className="text-xs font-black uppercase tracking-[0.18em] text-ink/45">
             {labelForKind(kind)}
           </p>
