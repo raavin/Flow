@@ -348,25 +348,42 @@
   padding: 8px;
   border-bottom: 1px solid rgb(var(--color-border));
 }
-.public-event-calendar [role='gridcell'] {
-  min-height: 88px;
-  padding: 4px;
+.public-event-calendar .public-event-cell {
+  position: relative;
+  min-height: 7rem;
+  padding: 2.75rem 4px 4px;
   border-right: 1px solid rgb(var(--color-border));
   border-bottom: 1px solid rgb(var(--color-border));
-  overflow: hidden;
+  min-width: 0;
+  transition: background-color 120ms;
 }
 .public-event-day {
-  min-width: 32px;
-  min-height: 32px;
-  font-size: 13px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
 }
-.public-event-day[aria-pressed='true'] {
+.public-event-cell.calendar-selected {
   background: rgb(var(--color-info-surface));
-  color: rgb(var(--color-interactive));
-  box-shadow: inset 0 0 0 2px currentColor;
-  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgb(var(--color-interactive));
+}
+.public-event-cell.calendar-today { box-shadow: inset 0 0 0 1px rgb(var(--color-interactive)); }
+.public-event-cell.calendar-selected.calendar-today { box-shadow: inset 0 0 0 2px rgb(var(--color-interactive)); }
+.public-event-cell.calendar-other-month .calendar-date { color: rgb(var(--color-ink)/0.45); }
+.public-event-cell:focus-within { background-color: rgb(var(--color-ink)/0.06); }
+.public-event-day:focus-visible { outline: 2px solid rgb(var(--color-interactive)); outline-offset: -2px; }
+.public-event-count { font-size: 11px; color: rgb(var(--color-ink)/0.65); padding-top: 4px; }
+@media (hover: hover) {
+  .public-event-cell:hover { background-color: rgb(var(--color-ink)/0.06); }
 }
 .public-event-calendar-label {
+  position: relative;
+  z-index: 1;
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -381,12 +398,17 @@
     padding: 10px 4px;
     min-width: 48px;
   }
-  .public-event-calendar [role='gridcell'] {
-    min-height: 65px;
+  .public-event-calendar .public-event-cell {
+    min-height: 5.25rem;
+    padding-top: 2.25rem;
   }
+  .public-event-day { padding: 6px; }
   .public-event-calendar-label {
     font-size: 10px;
   }
 }
 
-.public-event-day[aria-current="date"] { color: rgb(var(--color-interactive)); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.public-event-day[aria-current="date"] .calendar-date { color: rgb(var(--color-interactive)); font-weight: 650; }
+@media (prefers-reduced-motion: reduce) {
+  .public-event-calendar .public-event-cell { transition: none; }
+}

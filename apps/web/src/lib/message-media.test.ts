@@ -1,14 +1,38 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-const storage = vi.hoisted(() => ({ from: vi.fn(), createSignedUrls: vi.fn() }))
+const storage = vi.hoisted(() => ({ from: vi.fn(), createSignedUrls: vi.fn(), upload: vi.fn(), remove: vi.fn() }))
 vi.mock('./supabase', () => ({ supabase: { storage: { from: storage.from } } }))
-import { getSignedDmImageUrls, getSignedMessageImageUrls, getSignedPostImageUrls } from './message-media'
+import { getSignedDmImageUrls, getSignedMessageImageUrls, getSignedPostImageUrls, uploadPostImages, uploadPostVideoFiles, uploadDmImages } from './message-media'
 
 beforeEach(() => {
   vi.clearAllMocks()
-  storage.from.mockReturnValue({ createSignedUrls: storage.createSignedUrls })
+  storage.from.mockReturnValue({ createSignedUrls: storage.createSignedUrls, upload: storage.upload, remove: storage.remove })
+  storage.upload.mockReset().mockResolvedValue({ error: null })
+  storage.remove.mockReset().mockResolvedValue({ error: null })
   storage.createSignedUrls.mockImplementation(async (paths: string[]) => ({
     data: paths.map((path) => ({ path, signedUrl: `https://example.test/${path}?signed`, error: null })), error: null,
   }))
+})
+
+it('validates every attachment before uploading and uses trusted MIME extensions', async () => {
+  const image = new File(['image'], 'misleading.html', { type: 'image/png' })
+  const executable = new File(['script'], 'photo.jpg', { type: 'text/html' })
+  await expect(uploadPostImages('user', [image, executable])).rejects.toThrow('Choose a JPG')
+  expect(storage.upload).not.toHaveBeenCalled()
+  const oversized = new File(['image'], 'large.png', { type: 'image/png' })
+  Object.defineProperty(oversized, 'size', { value: 11 * 1024 * 1024 })
+  await expect(uploadDmImages('user', [oversized])).rejects.toThrow('10 MB')
+  expect(storage.upload).not.toHaveBeenCalled()
+  await expect(uploadPostVideoFiles('user', [image])).rejects.toThrow('supported video')
+  const paths = await uploadPostImages('user', [image])
+  expect(paths[0]).toMatch(/^user\/[a-f0-9-]+\.png$/)
+  expect(storage.upload).toHaveBeenCalledTimes(1)
+})
+
+it('removes already uploaded attachments if a later upload fails', async () => {
+  storage.upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: new Error('Upload failed') })
+  const image = new File(['image'], 'photo.jpg', { type: 'image/jpeg' })
+  await expect(uploadPostImages('user', [image, image])).rejects.toThrow('Upload failed')
+  expect(storage.remove).toHaveBeenCalledWith([storage.upload.mock.calls[0][0]])
 })
 
 it('signs a post’s images, video and audio in one deduplicated request', async () => {

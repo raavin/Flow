@@ -33,6 +33,28 @@ afterEach(() => {
   mocks.channels.length = 0
   vi.clearAllMocks()
   vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+it('batches message bursts and cancels a pending refresh when leaving a thread', async () => {
+  vi.useFakeTimers()
+  const client = new QueryClient()
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  const { unmount } = renderHook(() => useDmRealtime('thread'), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
+  await act(async () => {})
+  mocks.rpc.mockClear()
+  invalidate.mockClear()
+  act(() => { for (let i = 0; i < 20; i++) mocks.channels[0].change() })
+  expect(mocks.rpc).not.toHaveBeenCalled()
+  await act(async () => { vi.advanceTimersByTime(250) })
+  expect(mocks.rpc).toHaveBeenCalledTimes(1)
+  expect(invalidate.mock.calls.filter(([filter]) => filter?.queryKey?.[0] === 'dm-messages')).toHaveLength(1)
+  act(() => mocks.channels[0].change())
+  unmount()
+  await act(async () => { vi.advanceTimersByTime(250) })
+  expect(mocks.rpc).toHaveBeenCalledTimes(1)
+  client.clear()
 })
 it('does not mark hidden-tab messages read or refetch until the conversation is visible', () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')

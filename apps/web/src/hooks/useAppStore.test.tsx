@@ -45,6 +45,7 @@ function Consumer() {
     <div>
       {state.accountError && <p role="alert">{state.accountError}</p>}
       <button onClick={state.retryAccount}>Retry</button>
+      <button onClick={() => void state.refreshProfile()}>Refresh profile</button>
       <button onClick={() => void state.signUp('test@example.com', 'test-password')}>Register</button>
       {state.loading
         ? 'Loading account'
@@ -85,6 +86,30 @@ it('keeps the profile and private cache on same-account token refresh', async ()
   expect(screen.getByText('a: Alice')).toBeInTheDocument()
   expect(mocks.profile).toHaveBeenCalledTimes(1)
   expect(client.getQueryData(['projects'])).toEqual([{ id: 'private-project' }])
+})
+
+it('updates the saved profile without clearing private queries or showing account loading', async () => {
+  const client = setup()
+  await screen.findByText('a: Alice')
+  client.setQueryData(['projects'], [{ id: 'private-project' }])
+  mocks.profile.mockResolvedValue(profile('New name'))
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh profile' }))
+  expect(screen.queryByText('Loading account')).not.toBeInTheDocument()
+  await screen.findByText('a: New name')
+  expect(client.getQueryData(['projects'])).toEqual([{ id: 'private-project' }])
+})
+
+it('does not apply a saved-profile response after switching accounts', async () => {
+  setup()
+  await screen.findByText('a: Alice')
+  let finish!: (value: ReturnType<typeof profile>) => void
+  mocks.profile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh profile' }))
+  mocks.profile.mockResolvedValue(profile('Bob'))
+  await act(async () => { mocks.listener?.('SIGNED_IN', session('b')) })
+  await screen.findByText('b: Bob')
+  await act(async () => { finish(profile('Stale Alice')) })
+  expect(screen.getByText('b: Bob')).toBeInTheDocument()
 })
 
 it('clears the previous account cache and ignores its late profile response', async () => {

@@ -2,6 +2,11 @@
 
 Reviewed 2 December 2026 against `e7d040d`. Profile images and hiding Integrations are authorised for implementation. Other unfinished features are recorded for a later decision; their data and routes have not been removed.
 
+Update 3 December: the owner approved cleanup. The unused prototypes are now
+removed from the working tree and retained in Git history; sellerless samples are
+unpublished without deleting their records. See the [release review](release-readiness.md)
+for current findings. The sections below preserve the earlier review context.
+
 ## Profile image workflow
 
 Profile → Profile image provides Add/change photo, a circular crop preview, zoom and horizontal/vertical positioning, Save image, and Remove photo. Changes preview before saving. A failed upload leaves the current photo and editable draft intact.

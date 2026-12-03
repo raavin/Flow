@@ -22,6 +22,7 @@ type AppStoreValue = {
   loading: boolean
   accountError: string | null
   retryAccount: () => void
+  refreshProfile: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
@@ -144,6 +145,16 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       loading,
       accountError,
       retryAccount: () => setRetryCount((count) => count + 1),
+      refreshProfile: async () => {
+        const userId = session?.user.id
+        if (!userId) return
+        const version = modeVersion.current
+        const result = await fetchProfile(userId)
+        if (account.current !== userId || modeVersion.current !== version) return
+        setProfile(result?.profile ?? null)
+        setBusinessProfile(result?.businessProfile ?? null)
+        confirmedMode.current = result?.profile?.active_mode ?? 'individual'
+      },
       signIn: async (email, password) => {
         await signInWithEmail(email, password)
       },

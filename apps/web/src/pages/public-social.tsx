@@ -1,15 +1,5 @@
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { useFeedPreferences } from '@/hooks/useFeedPreferences'
-const DiscoverFeed = lazy(() =>
-  import('@/components/discover-feed').then((m) => ({
-    default: m.DiscoverFeed,
-  })),
-)
-const TrendingTopics = lazy(() =>
-  import('@/components/discover-feed').then((m) => ({
-    default: m.TrendingTopics,
-  })),
-)
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -41,6 +31,16 @@ import {
   PublicListingCard,
   PublicPostCard,
 } from '@/components/public/cards'
+const DiscoverFeed = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.DiscoverFeed,
+  })),
+)
+const TrendingTopics = lazy(() =>
+  import('@/components/discover-feed').then((m) => ({
+    default: m.TrendingTopics,
+  })),
+)
 const EventCard = lazy(() =>
   import('@/components/public/event-card').then((m) => ({
     default: m.PublicEventCard,

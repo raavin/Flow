@@ -1,24 +1,46 @@
 import { supabase } from './supabase'
 
 type MediaBucket = 'message-media' | 'post-media' | 'dm-media'
+type MediaKind = 'image' | 'video' | 'audio'
+const extensions: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+  'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
+  'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/webm': 'webm',
+  'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/aac': 'aac', 'audio/flac': 'flac',
+}
 
-async function uploadFiles(bucket: MediaBucket, userId: string, files: File[]) {
+async function uploadFiles(bucket: MediaBucket, userId: string, files: File[], kind: MediaKind = 'image') {
   if (!supabase) throw new Error('Supabase is not configured.')
-
-  const uploadedPaths: string[] = []
-
+  if (!files.length) return []
+  if (!userId) throw new Error('Sign in to upload attachments.')
+  if (files.length > 8) throw new Error('Attach up to 8 files at a time.')
+  const maxMb = kind === 'image' ? 10 : 25
+  // Validate the whole batch before creating any storage objects.
   for (const file of files) {
-    const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
-    const path = `${userId}/${crypto.randomUUID()}.${extension}`
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
-      upsert: false,
-      contentType: file.type || 'image/jpeg',
-    })
-    if (error) throw error
-    uploadedPaths.push(path)
+    if (!extensions[file.type] || !file.type.startsWith(`${kind}/`)) {
+      throw new Error(kind === 'image' ? 'Choose a JPG, PNG, WebP or GIF image.' : `Choose a supported ${kind} file.`)
+    }
+    if (!file.size || file.size > maxMb * 1024 * 1024) throw new Error(`Each ${kind} must be between 1 byte and ${maxMb} MB.`)
   }
-
-  return uploadedPaths
+  const storage = supabase.storage.from(bucket)
+  const uploadedPaths: string[] = []
+  try {
+    for (const original of files) {
+      // Reuse the lazy image resizer. Keep animated GIFs intact.
+      const file = kind === 'image' && original.type !== 'image/gif'
+        ? await (await import('./prepare-listing-photo')).prepareListingPhoto(original)
+        : original
+      const path = `${userId}/${crypto.randomUUID()}.${extensions[file.type]}`
+      const { error } = await storage.upload(path, file, { upsert: false, contentType: file.type })
+      if (error) throw error
+      uploadedPaths.push(path)
+    }
+    return uploadedPaths
+  } catch (error) {
+    // A partial failed upload must not leave billable, unattached files behind.
+    if (uploadedPaths.length) await storage.remove(uploadedPaths).catch(() => undefined)
+    throw error
+  }
 }
 
 async function getSignedUrls(bucket: MediaBucket, paths: string[], expiresIn = 3600, partial = false) {
@@ -52,12 +74,12 @@ export function uploadPostImages(userId: string, files: File[]) {
 }
 
 export async function uploadPostVideoFiles(userId: string, files: File[]): Promise<string[]> {
-  const paths = await uploadFiles('post-media', userId, files)
+  const paths = await uploadFiles('post-media', userId, files, 'video')
   return paths.map((p) => `vid:${p}`)
 }
 
 export async function uploadPostAudioFiles(userId: string, files: File[]): Promise<string[]> {
-  const paths = await uploadFiles('post-media', userId, files)
+  const paths = await uploadFiles('post-media', userId, files, 'audio')
   return paths.map((p) => `aud:${p}`)
 }
 
