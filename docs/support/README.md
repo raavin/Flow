@@ -6,8 +6,8 @@ Reviewed 4 December 2026 against application source and an isolated UI preview b
 
 | Place | Access |
 | --- | --- |
-| Public website | Persistent header Help button; sidebar and mobile footer policy links |
-| Signed-in app | Support in the account/navigation area; expandable Privacy & policies links |
+| Public website | Persistent header Help centre button; sidebar and mobile footer policy links |
+| Signed-in app | Help centre in the account/navigation area; expandable Privacy & policies links |
 | Profile | Help and your data panel, including data/deletion requests |
 | Sign-in and registration | Sign-in help, terms/community agreement, short privacy collection notice and policy links |
 | Onboarding | Help and policy footer |

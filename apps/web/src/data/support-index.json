@@ -72,7 +72,7 @@
               "Listings, enquiries, saved items and your own offers."
             ],
             [
-              "Profile / Support",
+              "Profile / Help centre",
               "Account preferences, privacy controls and these guides."
             ]
           ]
@@ -552,7 +552,7 @@
     "summary": "Use slash suggestions where available, or open the full help centre.",
     "category": "conversations",
     "route": "/app/support",
-    "body": "In a composer that supports slash suggestions, type / followed by a feature, such as /support or /@. Read the matching help summaries in the suggestion list. Open Support from the menu for the full guide and screenshots. Slash suggestions are help references. They are not an automation command, and do not run tasks or change permissions. Use @ for people and # for topics.",
+    "body": "In a composer that supports slash suggestions, type / followed by a feature, such as /support or /@. Read the matching help summaries in the suggestion list. Open Help centre from the menu for the full guide and screenshots. Slash suggestions are help references. They are not an automation command, and do not run tasks or change permissions. Use @ for people and # for topics.",
     "tags": [
       "conversations"
     ],
@@ -572,7 +572,7 @@
         "steps": [
           "In a composer that supports slash suggestions, type / followed by a feature, such as /support or /@.",
           "Read the matching help summaries in the suggestion list.",
-          "Open Support from the menu for the full guide and screenshots."
+          "Open Help centre from the menu for the full guide and screenshots."
         ],
         "note": "Slash suggestions are help references. They are not an automation command, and do not run tasks or change permissions. Use @ for people and # for topics."
       }
@@ -1877,7 +1877,7 @@
     "summary": "Search by what you want to do, or send a focused support request.",
     "category": "getting-started",
     "route": "/contact",
-    "body": "Search this help centre with a feature or task, such as “group message”, “partial payment” or “delete account”. Choose a category to narrow the results. Every guide has its own link, related articles and a print option. Help is available without signing in. Inside Flow, select Support in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation. Email hello@flow.alishus.com for account help, bugs, privacy requests, accessibility barriers or safety concerns. The Contact page offers subject-specific email links and explains what to include. Email links open your own mail app. They do not send a request automatically. If no mail app opens, copy the address into your email service. Support is not monitored continuously.",
+    "body": "Search this help centre with a feature or task, such as “group message”, “partial payment” or “delete account”. Choose a category to narrow the results. Every guide has its own link, related articles and a print option. Help is available without signing in. Inside Flow, select Help centre in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation. Email hello@flow.alishus.com for account help, bugs, privacy requests, accessibility barriers or safety concerns. The Contact page offers subject-specific email links and explains what to include. Email links open your own mail app. They do not send a request automatically. If no mail app opens, copy the address into your email service. Support is not monitored continuously.",
     "tags": [
       "getting-started"
     ],
@@ -1895,7 +1895,7 @@
         "title": "Find an answer",
         "paragraphs": [
           "Search this help centre with a feature or task, such as “group message”, “partial payment” or “delete account”. Choose a category to narrow the results. Every guide has its own link, related articles and a print option.",
-          "Help is available without signing in. Inside Flow, select Support in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation."
+          "Help is available without signing in. Inside Flow, select Help centre in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation."
         ]
       },
       {

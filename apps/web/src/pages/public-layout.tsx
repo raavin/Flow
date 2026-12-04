@@ -29,7 +29,7 @@ export function PublicLayout() {
           <img src="/logo-flow.png" alt="Flow" className="flow-logo" />
         </Link>
         <div className="flex items-center gap-2">
-          <Link to="/help" className="ui-button ui-button--ghost gap-2" aria-label="Help centre"><CircleHelp size={20} aria-hidden="true" /><span className="hidden sm:inline">Help</span></Link>
+          <Link to="/help" className="ui-button ui-button--ghost gap-2" aria-label="Help centre"><CircleHelp size={20} aria-hidden="true" /><span className="hidden sm:inline">Help centre</span></Link>
           {session ? (
             <Link to="/app/messages" className="ui-button ui-button--primary">
               Open Flow

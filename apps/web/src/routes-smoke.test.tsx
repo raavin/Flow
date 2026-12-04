@@ -217,8 +217,12 @@ it('opens the compact app menu, navigates and restores the page after closing', 
     'aria-current',
     'page',
   )
-  for (const name of ['Profile', 'Support'])
-    expect(within(dialog).getByRole('link', { name })).toBeVisible()
+  expect(within(dialog).getByRole('link', { name: 'Profile' })).toBeVisible()
+  expect(
+    within(dialog)
+      .getAllByRole('link', { name: 'Help centre' })
+      .find((link) => link.getAttribute('href') === '/app/support'),
+  ).toBeVisible()
   expect(within(dialog).queryByRole('link', { name: 'Integrations' })).toBeNull()
   expect(within(dialog).getByRole('button', { name: 'Personal' })).toBeVisible()
   expect(within(dialog).getByRole('combobox', { name: 'Theme' })).toBeVisible()

@@ -374,7 +374,7 @@ export function SearchPage() {
         <ResultCard title="Listings" items={listingItems} />
         <ResultCard title="Messages" items={messageItems} />
         <ResultCard title="Jobs" items={jobItems} />
-        <ResultCard title="Support" items={supportItems} />
+        <ResultCard title="Help centre" items={supportItems} />
       </div>
     </div>
   )
