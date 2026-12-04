@@ -1,9 +1,10 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { CalendarDays, Bookmark, Compass, Search, ShoppingBag, MessagesSquare } from 'lucide-react'
+import { CalendarDays, Bookmark, Compass, Search, ShoppingBag, MessagesSquare, CircleHelp } from 'lucide-react'
 import { useAppStore } from '@/hooks/useAppStore'
 import { useBrowsing } from '@/hooks/useBrowsing'
 import { THEME_LABELS, THEMES } from '@/hooks/useTheme'
 import { signInDestination } from '@/lib/navigation'
+import { PolicyLinks } from '@/components/policy-links'
 import './public.css'
 export function PublicLayout() {
   const { session } = useAppStore()
@@ -28,6 +29,7 @@ export function PublicLayout() {
           <img src="/logo-flow.png" alt="Flow" className="flow-logo" />
         </Link>
         <div className="flex items-center gap-2">
+          <Link to="/help" className="ui-button ui-button--ghost gap-2" aria-label="Help centre"><CircleHelp size={20} aria-hidden="true" /><span className="hidden sm:inline">Help</span></Link>
           {session ? (
             <Link to="/app/messages" className="ui-button ui-button--primary">
               Open Flow
@@ -84,10 +86,9 @@ export function PublicLayout() {
               ))}
             </select>
           </label>
-          <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs">
+          <div className="mt-4 text-sm">
             <Link to="/about">About</Link>
-            <Link to="/help">Help</Link>
-            <Link to="/privacy">Privacy</Link>
+            <PolicyLinks />
           </div>
         </div>
       </aside>
@@ -114,8 +115,7 @@ export function PublicLayout() {
       </main>
       <footer className="public-mobile-footer">
         <Link to="/about">About</Link>
-        <Link to="/help">Help</Link>
-        <Link to="/privacy">Privacy</Link>
+        <PolicyLinks />
         <label>
           Appearance{' '}
           <select

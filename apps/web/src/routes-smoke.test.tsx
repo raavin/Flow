@@ -107,6 +107,7 @@ const routes = [
   '/app/settings/feed-admin',
   '/app/integrations',
   '/app/support',
+  '/app/support/messages-and-project-chat',
 ]
 
 it('covers every registered app page', () => {

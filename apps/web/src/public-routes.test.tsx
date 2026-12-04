@@ -1,6 +1,6 @@
 import './test-setup'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
@@ -164,11 +164,54 @@ it.each([
   ['/events', 'Events'],
   [`/events/${eventId}`, 'Community workshop'],
   ['/about', 'About Flow'],
-  ['/privacy', 'Privacy and audiences'],
-  ['/help', 'Help'],
+  ['/privacy', 'Privacy policy'],
+  ['/terms', 'Terms of use'],
+  ['/community-guidelines', 'Community guidelines'],
+  ['/cookies', 'Cookies & storage'],
+  ['/accessibility', 'Accessibility'],
+  ['/contact', 'Contact Flow'],
+  ['/help', 'What would you like to do?'],
+  ['/help/messages-and-project-chat', 'Send private and group messages'],
+  ['/help/missing-guide', 'Guide not found'],
 ])('opens public content without private table requests: %s', async (path, heading) => {
   await open(path)
   expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeInTheDocument()
+  expect(mocks.from).not.toHaveBeenCalled()
+})
+it('searches help across article text and keeps shareable category filters', async () => {
+  const router = await open('/help?q=partial%20payment&category=money')
+  const results = await screen.findByRole('region', { name: 'Search results' })
+  expect(within(results).getByRole('link', { name: /Record payments, income and receipts/ })).toHaveAttribute('href', '/help/payments-and-receipts')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search help' }), { target: { value: 'no-matching-help-phrase' } })
+  expect(await screen.findByRole('heading', { name: 'No matching guides' })).toBeVisible()
+  expect(router.state.location.search).toEqual({ q: 'no-matching-help-phrase', category: 'money' })
+  fireEvent.click(screen.getByRole('button', { name: 'Show all guides' }))
+  expect(await screen.findByRole('heading', { name: 'Explore the guides' })).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Search help' })).toHaveValue('')
+  expect(router.state.location.search).toEqual({})
+  expect(mocks.from).not.toHaveBeenCalled()
+})
+it('preserves older shared help links', async () => {
+  const router = await open('/help#feed')
+  expect(await screen.findByRole('heading', { name: 'Choose what appears in Discover', level: 1 })).toBeVisible()
+  expect(router.state.location.pathname).toBe('/help/feed-preferences')
+  expect(mocks.from).not.toHaveBeenCalled()
+})
+it('renders illustrated instructions with text alternatives and an enlargement link', async () => {
+  await open('/help/message-audiences')
+  const screenshot = await screen.findByRole('img', { name: /audience/i })
+  expect(screenshot).toHaveAttribute('src', '/help/screenshots/post-audience.jpg')
+  expect(screenshot).toHaveAttribute('loading', 'lazy')
+  expect(screenshot.closest('a')).toHaveAccessibleName(/Enlarge screenshot:.*opens in a new tab/)
+  expect(await screen.findByRole('table')).toBeVisible()
+  expect(mocks.from).not.toHaveBeenCalled()
+})
+it('makes the terms and collection notice available before an account is created', async () => {
+  await open('/signin?signup=true')
+  const notice = await screen.findByText(/Flow uses your email to create and secure your account/)
+  expect(within(notice).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy')
+  expect(screen.getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/terms')
+  expect(screen.getByRole('link', { name: 'Need help signing in?' })).toHaveAttribute('href', '/help/sign-in-help')
   expect(mocks.from).not.toHaveBeenCalled()
 })
 it('opens full buyer details and returns sign-in to the same listing', async () => {

@@ -1,5 +1,6 @@
 // Keep paths/search validation eager; view code is fetched only on navigation or intent preload.
 import { signInDestination } from '@/lib/navigation'
+import { helpSearch } from '@/lib/help-navigation'
 import { createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import { appRoute, rootRoute } from '@/components/layout'
 
@@ -328,7 +329,13 @@ export const requestDetailRoute = createRoute({
 export const supportRoute = createRoute({
   getParentRoute: () => appRoute,
   path: 'support',
+  validateSearch: helpSearch,
   component: lazyRouteComponent(() => import('@/pages/support'), 'SupportPage'),
+})
+export const supportArticleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: 'support/$slug',
+  component: lazyRouteComponent(() => import('@/pages/support'), 'SupportArticlePage'),
 })
 
 export const categoryBrowseRoute = createRoute({

@@ -1,6 +1,7 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 import { rootRoute } from '@/components/layout'
 import { signInDestination } from '@/lib/navigation'
+import { helpSearch } from '@/lib/help-navigation'
 export const publicRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'public',
@@ -80,13 +81,24 @@ export const publicAboutRoute = createRoute({
 export const publicPrivacyRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: 'privacy',
-  component: lazyRouteComponent(() => import('@/pages/public-info'), 'PublicPrivacyPage'),
+  component: lazyRouteComponent(() => import('@/pages/policies'), 'PolicyPage'),
 })
 export const publicHelpRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: 'help',
-  component: lazyRouteComponent(() => import('@/pages/public-info'), 'PublicHelpPage'),
+  validateSearch: helpSearch,
+  component: lazyRouteComponent(() => import('@/pages/support'), 'SupportPage'),
 })
+export const publicHelpArticleRoute = createRoute({
+  getParentRoute: () => publicRoute,
+  path: 'help/$slug',
+  component: lazyRouteComponent(() => import('@/pages/support'), 'SupportArticlePage'),
+})
+export const termsRoute = createRoute({ getParentRoute: () => publicRoute, path: 'terms', component: lazyRouteComponent(() => import('@/pages/policies'), 'PolicyPage') })
+export const guidelinesRoute = createRoute({ getParentRoute: () => publicRoute, path: 'community-guidelines', component: lazyRouteComponent(() => import('@/pages/policies'), 'PolicyPage') })
+export const cookiesRoute = createRoute({ getParentRoute: () => publicRoute, path: 'cookies', component: lazyRouteComponent(() => import('@/pages/policies'), 'PolicyPage') })
+export const accessibilityRoute = createRoute({ getParentRoute: () => publicRoute, path: 'accessibility', component: lazyRouteComponent(() => import('@/pages/policies'), 'PolicyPage') })
+export const contactRoute = createRoute({ getParentRoute: () => publicRoute, path: 'contact', component: lazyRouteComponent(() => import('@/pages/policies'), 'ContactPage') })
 export const publicEventsRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: 'events',
@@ -113,4 +125,10 @@ export const publicRoutes = [
   publicAboutRoute,
   publicPrivacyRoute,
   publicHelpRoute,
+  publicHelpArticleRoute,
+  termsRoute,
+  guidelinesRoute,
+  cookiesRoute,
+  accessibilityRoute,
+  contactRoute,
 ]
