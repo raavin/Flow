@@ -337,7 +337,7 @@ export function SearchPage() {
   const supportItems = (searchQuery.data?.support ?? []).map((item) => ({
     id: item.id,
     label: item.title,
-    href: `/app/support#${item.id}`,
+    href: `/app/support/${item.slug}`,
   }))
 
   return (
@@ -513,6 +513,17 @@ export function SettingsPage() {
         <FeedAdminLink />
       </AppCard>
       <PrivacySettings />
+      <AppCard className="space-y-3">
+        <SectionHeading title="Help and your data" />
+        <p className="text-sm text-ink/65">Find a guide, read the policies or request access, correction or account deletion.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link to="/app/support" className="inline-flex min-h-11 items-center underline">Help centre</Link>
+          <Link to="/privacy" className="inline-flex min-h-11 items-center underline">Privacy policy</Link>
+          <Link to="/terms" className="inline-flex min-h-11 items-center underline">Terms of use</Link>
+          <Link to="/help/$slug" params={{ slug: 'data-requests' }} className="inline-flex min-h-11 items-center underline">Data and account requests</Link>
+          <Link to="/contact" className="inline-flex min-h-11 items-center underline">Contact Flow</Link>
+        </div>
+      </AppCard>
     </div>
   )
 }

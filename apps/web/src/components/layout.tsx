@@ -1,4 +1,5 @@
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { PolicyLinks } from '@/components/policy-links'
 import { BrowsingProvider } from '@/hooks/useBrowsing'
 import { AccountError } from './account-error'
 import { appDestination, publicDestination } from '@/lib/navigation'
@@ -317,6 +318,10 @@ function AppLayout() {
             ))}
           </div>
 
+          <details className="px-3 text-sm">
+            <summary className="min-h-11 cursor-pointer py-3">Privacy &amp; policies</summary>
+            <PolicyLinks onNavigate={() => setMenuOpen(false)} />
+          </details>
           <Link
             to="/"
             className="ui-nav-link !min-h-11 !flex-row !justify-start !gap-3 !px-3 !text-sm"

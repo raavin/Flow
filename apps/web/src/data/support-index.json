@@ -1,232 +1,515 @@
 [
   {
-    "id": "messages-and-project-chat",
-    "slug": "messages-and-project-chat",
-    "title": "Messages and project conversations",
-    "summary": "Chat with a person or group, then turn a message into work when you need to.",
-    "body": "Home contains social posts, replies, follows and reflows. Messages is your private inbox. Select New message, choose a person, or select several people and give the group a name. You do not need a project to have a group chat. Open a project’s Conversation tab for its chat; that same conversation also appears in Messages. Posts in the project are kept under Posts. Use Reply to keep the original message attached. The message actions menu contains reactions, Pin, Create task, event or project, and Edit or Delete for your own messages. Photos can be attached before sending. Enter sends; Shift + Enter starts a new line. If sending fails, your draft stays in the composer; try sending again. Use Search messages to search the full conversation. Pinned messages keeps shared information easy to find. Conversation details shows the people and lets you mute unread badges. Group owners can rename their group and add people; new people can read earlier messages. You can leave a group there too. Project chat access follows active project membership. Creating a task or project from a private message preserves the source’s audience: it does not add anyone to the project or make private messages public. Only project owners can add project work; others can create personal tasks. Voice and video calls are not available.",
-    "route": "/app/messages/dm",
+    "id": "getting-started",
+    "slug": "getting-started",
+    "title": "Your first few minutes in Flow",
+    "summary": "Start with a conversation and add a plan when there is something to organise.",
+    "category": "getting-started",
+    "route": "/app/messages",
+    "body": "You can read public posts, browse the marketplace and find public events without an account. Use Save to keep public items on this browser. Signing in lets you reply, contact people and keep your own work. Select Join Flow, enter your email and a unique password, and check your inbox if email confirmation is requested. Complete your profile. Choose a recognisable name and username, and check your time zone. You can add a photo later. Open Home to write a post, or Messages to start a private conversation. Check the audience before publishing a post. When a conversation needs a next step, open its actions menu and choose Create task, event or project. Review the title and details before saving. Use Projects when several tasks, dates or people belong together. You can keep using conversations without creating a project. On a phone, select Menu to open the same navigation. Some business tools appear only in Business mode.",
     "tags": [
-      "messages",
-      "projects",
-      "privacy"
+      "getting-started"
     ],
     "keywords": [
-      "chat",
-      "groups",
-      "replies",
-      "pin",
-      "mute",
-      "unread",
-      "photos",
-      "conversation"
+      "beginner",
+      "start",
+      "tour",
+      "navigation",
+      "mobile",
+      "join"
+    ],
+    "sections": [
+      {
+        "id": "browse",
+        "title": "Look around before joining",
+        "paragraphs": [
+          "You can read public posts, browse the marketplace and find public events without an account. Use Save to keep public items on this browser. Signing in lets you reply, contact people and keep your own work."
+        ]
+      },
+      {
+        "id": "start",
+        "title": "Set up and try one small thing",
+        "steps": [
+          "Select Join Flow, enter your email and a unique password, and check your inbox if email confirmation is requested.",
+          "Complete your profile. Choose a recognisable name and username, and check your time zone. You can add a photo later.",
+          "Open Home to write a post, or Messages to start a private conversation. Check the audience before publishing a post.",
+          "When a conversation needs a next step, open its actions menu and choose Create task, event or project. Review the title and details before saving.",
+          "Use Projects when several tasks, dates or people belong together. You can keep using conversations without creating a project."
+        ]
+      },
+      {
+        "id": "navigation",
+        "title": "Know where things live",
+        "note": "On a phone, select Menu to open the same navigation. Some business tools appear only in Business mode.",
+        "table": {
+          "headers": [
+            "Area",
+            "What it is for"
+          ],
+          "rows": [
+            [
+              "Home",
+              "Social posts, replies, Following, Discover and Reflows."
+            ],
+            [
+              "Messages",
+              "Private direct messages, group chats and project conversations."
+            ],
+            [
+              "Projects / Plans",
+              "Shared project work and your personal plans."
+            ],
+            [
+              "Calendar",
+              "Dated events and a link to Timeline."
+            ],
+            [
+              "Money",
+              "Budget limits, allocations, costs, income, payments and receipts."
+            ],
+            [
+              "Marketplace",
+              "Listings, enquiries, saved items and your own offers."
+            ],
+            [
+              "Profile / Support",
+              "Account preferences, privacy controls and these guides."
+            ]
+          ]
+        }
+      }
+    ],
+    "related": [
+      "messages-and-project-chat",
+      "create-project",
+      "message-audiences"
+    ]
+  },
+  {
+    "id": "sign-in-help",
+    "slug": "sign-in-help",
+    "title": "Create an account or fix a sign-in problem",
+    "summary": "Check confirmation emails, the site address and browser storage before trying again.",
+    "category": "troubleshooting",
+    "route": "/signin",
+    "body": "Open Join Flow or switch to Create account on the sign-in page. Enter an email you can receive messages at and a unique password. Review the linked terms and privacy notice. Submit once and read the result. If confirmation is required, open the most recent Flow confirmation email. Return to Flow and sign in. Complete onboarding if you are asked for your profile details. Check spam, junk and the spelling of your address. Delivery can take a little time. Use the most recent confirmation link. Old or already-used links may no longer work. Use flow.alishus.com consistently. A sign-in on the older Render address does not automatically sign you in on the new domain. If confirmation still fails or you have forgotten your password, contact support. The current sign-in page does not offer a self-service password reset button. Keep a note of any error shown and check that you are on the expected Flow address. Try a normal browser window with site storage allowed. Private browsing or extensions can interfere with a saved session. If you see an account-loading error, use its Retry action. Avoid repeatedly creating accounts with the same email. If the problem continues, send support your browser, device, approximate time and what happened. Never send your password, confirmation link or sign-in code. Clearing site data signs you out and removes browser-only saves and preferences. Save anything you need before doing that.",
+    "tags": [
+      "troubleshooting"
+    ],
+    "keywords": [
+      "login",
+      "log in",
+      "password",
+      "reset",
+      "confirmation",
+      "email",
+      "blank",
+      "flashes",
+      "sign in"
+    ],
+    "sections": [
+      {
+        "id": "account",
+        "title": "Create an account",
+        "steps": [
+          "Open Join Flow or switch to Create account on the sign-in page.",
+          "Enter an email you can receive messages at and a unique password. Review the linked terms and privacy notice.",
+          "Submit once and read the result. If confirmation is required, open the most recent Flow confirmation email.",
+          "Return to Flow and sign in. Complete onboarding if you are asked for your profile details."
+        ]
+      },
+      {
+        "id": "email",
+        "title": "If an email or link is missing",
+        "bullets": [
+          "Check spam, junk and the spelling of your address. Delivery can take a little time.",
+          "Use the most recent confirmation link. Old or already-used links may no longer work.",
+          "Use flow.alishus.com consistently. A sign-in on the older Render address does not automatically sign you in on the new domain.",
+          "If confirmation still fails or you have forgotten your password, contact support. The current sign-in page does not offer a self-service password reset button."
+        ]
+      },
+      {
+        "id": "loop",
+        "title": "If sign-in flashes and returns to the start",
+        "steps": [
+          "Keep a note of any error shown and check that you are on the expected Flow address.",
+          "Try a normal browser window with site storage allowed. Private browsing or extensions can interfere with a saved session.",
+          "If you see an account-loading error, use its Retry action. Avoid repeatedly creating accounts with the same email.",
+          "If the problem continues, send support your browser, device, approximate time and what happened. Never send your password, confirmation link or sign-in code."
+        ],
+        "note": "Clearing site data signs you out and removes browser-only saves and preferences. Save anything you need before doing that."
+      }
+    ],
+    "related": [
+      "troubleshooting",
+      "browser-saves",
+      "support-and-search"
+    ]
+  },
+  {
+    "id": "profile-image",
+    "slug": "profile-image",
+    "title": "Set up your profile and photo",
+    "summary": "Choose your name, username, time zone, photo and avatar colour.",
+    "category": "getting-started",
+    "route": "/app/settings",
+    "body": "Open Profile from the sidebar or Menu. Edit your name, location, time zone, username and bio, then select Save profile. Use a username of at least three characters. Lowercase letters, numbers, underscores, hyphens and dots are supported. Check Public visibility below the profile settings. Profile details can be visible to other people; leave unnecessary personal details out of your bio. Under Profile image, choose a JPG, PNG or WebP image up to 10 MB. Adjust the crop, then select Save image. Only the resized square image is uploaded. Remove photo returns to your initials. Under Colour without a photo, select Automatic or a colour and choose Save colour. Hiding your profile removes it from public browsing. It does not make your profile invisible to every signed-in member.",
+    "tags": [
+      "getting-started"
+    ],
+    "keywords": [
+      "avatar",
+      "photo",
+      "colour",
+      "color",
+      "username",
+      "handle",
+      "time zone",
+      "bio"
+    ],
+    "sections": [
+      {
+        "id": "details",
+        "title": "Update your details",
+        "steps": [
+          "Open Profile from the sidebar or Menu.",
+          "Edit your name, location, time zone, username and bio, then select Save profile.",
+          "Use a username of at least three characters. Lowercase letters, numbers, underscores, hyphens and dots are supported.",
+          "Check Public visibility below the profile settings. Profile details can be visible to other people; leave unnecessary personal details out of your bio."
+        ]
+      },
+      {
+        "id": "photo",
+        "title": "Add a photo or use your initials",
+        "steps": [
+          "Under Profile image, choose a JPG, PNG or WebP image up to 10 MB.",
+          "Adjust the crop, then select Save image. Only the resized square image is uploaded.",
+          "Remove photo returns to your initials. Under Colour without a photo, select Automatic or a colour and choose Save colour."
+        ],
+        "note": "Hiding your profile removes it from public browsing. It does not make your profile invisible to every signed-in member."
+      }
+    ],
+    "related": [
+      "theme-choice",
+      "message-audiences"
     ]
   },
   {
     "id": "theme-choice",
     "slug": "theme-choice",
-    "title": "Change the theme",
-    "summary": "Use Mono or Mono Dark across public and signed-in pages.",
-    "body": "Mono Dark is the default. Choose another theme in the Theme selector in the sidebar or mobile menu, or Appearance on the public site. Your choice is applied before the page loads and remains after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override your choice.",
+    "title": "Change the theme and use Flow on a phone",
+    "summary": "Choose an appearance and find the menu on a smaller screen.",
+    "category": "getting-started",
+    "route": "/app/settings",
+    "body": "Your choice stays in this browser after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override the theme you choose. On the public site, find Appearance in the sidebar or at the bottom of the page. Inside Flow, use Theme in the sidebar. On a phone, open Menu first. Choose a theme. Mono Dark is the default; Mono provides a lighter appearance. The choice takes effect immediately. Use Menu to switch between sections. In a project, use the compact project navigation to choose a tab. Wide money tables can scroll horizontally within the table; the column headings still describe the values. Browser zoom and larger text can help. If a control becomes inaccessible, send the page and your device details to support.",
     "tags": [
-      "settings",
-      "theme"
+      "getting-started"
     ],
     "keywords": [
       "dark",
       "light",
       "mono",
       "appearance",
-      "contrast"
+      "theme",
+      "mobile",
+      "phone",
+      "menu",
+      "zoom"
     ],
-    "route": "/app/settings"
-  },
-  {
-    "id": "profile-image",
-    "slug": "profile-image",
-    "title": "Profile photo and colour",
-    "summary": "Add a photo or choose a colour for your initials.",
-    "body": "Open Profile → Profile image. Choose a JPG, PNG or WebP photo up to 10 MB, adjust the crop and select Save image. Only the resized square image is uploaded. Remove photo returns to your initials. Under Colour without a photo, choose Automatic or a colour and select Save colour. Automatic gives your account a consistent colour; adding or removing a photo keeps your colour choice. Profile images follow the existing profile visibility and blocking settings. Hiding your profile excludes it from public browsing, rather than hiding it from every signed-in member.",
-    "route": "/app/settings",
-    "tags": [
-      "profile",
-      "photos",
-      "settings"
+    "sections": [
+      {
+        "id": "appearance",
+        "title": "Choose a theme",
+        "paragraphs": [
+          "Your choice stays in this browser after refresh or sign-out. Signed-in choices also save to your account. Photos, receipts and videos keep their original colours. Device dark-mode settings do not override the theme you choose."
+        ],
+        "steps": [
+          "On the public site, find Appearance in the sidebar or at the bottom of the page.",
+          "Inside Flow, use Theme in the sidebar. On a phone, open Menu first.",
+          "Choose a theme. Mono Dark is the default; Mono provides a lighter appearance. The choice takes effect immediately."
+        ]
+      },
+      {
+        "id": "phone",
+        "title": "Navigate on a small screen",
+        "paragraphs": [
+          "Use Menu to switch between sections. In a project, use the compact project navigation to choose a tab. Wide money tables can scroll horizontally within the table; the column headings still describe the values.",
+          "Browser zoom and larger text can help. If a control becomes inaccessible, send the page and your device details to support."
+        ]
+      }
     ],
-    "keywords": [
-      "avatar",
-      "icon",
-      "colour",
-      "color",
-      "initials",
-      "picture",
-      "upload",
-      "crop"
+    "related": [
+      "getting-started",
+      "support-and-search"
     ]
-  },
-  {
-    "id": "feed-preferences",
-    "slug": "feed-preferences",
-    "title": "Choose your feed",
-    "summary": "Adjust Discover without changing chronological Following.",
-    "body": "Open Feed settings in Discover, or Settings → Feed preferences. Familiar favours your topics; Balanced mixes interests with nearby conversations and new voices; Explore gives more room to unfamiliar topics. Set topics and post types to More, Normal, Less or Hide. Why this post? explains a recommendation and provides the same controls. Undo appears above the feed. Hidden accounts and posts can be cleared in settings. Hide affects tagged content in Discover, not all pages. Mute and block are separate safety controls. Refresh makes a new selection; scrolling keeps the current order.",
-    "tags": [
-      "feed",
-      "discover",
-      "preferences"
-    ],
-    "keywords": [
-      "algorithm",
-      "variety",
-      "familiar",
-      "balanced",
-      "explore",
-      "hide",
-      "less",
-      "why this post"
-    ],
-    "route": "/app/settings/feed"
-  },
-  {
-    "id": "feed-learning",
-    "slug": "feed-learning",
-    "title": "Learned interests and privacy",
-    "summary": "Control whether public reactions suggest topics.",
-    "body": "Learning is off by default. Enable it in Feed preferences to use your likes and Reflows after that point for up to seven days. The learned-topic list shows what is being used. Reset learned interests keeps explicit preferences and follows. Private messages, bookmarks, private projects, budgets and receipts are excluded. Public engagement can still contribute to aggregate popularity and trends while personal learning is off. Recent engagement timestamps are retained for up to eight days and cleaned on the next trend refresh. Turn off recommendations to new audiences in Settings → Public visibility; public links and manual Reflows remain available.",
-    "tags": [
-      "feed",
-      "privacy"
-    ],
-    "keywords": [
-      "learning",
-      "reset",
-      "activity",
-      "data",
-      "opt out",
-      "recommendations"
-    ],
-    "route": "/app/settings/feed"
-  },
-  {
-    "id": "trending-topics",
-    "slug": "trending-topics",
-    "title": "Trending topics",
-    "summary": "Understand public activity in Explore.",
-    "body": "Explore shows recent public activity across Flow or in your topics. Default: a two-hour window against a seven-day baseline, at least five distinct people and three authors. Repeat likes and Reflows from one person do not multiply participation, and toggling does not refresh its time. Until seven days of collection have passed the heading is Active discussions. An empty result means there is too little activity. Topic counts are shared public aggregates; hidden topics are filtered. Popularity is not a fact-check.",
-    "tags": [
-      "feed",
-      "topics",
-      "trending"
-    ],
-    "keywords": [
-      "trends",
-      "trending",
-      "active discussions",
-      "empty",
-      "baseline"
-    ],
-    "route": "/explore"
-  },
-  {
-    "id": "feed-administration",
-    "slug": "feed-administration",
-    "title": "Administer the feed",
-    "summary": "Tune global ranking with validated, versioned settings.",
-    "body": "Approved feed administrators have a Feed administration link under Settings and Feed preferences. Start from defaults, change one parameter group at a time, review the old and new values, enter a reason and save. Preset percentages and ranking weights must total 100. Refresh Discover to see the new settings. Existing scrolling sessions keep their order. History → Load version fills the form; review and save to restore it as a new version. A stale version is rejected: reload current settings and reapply your edits. Participation minimums and privacy rules cannot be bypassed. Access is granted by the database operator, never by editing a profile. Full operating instructions: docs/admin/feed-administration.md in the repository.",
-    "tags": [
-      "admin",
-      "feed"
-    ],
-    "keywords": [
-      "algorithm",
-      "administrator",
-      "weights",
-      "parameters",
-      "rollback",
-      "MMR"
-    ],
-    "route": "/app/settings/feed-admin"
   },
   {
     "id": "messages-basics",
     "slug": "messages-basics",
-    "title": "Posts and messages",
-    "summary": "Read posts and open private conversations from Messages.",
-    "body": "Choose Messages in the sidebar to follow people, post, reply, Reflow and save posts. Use the Messages button above the feed to open your private inbox and choose a recipient.",
+    "title": "Write, reply to and Reflow a post",
+    "summary": "Use Home for social conversations and Messages for private chats.",
+    "category": "conversations",
+    "route": "/app/messages",
+    "body": "Open Home and use the post composer. Write your text and add any supported attachments. Open Post type if you want to choose Note, Product, Opinion or Fact claim. A fact claim needs one or two supporting links. Select the Post audience. Only me keeps a private note; Public — anyone puts it on the open web. Read the audience notice and select the save or post button. Wait for the result before leaving. Reply continues a conversation under the original post. Save keeps a private bookmark; it is not a like or endorsement. Reflow shares an eligible post through the feed. A Reflow does not override the original audience. Your own post actions include editing or deleting. Changing the audience affects access in Flow, but cannot recall copies someone already made.",
     "tags": [
-      "messages",
-      "feed",
-      "reply",
-      "repost",
-      "dm"
+      "conversations"
     ],
     "keywords": [
-      "feed",
-      "following",
-      "discover",
-      "posts",
-      "replies",
+      "post",
+      "reply",
       "repost",
       "retweet",
-      "direct message",
-      "reflow"
+      "reflow",
+      "feed",
+      "write",
+      "note"
     ],
-    "route": "/app/messages"
+    "sections": [
+      {
+        "id": "write",
+        "title": "Write a post",
+        "steps": [
+          "Open Home and use the post composer. Write your text and add any supported attachments.",
+          "Open Post type if you want to choose Note, Product, Opinion or Fact claim. A fact claim needs one or two supporting links.",
+          "Select the Post audience. Only me keeps a private note; Public — anyone puts it on the open web.",
+          "Read the audience notice and select the save or post button. Wait for the result before leaving."
+        ],
+        "image": {
+          "src": "/help/screenshots/post-audience.jpg",
+          "alt": "Flow post composer showing the text area, Post type and Post audience controls.",
+          "caption": "Check Post audience beside the publishing button. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1363,
+          "height": 936
+        }
+      },
+      {
+        "id": "respond",
+        "title": "Reply, save or share",
+        "bullets": [
+          "Reply continues a conversation under the original post.",
+          "Save keeps a private bookmark; it is not a like or endorsement.",
+          "Reflow shares an eligible post through the feed. A Reflow does not override the original audience.",
+          "Your own post actions include editing or deleting. Changing the audience affects access in Flow, but cannot recall copies someone already made."
+        ]
+      }
+    ],
+    "related": [
+      "message-audiences",
+      "feed-preferences",
+      "mentions-and-topics"
+    ]
+  },
+  {
+    "id": "message-audiences",
+    "slug": "message-audiences",
+    "title": "Choose who can see what you share",
+    "summary": "Understand post audiences, public profiles, private chats and project access.",
+    "category": "privacy-safety",
+    "route": "/app/messages",
+    "body": "A public post about a project does not publish the project, its chat, private calendar, budget or receipts. A link to a private item does not give the recipient permission to open it. Project conversations follow active project membership. New group-chat members can read earlier messages, so consider the existing history before adding someone. Private messages are access-controlled, but are not end-to-end encrypted. Edit your post and choose a narrower audience. Open Profile → Public visibility to hide your profile and posts from public browsing or turn off recommendations to new audiences. Unpublish listings and public events using their own publishing controls. They are separate from profile visibility. Anyone can copy public content. Blocking does not stop someone browsing public content while signed out. Previously shared attachment links can remain usable until they expire.",
+    "tags": [
+      "privacy-safety"
+    ],
+    "keywords": [
+      "private",
+      "public",
+      "followers",
+      "members",
+      "audience",
+      "sharing",
+      "permissions",
+      "visibility"
+    ],
+    "sections": [
+      {
+        "id": "audiences",
+        "title": "Choose an audience before saving",
+        "table": {
+          "headers": [
+            "Audience",
+            "Who can read the post"
+          ],
+          "rows": [
+            [
+              "Only me",
+              "Your account."
+            ],
+            [
+              "Followers",
+              "People who follow you, subject to access and blocking rules."
+            ],
+            [
+              "Flow members",
+              "Signed-in members who have access; it is not published for signed-out browsing."
+            ],
+            [
+              "Public — anyone",
+              "Visitors without an account as well as members, unless your public visibility settings restrict it."
+            ],
+            [
+              "Project members",
+              "People with the relevant project access. This option needs a selected project."
+            ]
+          ]
+        },
+        "image": {
+          "src": "/help/screenshots/post-audience.jpg",
+          "alt": "Flow post composer showing the text area, Post type and Post audience controls.",
+          "caption": "Check Post audience beside the publishing button. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1363,
+          "height": 936
+        }
+      },
+      {
+        "id": "separate",
+        "title": "A post and its project have separate audiences",
+        "paragraphs": [
+          "A public post about a project does not publish the project, its chat, private calendar, budget or receipts. A link to a private item does not give the recipient permission to open it.",
+          "Project conversations follow active project membership. New group-chat members can read earlier messages, so consider the existing history before adding someone. Private messages are access-controlled, but are not end-to-end encrypted."
+        ]
+      },
+      {
+        "id": "change",
+        "title": "Reduce visibility",
+        "steps": [
+          "Edit your post and choose a narrower audience.",
+          "Open Profile → Public visibility to hide your profile and posts from public browsing or turn off recommendations to new audiences.",
+          "Unpublish listings and public events using their own publishing controls. They are separate from profile visibility."
+        ],
+        "note": "Anyone can copy public content. Blocking does not stop someone browsing public content while signed out. Previously shared attachment links can remain usable until they expire."
+      }
+    ],
+    "related": [
+      "messages-and-project-chat",
+      "project-people",
+      "report-block"
+    ]
+  },
+  {
+    "id": "messages-and-project-chat",
+    "slug": "messages-and-project-chat",
+    "title": "Send private and group messages",
+    "summary": "Start a chat, reply, attach photos, search and keep important messages easy to find.",
+    "category": "conversations",
+    "route": "/app/messages/dm",
+    "body": "Open Messages, then New message. Search for a person and select them. Select several people and enter a name to create a group. A group does not need a project. Write your message and select Send message. On a keyboard, Enter sends and Shift + Enter starts a new line. Use Add photos for images. Review the selected photos before sending. Reply to message attaches the original message as context. Message actions includes reactions, Pin and Create task, event or project. You can edit or delete your own messages. Deleting a message cannot remove screenshots or copies another person has kept. Search messages searches the selected conversation. Pinned messages lists the messages marked for easy reference. Open Conversation details to see members and mute unread badges. Group owners can rename the group and add people. You can also leave a group there. New members can read the earlier conversation. A project chat also appears in Messages. Opening it from the project’s Conversation tab shows the same history and read state. Project membership controls access. Voice and video calls are not available. Muting unread badges is not the same as blocking a person. If sending fails, your draft stays in the composer; check the error before retrying.",
+    "tags": [
+      "conversations"
+    ],
+    "keywords": [
+      "chat",
+      "dm",
+      "direct",
+      "groups",
+      "replies",
+      "pin",
+      "mute",
+      "unread",
+      "photos",
+      "conversation",
+      "slack",
+      "discord"
+    ],
+    "sections": [
+      {
+        "id": "start",
+        "title": "Start a conversation",
+        "steps": [
+          "Open Messages, then New message.",
+          "Search for a person and select them. Select several people and enter a name to create a group. A group does not need a project.",
+          "Write your message and select Send message. On a keyboard, Enter sends and Shift + Enter starts a new line.",
+          "Use Add photos for images. Review the selected photos before sending."
+        ],
+        "image": {
+          "src": "/help/screenshots/messages.jpg",
+          "alt": "Messages showing the conversation list, a project chat, pinned message, reply and message composer.",
+          "caption": "The inbox includes direct, group and project conversations. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1363,
+          "height": 936
+        }
+      },
+      {
+        "id": "actions",
+        "title": "Work with a message",
+        "bullets": [
+          "Reply to message attaches the original message as context.",
+          "Message actions includes reactions, Pin and Create task, event or project.",
+          "You can edit or delete your own messages. Deleting a message cannot remove screenshots or copies another person has kept.",
+          "Search messages searches the selected conversation. Pinned messages lists the messages marked for easy reference."
+        ]
+      },
+      {
+        "id": "groups",
+        "title": "Manage a group",
+        "paragraphs": [
+          "Open Conversation details to see members and mute unread badges. Group owners can rename the group and add people. You can also leave a group there. New members can read the earlier conversation.",
+          "A project chat also appears in Messages. Opening it from the project’s Conversation tab shows the same history and read state. Project membership controls access."
+        ],
+        "note": "Voice and video calls are not available. Muting unread badges is not the same as blocking a person. If sending fails, your draft stays in the composer; check the error before retrying."
+      }
+    ],
+    "related": [
+      "convert-post-to-flow",
+      "project-people",
+      "report-block"
+    ]
   },
   {
     "id": "convert-post-to-flow",
     "slug": "convert-post-to-flow",
-    "title": "Create from a conversation",
-    "summary": "Create a task, event or project from a post or message.",
-    "body": "Open the post actions menu and choose Create task, event or project. Replies and private messages have the same action. Choose a title, date and optional project. The source stays linked and keeps its original audience.",
+    "title": "Turn a conversation into a task, event or project",
+    "summary": "Keep the source attached while giving an idea a practical next step.",
+    "category": "conversations",
+    "route": "/app/messages",
+    "body": "Open the actions menu on a post, reply or private message. Choose Create task, event or project. Choose the kind of work, give it a useful title, and review any date or description. Choose a project where you have permission, or keep the work personal. Save, then open the resulting task, event or project and check its details. The original conversation stays linked with its original audience. Creating work does not automatically invite the people in a private conversation to a project. Any text copied into the new item is visible according to that item’s own permissions. Remove private details before saving it to a wider project. Only project owners can add project work through this action; other participants can create personal tasks.",
     "tags": [
-      "flows",
-      "coordination",
-      "messages"
+      "conversations"
     ],
     "keywords": [
       "convert",
-      "flow",
-      "coordination object",
+      "task",
+      "event",
+      "project",
       "turn message into plan",
-      "message to flow"
+      "action"
     ],
-    "route": "/app/messages"
-  },
-  {
-    "id": "calendar-timeline-link",
-    "slug": "calendar-timeline-link",
-    "title": "Calendar and Timeline",
-    "summary": "Choose a date view or a schedule view.",
-    "body": "Calendar shows events by month, week, day or agenda. Timeline shows plans and project tasks across dates. Switch between them from Calendar.",
-    "tags": [
-      "calendar",
-      "timeline",
-      "gantt",
-      "planning"
+    "sections": [
+      {
+        "id": "create",
+        "title": "Create the next step",
+        "steps": [
+          "Open the actions menu on a post, reply or private message.",
+          "Choose Create task, event or project.",
+          "Choose the kind of work, give it a useful title, and review any date or description.",
+          "Choose a project where you have permission, or keep the work personal.",
+          "Save, then open the resulting task, event or project and check its details."
+        ]
+      },
+      {
+        "id": "access",
+        "title": "Check the audience of the new work",
+        "paragraphs": [
+          "The original conversation stays linked with its original audience. Creating work does not automatically invite the people in a private conversation to a project.",
+          "Any text copied into the new item is visible according to that item’s own permissions. Remove private details before saving it to a wider project. Only project owners can add project work through this action; other participants can create personal tasks."
+        ]
+      }
     ],
-    "keywords": [
-      "calendar",
-      "timeline",
-      "gantt",
-      "schedule",
-      "timed flow",
-      "planning"
-    ],
-    "route": "/app/calendar"
+    "related": [
+      "create-project",
+      "calendar-timeline-link",
+      "message-audiences"
+    ]
   },
   {
     "id": "mentions-and-topics",
     "slug": "mentions-and-topics",
-    "title": "Using @mentions and #topics",
-    "summary": "Autocomplete and linking for people and topics while writing.",
-    "body": "Type @ to search people and # to search topics while composing a post, reply, or DM. Choose from the live suggestion list with the keyboard or mouse. Mentions link to profiles and topics link to topic feeds once published.",
-    "shortcut": "/@",
+    "title": "Use @mentions and #topics",
+    "summary": "Link people and topics while composing a conversation.",
+    "category": "conversations",
+    "route": "/app/messages",
+    "body": "In a text composer that offers suggestions, type @ and part of a person’s name or handle. Select the matching person from the suggestion list with the keyboard or pointer. Review the post audience before sending. Mentioning someone does not override private or project permissions. Type # and a topic name, then select a suggestion where available. Topic links help people browse related posts. A topic is a label, not a fact-check or a promise that every matching post will appear in Discover. Rich-text formatting and suggestion controls vary by composer. If no suggestion appears, check the spelling or use Search to find the person or topic.",
     "tags": [
-      "messages",
-      "mentions",
-      "topics",
-      "search"
+      "conversations"
     ],
     "keywords": [
       "@",
@@ -237,169 +520,927 @@
       "topics",
       "handles"
     ],
-    "route": "/app/messages"
+    "sections": [
+      {
+        "id": "people",
+        "title": "Mention someone",
+        "steps": [
+          "In a text composer that offers suggestions, type @ and part of a person’s name or handle.",
+          "Select the matching person from the suggestion list with the keyboard or pointer.",
+          "Review the post audience before sending. Mentioning someone does not override private or project permissions."
+        ]
+      },
+      {
+        "id": "topics",
+        "title": "Add a topic",
+        "paragraphs": [
+          "Type # and a topic name, then select a suggestion where available. Topic links help people browse related posts. A topic is a label, not a fact-check or a promise that every matching post will appear in Discover.",
+          "Rich-text formatting and suggestion controls vary by composer. If no suggestion appears, check the spelling or use Search to find the person or topic."
+        ]
+      }
+    ],
+    "related": [
+      "messages-basics",
+      "feed-preferences"
+    ],
+    "shortcut": "/@"
   },
   {
     "id": "slash-help",
     "slug": "slash-help",
-    "title": "Using slash help",
-    "summary": "Type / while writing to search support notes and product help.",
-    "body": "Slash search is for support and help. Type / to search product notes while composing. For example, /@ shows help about mentions, /# shows help about topics, and /support shows general help. This is different from @people and #topics, which insert real handles and topics into the message.",
-    "shortcut": "/support",
+    "title": "Find help while writing",
+    "summary": "Use slash suggestions where available, or open the full help centre.",
+    "category": "conversations",
+    "route": "/app/support",
+    "body": "In a composer that supports slash suggestions, type / followed by a feature, such as /support or /@. Read the matching help summaries in the suggestion list. Open Support from the menu for the full guide and screenshots. Slash suggestions are help references. They are not an automation command, and do not run tasks or change permissions. Use @ for people and # for topics.",
     "tags": [
-      "support",
-      "slash",
-      "messages"
+      "conversations"
     ],
     "keywords": [
       "/",
       "/@",
       "/#",
       "slash",
+      "commands",
       "support",
-      "help",
-      "commands"
+      "help"
     ],
-    "route": "/app/support"
-  },
-  {
-    "id": "templates-and-reusable-blocks",
-    "slug": "templates-and-reusable-blocks",
-    "title": "Templates",
-    "summary": "Reuse a sequence of tasks.",
-    "body": "Browse your templates or community templates in Marketplace. Use a template to schedule its steps around a date. The preview shows preparation, the event itself and follow-up tasks.",
-    "tags": [
-      "templates",
-      "flows",
-      "timeline"
+    "sections": [
+      {
+        "id": "slash",
+        "title": "Use a help suggestion",
+        "steps": [
+          "In a composer that supports slash suggestions, type / followed by a feature, such as /support or /@.",
+          "Read the matching help summaries in the suggestion list.",
+          "Open Support from the menu for the full guide and screenshots."
+        ],
+        "note": "Slash suggestions are help references. They are not an automation command, and do not run tasks or change permissions. Use @ for people and # for topics."
+      }
     ],
-    "keywords": [
-      "template",
-      "reusable",
-      "block",
-      "sequence",
-      "json",
-      "timeline block"
+    "related": [
+      "support-and-search",
+      "mentions-and-topics"
     ],
-    "route": "/app/ai"
+    "shortcut": "/support"
   },
   {
     "id": "feed-ranking-principles",
     "slug": "feed-ranking-principles",
-    "title": "Post order",
-    "summary": "Following is chronological. Discover shows a broader selection.",
-    "body": "Following shows your posts, followed accounts and their reposts in time order. Discover includes other visible posts. Saved contains your bookmarks. Use Load more posts to continue reading.",
+    "title": "Understand Following, Discover and Saved",
+    "summary": "Choose the kind of feed you want to read.",
+    "category": "conversations",
+    "route": "/app/messages",
+    "body": "More content loads as you approach the end of a list where automatic loading is available. A Load more control remains available when needed. Refreshing Discover makes a new selection; continuing to scroll keeps the current ordering. A popular post or a Fact claim label does not establish that its contents are true. Read the supporting sources and use the report controls for harmful content.",
     "tags": [
-      "messages",
-      "ranking",
-      "safety"
+      "conversations"
     ],
     "keywords": [
       "algorithm",
       "ranking",
+      "chronological",
       "following",
       "discover",
-      "repost",
-      "promotion",
-      "safety"
+      "reflow",
+      "load more",
+      "scroll"
     ],
-    "route": "/app/messages"
+    "sections": [
+      {
+        "id": "views",
+        "title": "Choose a view",
+        "table": {
+          "headers": [
+            "View",
+            "What to expect"
+          ],
+          "rows": [
+            [
+              "Following",
+              "Your posts, followed accounts and eligible Reflows in time order."
+            ],
+            [
+              "Discover",
+              "A broader selection of posts you can access, using your feed preferences."
+            ],
+            [
+              "Saved",
+              "Your private bookmarks. Saving does not create a public like."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "more",
+        "title": "Keep reading",
+        "paragraphs": [
+          "More content loads as you approach the end of a list where automatic loading is available. A Load more control remains available when needed. Refreshing Discover makes a new selection; continuing to scroll keeps the current ordering.",
+          "A popular post or a Fact claim label does not establish that its contents are true. Read the supporting sources and use the report controls for harmful content."
+        ]
+      }
+    ],
+    "related": [
+      "feed-preferences",
+      "feed-learning",
+      "trending-topics"
+    ]
   },
   {
-    "id": "support-and-search",
-    "slug": "support-and-search",
-    "title": "Find help",
-    "summary": "Search Help or type / in a message.",
-    "body": "Search this page for a feature or task. While writing a message, type / to find related help.",
-    "shortcut": "/support",
+    "id": "feed-preferences",
+    "slug": "feed-preferences",
+    "title": "Choose what appears in Discover",
+    "summary": "Adjust topics, post types and how much variety you see.",
+    "category": "privacy-safety",
+    "route": "/app/settings/feed",
+    "body": "Open Feed settings in Discover, or Profile → Feed preferences. Choose Familiar for more of your topics, Balanced for a mix, or Explore for more unfamiliar topics and voices. Set topics and post types to More, Normal, Less or Hide. Use Why this post? in the feed to see why a recommendation appeared and adjust the same controls. Use Undo above the feed to reverse your latest preference change. Hide affects tagged content in Discover, not every page or every post about a subject. Mute and block are separate controls. Hidden posts and accounts can be cleared from feed preferences. Following keeps its time-based order. Turning off recommendations for your own public posts is a separate setting under Profile → Public visibility.",
     "tags": [
-      "support",
-      "search",
-      "ai"
+      "privacy-safety"
     ],
     "keywords": [
-      "support",
-      "help",
-      "search",
-      "slash",
-      "/",
-      "knowledge base",
-      "AI ingestion"
+      "algorithm",
+      "variety",
+      "familiar",
+      "balanced",
+      "explore",
+      "hide",
+      "less",
+      "why this post",
+      "recommendations"
     ],
-    "route": "/app/support"
+    "sections": [
+      {
+        "id": "preferences",
+        "title": "Set your preferences",
+        "steps": [
+          "Open Feed settings in Discover, or Profile → Feed preferences.",
+          "Choose Familiar for more of your topics, Balanced for a mix, or Explore for more unfamiliar topics and voices.",
+          "Set topics and post types to More, Normal, Less or Hide.",
+          "Use Why this post? in the feed to see why a recommendation appeared and adjust the same controls.",
+          "Use Undo above the feed to reverse your latest preference change."
+        ],
+        "image": {
+          "src": "/help/screenshots/feed-preferences.jpg",
+          "alt": "Feed preferences showing Familiar, Balanced and Explore choices and topic controls.",
+          "caption": "Adjust Discover without changing chronological Following. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1348,
+          "height": 926
+        }
+      },
+      {
+        "id": "limits",
+        "title": "Understand the limits",
+        "paragraphs": [
+          "Hide affects tagged content in Discover, not every page or every post about a subject. Mute and block are separate controls. Hidden posts and accounts can be cleared from feed preferences.",
+          "Following keeps its time-based order. Turning off recommendations for your own public posts is a separate setting under Profile → Public visibility."
+        ]
+      }
+    ],
+    "related": [
+      "feed-learning",
+      "report-block",
+      "trending-topics"
+    ]
   },
   {
-    "id": "project-budgets",
-    "slug": "project-budgets",
-    "title": "Budgets, payments and receipts",
-    "summary": "Allocate a budget, plan costs and record payments.",
-    "body": "Money Overview compares project budgets in a table. Save selected projects as a group. Open a project budget to add allocations and costs. Record payment against an unpaid cost to track partial spending. In Activity, Link to cost reconciles an older payment without duplicating the cost. Use Receipts to attach a photo or PDF.",
+    "id": "feed-learning",
+    "slug": "feed-learning",
+    "title": "Control learned interests and recommendations",
+    "summary": "Choose whether your public reactions help suggest topics to you.",
+    "category": "privacy-safety",
+    "route": "/app/settings/feed",
+    "body": "Open Feed preferences and find the learning controls. Learning starts off. If you enable learning, likes and Reflows from that point can suggest interests for up to seven days. Review the learned topics. Reset learned interests clears them while keeping explicit preferences and follows. Turn learning off when you no longer want those signals used for your personal recommendations. Private messages, bookmarks, private projects, budgets and receipts are excluded from feed learning. Public engagement can still contribute to aggregate popularity and trends when personal learning is off. Recent public engagement timestamps are retained for up to eight days and removed during the next trend refresh. Likes and Reflows themselves remain until you undo them. Account preferences are private.",
     "tags": [
-      "budgets",
-      "projects",
-      "money"
+      "privacy-safety"
     ],
     "keywords": [
-      "cost",
-      "expense",
-      "budget",
-      "estimate",
-      "paid",
-      "forecast",
-      "receipt",
-      "photo",
-      "income",
-      "activity"
+      "learning",
+      "reset",
+      "activity",
+      "data",
+      "opt out",
+      "recommendations",
+      "privacy"
     ],
-    "route": "/app/budgets"
+    "sections": [
+      {
+        "id": "learning",
+        "title": "Turn learning on, off or reset it",
+        "steps": [
+          "Open Feed preferences and find the learning controls. Learning starts off.",
+          "If you enable learning, likes and Reflows from that point can suggest interests for up to seven days.",
+          "Review the learned topics. Reset learned interests clears them while keeping explicit preferences and follows.",
+          "Turn learning off when you no longer want those signals used for your personal recommendations."
+        ]
+      },
+      {
+        "id": "excluded",
+        "title": "What learning does and does not use",
+        "paragraphs": [
+          "Private messages, bookmarks, private projects, budgets and receipts are excluded from feed learning. Public engagement can still contribute to aggregate popularity and trends when personal learning is off.",
+          "Recent public engagement timestamps are retained for up to eight days and removed during the next trend refresh. Likes and Reflows themselves remain until you undo them. Account preferences are private."
+        ]
+      }
+    ],
+    "related": [
+      "feed-preferences",
+      "message-audiences"
+    ]
+  },
+  {
+    "id": "trending-topics",
+    "slug": "trending-topics",
+    "title": "Understand trending topics",
+    "summary": "Read recent public activity without confusing popularity with reliability.",
+    "category": "conversations",
+    "route": "/explore",
+    "body": "Explore shows recent public activity across Flow or within your topics. Participation is counted across different people; repeatedly liking or Reflowing does not multiply one person’s contribution. The default comparison uses a two-hour window against a seven-day baseline, with minimum participation of five people and three authors. Administrators can adjust eligible ranking settings, so these are defaults, not a fixed guarantee. While there is too little baseline history, the heading is Active discussions. An empty list can simply mean there is not enough qualifying activity. Topic counts are public aggregates and your hidden topics are filtered from your view. Trending is not a verification badge, recommendation to buy, or fact-check.",
+    "tags": [
+      "conversations"
+    ],
+    "keywords": [
+      "trends",
+      "trending",
+      "active discussions",
+      "empty",
+      "baseline",
+      "popularity"
+    ],
+    "sections": [
+      {
+        "id": "trending",
+        "title": "What the list means",
+        "paragraphs": [
+          "Explore shows recent public activity across Flow or within your topics. Participation is counted across different people; repeatedly liking or Reflowing does not multiply one person’s contribution.",
+          "The default comparison uses a two-hour window against a seven-day baseline, with minimum participation of five people and three authors. Administrators can adjust eligible ranking settings, so these are defaults, not a fixed guarantee.",
+          "While there is too little baseline history, the heading is Active discussions. An empty list can simply mean there is not enough qualifying activity. Topic counts are public aggregates and your hidden topics are filtered from your view."
+        ],
+        "note": "Trending is not a verification badge, recommendation to buy, or fact-check."
+      }
+    ],
+    "related": [
+      "feed-preferences",
+      "feed-ranking-principles"
+    ]
+  },
+  {
+    "id": "create-project",
+    "slug": "create-project",
+    "title": "Create a project and organise the work",
+    "summary": "Bring a conversation, people, tasks, notes and dates into one place.",
+    "category": "projects",
+    "route": "/app/projects",
+    "body": "Open Projects and select New project. Give it a clear name, then create it. The project opens on Conversation. Use the edit control beside the title to rename it. The owner can also change its category, target date and status. Open People to invite collaborators. An invitation is separate from a message or public post about the project. Controls depend on your access. A participant may be able to read or discuss work without being able to change the project, invite people or see its budget. If a control is missing, check with the project owner. Use Completed for finished work you want to retain. Treat Delete as destructive: check the confirmation and keep information you need before proceeding.",
+    "tags": [
+      "projects"
+    ],
+    "keywords": [
+      "new project",
+      "owner",
+      "tabs",
+      "notes",
+      "tasks",
+      "organise",
+      "status",
+      "completed"
+    ],
+    "sections": [
+      {
+        "id": "create",
+        "title": "Create and name the project",
+        "steps": [
+          "Open Projects and select New project.",
+          "Give it a clear name, then create it. The project opens on Conversation.",
+          "Use the edit control beside the title to rename it. The owner can also change its category, target date and status.",
+          "Open People to invite collaborators. An invitation is separate from a message or public post about the project."
+        ]
+      },
+      {
+        "id": "tabs",
+        "title": "Use the project sections",
+        "table": {
+          "headers": [
+            "Section",
+            "Use it for"
+          ],
+          "rows": [
+            [
+              "Conversation",
+              "The project chat; switch to Posts for project posts."
+            ],
+            [
+              "People",
+              "Invitations and membership, with Availability and Updates for coordination."
+            ],
+            [
+              "Notes",
+              "Information and decisions you want to keep together."
+            ],
+            [
+              "Tasks",
+              "Work items and their progress."
+            ],
+            [
+              "Calendar / Timeline",
+              "Dates and scheduled work."
+            ],
+            [
+              "Budget",
+              "The owner’s private allocations, costs and spending."
+            ],
+            [
+              "Listings",
+              "Offers connected to the project."
+            ]
+          ]
+        },
+        "image": {
+          "src": "/help/screenshots/project.jpg",
+          "alt": "A project showing its Conversation, People, Notes, Tasks, Calendar, Timeline, Budget and Listings tabs.",
+          "caption": "Project tabs keep the discussion close to the work. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1348,
+          "height": 926
+        }
+      },
+      {
+        "id": "owner",
+        "title": "Understand ownership",
+        "paragraphs": [
+          "Controls depend on your access. A participant may be able to read or discuss work without being able to change the project, invite people or see its budget. If a control is missing, check with the project owner.",
+          "Use Completed for finished work you want to retain. Treat Delete as destructive: check the confirmation and keep information you need before proceeding."
+        ]
+      }
+    ],
+    "related": [
+      "project-people",
+      "convert-post-to-flow",
+      "project-budgets"
+    ]
+  },
+  {
+    "id": "project-people",
+    "slug": "project-people",
+    "title": "Invite people and manage project access",
+    "summary": "Check invitations and membership before sharing project information.",
+    "category": "projects",
+    "route": "/app/projects",
+    "body": "As the project owner, open the project’s People section. Search by @name under Invite people and select the right account. The invited person checks their project invitations and accepts or declines. Check the People list for the membership state. Sending a message or sharing a URL does not itself add someone to the project. Active project members can use the shared project conversation. New members can read its existing history. Review private details before inviting someone. Removing someone’s access stops future authorised access; it cannot recall anything they copied earlier. Project financial records remain subject to their own owner permissions. Availability and Updates help coordinate people within a project. They do not make the project public or send invitations to external calendar services.",
+    "tags": [
+      "projects"
+    ],
+    "keywords": [
+      "invite",
+      "participant",
+      "members",
+      "permissions",
+      "collaborator",
+      "access",
+      "availability",
+      "updates"
+    ],
+    "sections": [
+      {
+        "id": "invite",
+        "title": "Invite a collaborator",
+        "steps": [
+          "As the project owner, open the project’s People section.",
+          "Search by @name under Invite people and select the right account.",
+          "The invited person checks their project invitations and accepts or declines.",
+          "Check the People list for the membership state. Sending a message or sharing a URL does not itself add someone to the project."
+        ]
+      },
+      {
+        "id": "history",
+        "title": "Know what membership exposes",
+        "paragraphs": [
+          "Active project members can use the shared project conversation. New members can read its existing history. Review private details before inviting someone.",
+          "Removing someone’s access stops future authorised access; it cannot recall anything they copied earlier. Project financial records remain subject to their own owner permissions.",
+          "Availability and Updates help coordinate people within a project. They do not make the project public or send invitations to external calendar services."
+        ]
+      }
+    ],
+    "related": [
+      "create-project",
+      "messages-and-project-chat",
+      "message-audiences"
+    ]
+  },
+  {
+    "id": "plans-and-tasks",
+    "slug": "plans-and-tasks",
+    "title": "Manage personal plans and project tasks",
+    "summary": "Keep small jobs personal or attach related work to a project.",
+    "category": "projects",
+    "route": "/app/coordination",
+    "body": "Plans is useful for personal tasks and events. Projects groups related work with a shared conversation and people. You can also create a task or event from a conversation instead of entering it from scratch. Open Plans, or open a project’s Tasks section. Use the available add action, enter a clear title and choose relevant dates and details. Check the project or personal destination before saving. A project owner controls project-level changes. Update status as work progresses. Open Calendar or Timeline to review dated work alongside other commitments. Changing a task’s status records progress in Flow. It does not send money, complete a purchase or update an external service.",
+    "tags": [
+      "projects"
+    ],
+    "keywords": [
+      "plans",
+      "task",
+      "to do",
+      "todo",
+      "status",
+      "dates",
+      "personal",
+      "coordination"
+    ],
+    "sections": [
+      {
+        "id": "plan",
+        "title": "Choose the right place",
+        "paragraphs": [
+          "Plans is useful for personal tasks and events. Projects groups related work with a shared conversation and people. You can also create a task or event from a conversation instead of entering it from scratch."
+        ]
+      },
+      {
+        "id": "manage",
+        "title": "Add and maintain work",
+        "steps": [
+          "Open Plans, or open a project’s Tasks section.",
+          "Use the available add action, enter a clear title and choose relevant dates and details.",
+          "Check the project or personal destination before saving. A project owner controls project-level changes.",
+          "Update status as work progresses. Open Calendar or Timeline to review dated work alongside other commitments."
+        ],
+        "note": "Changing a task’s status records progress in Flow. It does not send money, complete a purchase or update an external service."
+      }
+    ],
+    "related": [
+      "convert-post-to-flow",
+      "create-project",
+      "calendar-timeline-link"
+    ]
+  },
+  {
+    "id": "templates-and-reusable-blocks",
+    "slug": "templates-and-reusable-blocks",
+    "title": "Find and reuse a template",
+    "summary": "Start from a reusable sequence of tasks and adapt it to your plans.",
+    "category": "projects",
+    "route": "/app/ai",
+    "body": "Open Templates from Projects, or browse template listings in Marketplace. Read the description and check whether the template is free or requires an arrangement with its creator. Select Use template where it is available. Choose a new project, an existing project you own, or My plans. Set the event date, select the steps to include and review the dated preview. Confirm the plan, then adjust tasks and dates to suit your situation. Template dates are calculated from the event date and task offsets. Check preparation and follow-up dates, weekends and your own availability before relying on the plan. Templates are reusable planning content. Flow does not currently provide a connected AI assistant or automatically buy services needed by a template. Paid template and digital delivery must be arranged directly with the seller.",
+    "tags": [
+      "projects"
+    ],
+    "keywords": [
+      "template",
+      "reusable",
+      "sequence",
+      "birthday",
+      "wedding",
+      "AI",
+      "helper"
+    ],
+    "sections": [
+      {
+        "id": "choose",
+        "title": "Choose a template",
+        "steps": [
+          "Open Templates from Projects, or browse template listings in Marketplace.",
+          "Read the description and check whether the template is free or requires an arrangement with its creator.",
+          "Select Use template where it is available. Choose a new project, an existing project you own, or My plans.",
+          "Set the event date, select the steps to include and review the dated preview.",
+          "Confirm the plan, then adjust tasks and dates to suit your situation."
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "Check the result",
+        "paragraphs": [
+          "Template dates are calculated from the event date and task offsets. Check preparation and follow-up dates, weekends and your own availability before relying on the plan.",
+          "Templates are reusable planning content. Flow does not currently provide a connected AI assistant or automatically buy services needed by a template. Paid template and digital delivery must be arranged directly with the seller."
+        ]
+      }
+    ],
+    "related": [
+      "planning-helper",
+      "plans-and-tasks",
+      "marketplace-buying"
+    ]
   },
   {
     "id": "planning-helper",
     "slug": "planning-helper",
-    "title": "Use a template",
-    "summary": "Choose steps and preview their dates.",
-    "body": "Choose Use template, then a new project, an existing project or My plans. Set the event date, select the steps to include and check the dated preview before adding them.",
+    "title": "Preview dates before using a template",
+    "summary": "Review preparation, event-day and follow-up tasks before adding them.",
+    "category": "projects",
+    "route": "/app/ai",
+    "body": "Choose Use template and set the destination: a new project, an existing project or My plans. Set the main event date. Select only the steps you want to include. Review all dated tasks, including preparation before the main date and follow-up afterwards. Apply the template, then open the destination to confirm the work was added. Review existing tasks before applying the same template again. Applying a template is a creation action, not a continuous link to the original template.",
     "tags": [
-      "templates",
-      "planning"
+      "projects"
     ],
     "keywords": [
-      "birthday",
-      "wedding",
-      "plan",
-      "AI",
-      "helper"
+      "preview",
+      "template",
+      "schedule",
+      "event date",
+      "preparation",
+      "follow up"
     ],
-    "route": "/app/ai"
+    "sections": [
+      {
+        "id": "preview",
+        "title": "Check the dated preview",
+        "steps": [
+          "Choose Use template and set the destination: a new project, an existing project or My plans.",
+          "Set the main event date.",
+          "Select only the steps you want to include.",
+          "Review all dated tasks, including preparation before the main date and follow-up afterwards.",
+          "Apply the template, then open the destination to confirm the work was added."
+        ],
+        "note": "Review existing tasks before applying the same template again. Applying a template is a creation action, not a continuous link to the original template."
+      }
+    ],
+    "related": [
+      "templates-and-reusable-blocks",
+      "calendar-timeline-link"
+    ]
   },
   {
-    "id": "message-audiences",
-    "slug": "message-audiences",
-    "title": "Choose who sees a message",
-    "summary": "Only me, followers, everyone, or project members.",
-    "body": "Choose an audience before saving or sharing. Only me saves a private note. Followers shares with your followers; Everyone publishes to the public feed. Project members is available when a project is selected. Linking an existing message to a new plan keeps its original audience.",
+    "id": "calendar-timeline-link",
+    "slug": "calendar-timeline-link",
+    "title": "Create events and use Calendar or Timeline",
+    "summary": "Choose a date view, add an event and check where it belongs.",
+    "category": "calendar",
+    "route": "/app/calendar",
+    "body": "Calendar offers month, week, day and agenda views. Use its navigation to change dates and return to today. Timeline shows dated plans and project tasks across time. Filters determine which personal or project items you see. Select New event or a date cell. Enter a title, dates and times. Choose All day when the event should not have a clock time. Check the time zone and personal or project destination. Add a location or meeting link only where appropriate. Add any repeat rule or reminder, then save. Open the event again to review or edit it. If it is part of a series, check whether your action affects one occurrence or the whole series. Flow reminders appear while Flow is open. They are not guaranteed email, SMS or background push notifications. Calendar exports can include reminders for another calendar app to handle. Check your profile time zone and the event’s own time zone when a time looks wrong, especially around daylight saving changes.",
     "tags": [
-      "messages",
-      "privacy"
+      "calendar"
     ],
     "keywords": [
-      "private",
-      "public",
-      "audience",
-      "sharing"
+      "calendar",
+      "timeline",
+      "gantt",
+      "schedule",
+      "event",
+      "agenda",
+      "time zone",
+      "reminder"
     ],
-    "route": "/app/messages"
+    "sections": [
+      {
+        "id": "views",
+        "title": "Find the right view",
+        "paragraphs": [
+          "Calendar offers month, week, day and agenda views. Use its navigation to change dates and return to today. Timeline shows dated plans and project tasks across time. Filters determine which personal or project items you see."
+        ],
+        "image": {
+          "src": "/help/screenshots/calendar.jpg",
+          "alt": "Flow Calendar with date navigation, view selector, filters and New event.",
+          "caption": "Use New event or a date cell to start scheduling. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1348,
+          "height": 926
+        }
+      },
+      {
+        "id": "event",
+        "title": "Create an event",
+        "steps": [
+          "Select New event or a date cell.",
+          "Enter a title, dates and times. Choose All day when the event should not have a clock time.",
+          "Check the time zone and personal or project destination. Add a location or meeting link only where appropriate.",
+          "Add any repeat rule or reminder, then save.",
+          "Open the event again to review or edit it. If it is part of a series, check whether your action affects one occurrence or the whole series."
+        ]
+      },
+      {
+        "id": "reminders",
+        "title": "Know when reminders appear",
+        "paragraphs": [
+          "Flow reminders appear while Flow is open. They are not guaranteed email, SMS or background push notifications. Calendar exports can include reminders for another calendar app to handle.",
+          "Check your profile time zone and the event’s own time zone when a time looks wrong, especially around daylight saving changes."
+        ]
+      }
+    ],
+    "related": [
+      "calendar-repeat-import",
+      "public-events",
+      "plans-and-tasks"
+    ]
+  },
+  {
+    "id": "calendar-repeat-import",
+    "slug": "calendar-repeat-import",
+    "title": "Repeat, import and export calendar events",
+    "summary": "Use recurrence and .ics files, with a review before saving.",
+    "category": "calendar",
+    "route": "/app/calendar",
+    "body": "Create or edit an event and open Repeat. Choose the supported frequency, interval, applicable days and end condition. Review the resulting dates. For changes or deletion, choose one occurrence or the series carefully. Export an .ics file from your other calendar. In Flow Calendar, select Import and choose a file smaller than 1 MB. Review the event preview and select Personal or a project you can use. Confirm the import and read the imported/skipped result. Existing imported events are skipped; invitations are not sent. Import is a snapshot, not a live sync. Editing the source calendar later does not update Flow. Check recurrence and time zones before relying on imported dates. Set the date range and filters you need, then select Export .ics. The export contains the events shown in that range. To export one event, open it and use Export event. Exported files may contain private titles, locations or notes. Share them only with the intended people. A downloaded file is outside Flow’s access controls.",
+    "tags": [
+      "calendar"
+    ],
+    "keywords": [
+      "ics",
+      "import",
+      "export",
+      "recurrence",
+      "repeat",
+      "outlook",
+      "google calendar",
+      "sync"
+    ],
+    "sections": [
+      {
+        "id": "repeat",
+        "title": "Repeat an event",
+        "steps": [
+          "Create or edit an event and open Repeat.",
+          "Choose the supported frequency, interval, applicable days and end condition.",
+          "Review the resulting dates. For changes or deletion, choose one occurrence or the series carefully."
+        ]
+      },
+      {
+        "id": "import",
+        "title": "Import an .ics file",
+        "steps": [
+          "Export an .ics file from your other calendar.",
+          "In Flow Calendar, select Import and choose a file smaller than 1 MB.",
+          "Review the event preview and select Personal or a project you can use.",
+          "Confirm the import and read the imported/skipped result. Existing imported events are skipped; invitations are not sent."
+        ],
+        "note": "Import is a snapshot, not a live sync. Editing the source calendar later does not update Flow. Check recurrence and time zones before relying on imported dates."
+      },
+      {
+        "id": "export",
+        "title": "Export dates",
+        "paragraphs": [
+          "Set the date range and filters you need, then select Export .ics. The export contains the events shown in that range. To export one event, open it and use Export event.",
+          "Exported files may contain private titles, locations or notes. Share them only with the intended people. A downloaded file is outside Flow’s access controls."
+        ]
+      }
+    ],
+    "related": [
+      "calendar-timeline-link",
+      "public-events"
+    ]
+  },
+  {
+    "id": "public-events",
+    "slug": "public-events",
+    "title": "Publish an event or add a public date to your calendar",
+    "summary": "Share only the event details you intend visitors to see.",
+    "category": "calendar",
+    "route": "/events",
+    "body": "Create the entry in your private Calendar first. Open the entry and choose Public event. Review the separate publishing form: title, public description, dates, location and admission details. For tickets, bookings or a launch, link an appropriate marketplace listing if available. Publish and check the public event page. Return to the publishing controls to update or unpublish it. Only details in the publishing form are shared. Private notes, guest details and private meeting links do not automatically become public. Do not paste confidential information into the public description. Browse Events in list or calendar view. Adding a public event to your calendar creates a private copy; it does not RSVP, reserve a place, buy a ticket or guarantee entry. Check the organiser’s event and listing for changes. Arrange attendance and payment directly where required; your saved copy is not a live subscription.",
+    "tags": [
+      "calendar"
+    ],
+    "keywords": [
+      "public event",
+      "publish",
+      "tickets",
+      "RSVP",
+      "booking",
+      "launch",
+      "unpublish"
+    ],
+    "sections": [
+      {
+        "id": "publish",
+        "title": "Publish an event",
+        "steps": [
+          "Create the entry in your private Calendar first.",
+          "Open the entry and choose Public event.",
+          "Review the separate publishing form: title, public description, dates, location and admission details.",
+          "For tickets, bookings or a launch, link an appropriate marketplace listing if available.",
+          "Publish and check the public event page. Return to the publishing controls to update or unpublish it."
+        ],
+        "note": "Only details in the publishing form are shared. Private notes, guest details and private meeting links do not automatically become public. Do not paste confidential information into the public description."
+      },
+      {
+        "id": "attend",
+        "title": "Add a date or arrange attendance",
+        "paragraphs": [
+          "Browse Events in list or calendar view. Adding a public event to your calendar creates a private copy; it does not RSVP, reserve a place, buy a ticket or guarantee entry.",
+          "Check the organiser’s event and listing for changes. Arrange attendance and payment directly where required; your saved copy is not a live subscription."
+        ]
+      }
+    ],
+    "related": [
+      "calendar-timeline-link",
+      "marketplace-buying",
+      "message-audiences"
+    ]
+  },
+  {
+    "id": "project-budgets",
+    "slug": "project-budgets",
+    "title": "Set budgets, allocations and planned costs",
+    "summary": "Follow the money from an overall limit into project costs.",
+    "category": "money",
+    "route": "/app/budgets",
+    "body": "Open Money and review the Overview table. Open the project you want to budget for. Set its budget and connect the appropriate fund where available. Add allocations such as venue or materials, then add planned costs under the relevant allocation. Review the totals and remaining amounts after saving. Budget limits and recorded spending are different values. Use the project Budget section or return to Money to compare projects. Project budgets and receipts are owner-controlled financial records. Project membership alone does not share them. Linking a marketplace offer to a project also does not publish its money records. Flow records and organises amounts; it does not hold a balance, transfer funds, connect to a bank or verify that a payment actually occurred.",
+    "tags": [
+      "money"
+    ],
+    "keywords": [
+      "budget",
+      "fund",
+      "allocation",
+      "cost",
+      "expense",
+      "estimate",
+      "forecast",
+      "remaining",
+      "money"
+    ],
+    "sections": [
+      {
+        "id": "structure",
+        "title": "Understand the amounts",
+        "table": {
+          "headers": [
+            "Record",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Fund / overall budget",
+              "A planning limit for a pool of money."
+            ],
+            [
+              "Project budget",
+              "The amount planned for a project."
+            ],
+            [
+              "Allocation",
+              "A category or portion within a project budget."
+            ],
+            [
+              "Cost",
+              "An expected expense, with its own estimate and payment status."
+            ],
+            [
+              "Payment / income",
+              "A record of money paid or received outside Flow."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "setup",
+        "title": "Set up a project budget",
+        "steps": [
+          "Open Money and review the Overview table.",
+          "Open the project you want to budget for. Set its budget and connect the appropriate fund where available.",
+          "Add allocations such as venue or materials, then add planned costs under the relevant allocation.",
+          "Review the totals and remaining amounts after saving. Budget limits and recorded spending are different values.",
+          "Use the project Budget section or return to Money to compare projects."
+        ],
+        "image": {
+          "src": "/help/screenshots/money.jpg",
+          "alt": "Flow Money Overview displaying budget, actual, forecast and remaining columns.",
+          "caption": "Read the totals across the table before opening an allocation or cost. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1363,
+          "height": 936
+        }
+      },
+      {
+        "id": "privacy",
+        "title": "Keep financial information private",
+        "paragraphs": [
+          "Project budgets and receipts are owner-controlled financial records. Project membership alone does not share them. Linking a marketplace offer to a project also does not publish its money records.",
+          "Flow records and organises amounts; it does not hold a balance, transfer funds, connect to a bank or verify that a payment actually occurred."
+        ]
+      }
+    ],
+    "related": [
+      "payments-and-receipts",
+      "marketplace-offers-money",
+      "create-project"
+    ]
+  },
+  {
+    "id": "payments-and-receipts",
+    "slug": "payments-and-receipts",
+    "title": "Record payments, income and receipts",
+    "summary": "Keep spending records accurate without counting a cost twice.",
+    "category": "money",
+    "route": "/app/wallet",
+    "body": "Open the unpaid or partly paid cost in Money. Choose Record payment and enter the amount, date and relevant details. Use a partial amount if only part of the cost has been paid. Save and review the remaining amount. Check your bank or other payment service separately to confirm the transfer. In Activity, use Link to cost to match a payment already recorded with the correct cost. This avoids creating a second spending record for the same transaction. Review the amount and project before linking. Record income for money received. An income record does not automatically increase your budget limit. If a record is incorrect, use its available edit controls and recheck totals before making another entry. Open Receipts from Money or the relevant payment or income action. Attach a supported photo or PDF and link it to the correct record. Check the uploaded document and confirm that it belongs to the right payment. Receipts can contain names, addresses or card information. Remove details you do not need before uploading. Listing photos are public; receipts belong in Money.",
+    "tags": [
+      "money"
+    ],
+    "keywords": [
+      "paid",
+      "partial",
+      "payment",
+      "income",
+      "receipt",
+      "PDF",
+      "photo",
+      "activity",
+      "duplicate",
+      "link to cost"
+    ],
+    "sections": [
+      {
+        "id": "payment",
+        "title": "Record a payment against a cost",
+        "steps": [
+          "Open the unpaid or partly paid cost in Money.",
+          "Choose Record payment and enter the amount, date and relevant details.",
+          "Use a partial amount if only part of the cost has been paid.",
+          "Save and review the remaining amount. Check your bank or other payment service separately to confirm the transfer."
+        ]
+      },
+      {
+        "id": "reconcile",
+        "title": "Link an existing payment",
+        "paragraphs": [
+          "In Activity, use Link to cost to match a payment already recorded with the correct cost. This avoids creating a second spending record for the same transaction. Review the amount and project before linking.",
+          "Record income for money received. An income record does not automatically increase your budget limit. If a record is incorrect, use its available edit controls and recheck totals before making another entry."
+        ]
+      },
+      {
+        "id": "receipts",
+        "title": "Attach a receipt",
+        "steps": [
+          "Open Receipts from Money or the relevant payment or income action.",
+          "Attach a supported photo or PDF and link it to the correct record.",
+          "Check the uploaded document and confirm that it belongs to the right payment."
+        ],
+        "note": "Receipts can contain names, addresses or card information. Remove details you do not need before uploading. Listing photos are public; receipts belong in Money."
+      }
+    ],
+    "related": [
+      "project-budgets",
+      "uploads",
+      "marketplace-offers-money"
+    ]
+  },
+  {
+    "id": "marketplace-buying",
+    "slug": "marketplace-buying",
+    "title": "Browse listings and contact a seller",
+    "summary": "Agree the price, delivery and payment arrangements before committing.",
+    "category": "money",
+    "route": "/marketplace",
+    "body": "Open Marketplace, choose relevant filters and open a listing for full details and photos. Check the seller, price type, description, availability, delivery and cancellation information. Save the item if you want to return to it. Sign in to message the seller. Ask the seller to confirm the final price, what is included, timing and any delivery or refund arrangements. Pay only through the arrangements you have agreed. A saved listing, budget entry or message is not a completed purchase. Where Add to budget is offered, choose a project you own and check the estimated cost before adding it. This creates a planning record; it does not reserve stock or send payment. Flow does not process payments, hold funds in escrow or provide buyer protection. Check the protections offered by the payment service you choose. Sellers are responsible for their offers and for consumer obligations that apply to their transactions. Keep the listing details, agreement and payment evidence. Contact the seller about delivery, a cancellation or a refund. Contact your payment provider promptly if you suspect fraud. Report harmful or misleading content to Flow with the listing link and relevant facts. Flow can review use of its service, but cannot reverse an off-platform payment.",
+    "tags": [
+      "money"
+    ],
+    "keywords": [
+      "buy",
+      "seller",
+      "quote",
+      "payment protection",
+      "escrow",
+      "refund",
+      "delivery",
+      "purchase",
+      "saved"
+    ],
+    "sections": [
+      {
+        "id": "browse",
+        "title": "Review an offer",
+        "steps": [
+          "Open Marketplace, choose relevant filters and open a listing for full details and photos.",
+          "Check the seller, price type, description, availability, delivery and cancellation information.",
+          "Save the item if you want to return to it. Sign in to message the seller.",
+          "Ask the seller to confirm the final price, what is included, timing and any delivery or refund arrangements.",
+          "Pay only through the arrangements you have agreed. A saved listing, budget entry or message is not a completed purchase."
+        ]
+      },
+      {
+        "id": "budget",
+        "title": "Keep a planning record",
+        "paragraphs": [
+          "Where Add to budget is offered, choose a project you own and check the estimated cost before adding it. This creates a planning record; it does not reserve stock or send payment.",
+          "Flow does not process payments, hold funds in escrow or provide buyer protection. Check the protections offered by the payment service you choose. Sellers are responsible for their offers and for consumer obligations that apply to their transactions."
+        ]
+      },
+      {
+        "id": "problem",
+        "title": "If something goes wrong",
+        "paragraphs": [
+          "Keep the listing details, agreement and payment evidence. Contact the seller about delivery, a cancellation or a refund. Contact your payment provider promptly if you suspect fraud.",
+          "Report harmful or misleading content to Flow with the listing link and relevant facts. Flow can review use of its service, but cannot reverse an off-platform payment."
+        ],
+        "links": [
+          {
+            "label": "Marketplace terms",
+            "href": "/terms#marketplace"
+          }
+        ]
+      }
+    ],
+    "related": [
+      "marketplace-offers-money",
+      "sales-and-quotes",
+      "report-block"
+    ]
   },
   {
     "id": "marketplace-offers-money",
     "slug": "marketplace-offers-money",
-    "title": "Selling and recording income",
-    "summary": "Create an offer, agree the details with a buyer, and keep a private money record.",
-    "body": "In Marketplace, open My listings and choose New listing. You can offer items, services, digital items, templates or experiences for free, a fixed price, a starting price or a quoted price. Save a draft to add photos before publishing. Money records are private: leave Personal money selected or choose a project you own. Recording income does not transfer money or change a budget limit. Use Record income on the listing, confirm the amount and status, and attach a receipt if needed. Buyers can save an item and add an estimate to a project budget separately. Flow does not process payments or provide payment protection. Arrange payment and delivery with the seller; confirm funds in your own account before handing over an item. Photos on listings are public; receipts belong in Money. Paid digital and template delivery must currently be arranged directly. Only offer goods or services you have the right to supply, and follow applicable laws and consumer rights.",
+    "title": "Create a listing and record selling income",
+    "summary": "Prepare the offer, add photos and publish clear details.",
+    "category": "money",
+    "route": "/app/marketplace/manage",
+    "body": "Open Marketplace → My listings → New listing. Choose the type: item, service, digital item, template or experience. Enter the title and description, then select Free, Fixed price, From a price or Price on request as appropriate. Give buyers clear fulfilment details, including timing, what is included and any cancellation conditions. Add and review your photos, then save a draft if you want to return later. Check the public details before publishing. Leave Personal money selected or choose a project you own for the private money record. Use Record income and check the amount and status before saving; attach a receipt if needed. Recording income does not move money, prove payment or change a budget limit. Confirm the funds in your own account before handing over goods or starting work. Only offer things you have the right and ability to supply. Keep availability and photos accurate, explain any conditions and follow applicable consumer law. Pause or unpublish an offer that is no longer available. Photos on published listings are public. Do not upload private receipts or customer details. Paid digital and template delivery must currently be arranged directly with the buyer.",
     "tags": [
-      "Marketplace",
-      "Money",
-      "Receipts"
+      "money"
     ],
     "keywords": [
       "sell",
@@ -408,8 +1449,526 @@
       "income",
       "photos",
       "price",
-      "payment"
+      "payment",
+      "publish",
+      "listing",
+      "offer"
     ],
-    "route": "/app/marketplace/manage"
+    "sections": [
+      {
+        "id": "listing",
+        "title": "Create your listing",
+        "steps": [
+          "Open Marketplace → My listings → New listing.",
+          "Choose the type: item, service, digital item, template or experience.",
+          "Enter the title and description, then select Free, Fixed price, From a price or Price on request as appropriate.",
+          "Give buyers clear fulfilment details, including timing, what is included and any cancellation conditions.",
+          "Add and review your photos, then save a draft if you want to return later. Check the public details before publishing."
+        ],
+        "image": {
+          "src": "/help/screenshots/listing.jpg",
+          "alt": "New listing form showing offer details and price options.",
+          "caption": "Describe what the buyer will receive before publishing. Fictional sample data; captured 4 December 2026. Select the image to enlarge it.",
+          "width": 1363,
+          "height": 936
+        }
+      },
+      {
+        "id": "income",
+        "title": "Keep the sale connected to Money",
+        "paragraphs": [
+          "Leave Personal money selected or choose a project you own for the private money record. Use Record income and check the amount and status before saving; attach a receipt if needed.",
+          "Recording income does not move money, prove payment or change a budget limit. Confirm the funds in your own account before handing over goods or starting work."
+        ]
+      },
+      {
+        "id": "responsibility",
+        "title": "Keep the offer accurate",
+        "paragraphs": [
+          "Only offer things you have the right and ability to supply. Keep availability and photos accurate, explain any conditions and follow applicable consumer law. Pause or unpublish an offer that is no longer available.",
+          "Photos on published listings are public. Do not upload private receipts or customer details. Paid digital and template delivery must currently be arranged directly with the buyer."
+        ]
+      }
+    ],
+    "related": [
+      "sales-and-quotes",
+      "payments-and-receipts",
+      "marketplace-buying"
+    ]
+  },
+  {
+    "id": "sales-and-quotes",
+    "slug": "sales-and-quotes",
+    "title": "Track sales, requests and quotes",
+    "summary": "Use records to coordinate work while confirming agreements directly.",
+    "category": "money",
+    "route": "/app/marketplace/sales",
+    "body": "Use Sales to keep track of a buyer, items, fulfilment and recorded payments. Check the listing and customer details before saving and update the fulfilment status as work progresses. Manual payment statuses are records entered by a person. They are not confirmation from a payment processor. Verify funds separately and correct mistakes before recording the same payment again. Use the listing’s enquiry or quote action where available, or contact the seller through Messages. Describe the scope, timing and location without sharing unnecessary private information. Review the final price, inclusions, exclusions and delivery terms with the supplier. Record the agreed estimate or cost in the correct project, and track the related work and payments separately. A request, quote or project record does not create escrow or payment protection. Clarify when the parties consider an agreement accepted and how changes will be handled.",
+    "tags": [
+      "money"
+    ],
+    "keywords": [
+      "sales",
+      "quote",
+      "supplier",
+      "request",
+      "fulfilment",
+      "buyer",
+      "order",
+      "jobs"
+    ],
+    "sections": [
+      {
+        "id": "sales",
+        "title": "Manage a sales record",
+        "paragraphs": [
+          "Use Sales to keep track of a buyer, items, fulfilment and recorded payments. Check the listing and customer details before saving and update the fulfilment status as work progresses.",
+          "Manual payment statuses are records entered by a person. They are not confirmation from a payment processor. Verify funds separately and correct mistakes before recording the same payment again."
+        ]
+      },
+      {
+        "id": "quote",
+        "title": "Ask for or respond to a quote",
+        "steps": [
+          "Use the listing’s enquiry or quote action where available, or contact the seller through Messages.",
+          "Describe the scope, timing and location without sharing unnecessary private information.",
+          "Review the final price, inclusions, exclusions and delivery terms with the supplier.",
+          "Record the agreed estimate or cost in the correct project, and track the related work and payments separately."
+        ],
+        "note": "A request, quote or project record does not create escrow or payment protection. Clarify when the parties consider an agreement accepted and how changes will be handled."
+      }
+    ],
+    "related": [
+      "marketplace-buying",
+      "marketplace-offers-money",
+      "project-budgets"
+    ]
+  },
+  {
+    "id": "browser-saves",
+    "slug": "browser-saves",
+    "title": "Save items before signing in",
+    "summary": "Understand which saves stay on a device and which belong to an account.",
+    "category": "privacy-safety",
+    "route": "/saved",
+    "body": "Save on a public post, listing or event keeps its identifier on this browser. It does not create a public like or follow. Other people using the same browser can see those saved items. Browser saves are added to the first account you sign into. A failed transfer keeps the saves for retry and associates the pending transfer with that account. Use Saved to clear browser saves you do not want to transfer. Account bookmarks are stored with your account. Signing out clears private account data from the app’s memory; it does not copy account bookmarks back into visitor saves. Browser preferences, view settings and some record identifiers can remain on the device. Sign out on a shared device and clear Flow’s site data if you need to remove local traces. Clearing browser data does not delete your server-side account or records. The owner may have unpublished or deleted it, changed its audience or restricted access. A bookmark does not preserve access or a permanent copy.",
+    "tags": [
+      "privacy-safety"
+    ],
+    "keywords": [
+      "save",
+      "bookmark",
+      "visitor",
+      "browser",
+      "local",
+      "transfer",
+      "sign out",
+      "clear"
+    ],
+    "sections": [
+      {
+        "id": "visitor",
+        "title": "Save as a visitor",
+        "paragraphs": [
+          "Save on a public post, listing or event keeps its identifier on this browser. It does not create a public like or follow. Other people using the same browser can see those saved items.",
+          "Browser saves are added to the first account you sign into. A failed transfer keeps the saves for retry and associates the pending transfer with that account. Use Saved to clear browser saves you do not want to transfer."
+        ]
+      },
+      {
+        "id": "account",
+        "title": "After signing in or out",
+        "paragraphs": [
+          "Account bookmarks are stored with your account. Signing out clears private account data from the app’s memory; it does not copy account bookmarks back into visitor saves.",
+          "Browser preferences, view settings and some record identifiers can remain on the device. Sign out on a shared device and clear Flow’s site data if you need to remove local traces. Clearing browser data does not delete your server-side account or records."
+        ]
+      },
+      {
+        "id": "unavailable",
+        "title": "When a saved item disappears",
+        "paragraphs": [
+          "The owner may have unpublished or deleted it, changed its audience or restricted access. A bookmark does not preserve access or a permanent copy."
+        ]
+      }
+    ],
+    "related": [
+      "message-audiences",
+      "data-requests",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "report-block",
+    "slug": "report-block",
+    "title": "Report a concern, mute or block an account",
+    "summary": "Use the available controls and contact Flow for other safety concerns.",
+    "category": "privacy-safety",
+    "route": "/contact",
+    "body": "For a private message, listing, event, account or concern without a report control, email hello@flow.alishus.com with the relevant link or identifier and a brief explanation. Crop screenshots to the relevant content and remove unrelated personal information. While signed in, open the post’s actions menu and choose Report post. Explain what happened and why you are reporting it. Include enough context to locate the concern. Select Submit report and check for Report saved for review. If it fails, retry or email support. Mute account reduces that account’s presence in your feed. Block account restricts supported signed-in interactions. Open Profile → Muted and blocked accounts to unmute or unblock. Blocking cannot stop someone reading public material while signed out or seeing copies elsewhere. It is not a way to erase a shared project history. Review project membership separately. Reports are reviewed by Flow; a report does not automatically remove content. If you disagree with an action or need to add information, contact support and ask for a review. Flow support is not monitored continuously and is not an emergency service. For immediate danger, contact local emergency services. In Australia, eSafety provides reporting options for certain serious online harms.",
+    "tags": [
+      "privacy-safety"
+    ],
+    "keywords": [
+      "report",
+      "abuse",
+      "safety",
+      "mute",
+      "block",
+      "spam",
+      "harassment",
+      "appeal",
+      "complaint"
+    ],
+    "sections": [
+      {
+        "id": "report",
+        "title": "Report a post",
+        "paragraphs": [
+          "For a private message, listing, event, account or concern without a report control, email hello@flow.alishus.com with the relevant link or identifier and a brief explanation. Crop screenshots to the relevant content and remove unrelated personal information."
+        ],
+        "steps": [
+          "While signed in, open the post’s actions menu and choose Report post.",
+          "Explain what happened and why you are reporting it. Include enough context to locate the concern.",
+          "Select Submit report and check for Report saved for review. If it fails, retry or email support."
+        ]
+      },
+      {
+        "id": "controls",
+        "title": "Mute or block",
+        "paragraphs": [
+          "Mute account reduces that account’s presence in your feed. Block account restricts supported signed-in interactions. Open Profile → Muted and blocked accounts to unmute or unblock.",
+          "Blocking cannot stop someone reading public material while signed out or seeing copies elsewhere. It is not a way to erase a shared project history. Review project membership separately."
+        ]
+      },
+      {
+        "id": "followup",
+        "title": "Review and follow-up",
+        "paragraphs": [
+          "Reports are reviewed by Flow; a report does not automatically remove content. If you disagree with an action or need to add information, contact support and ask for a review.",
+          "Flow support is not monitored continuously and is not an emergency service. For immediate danger, contact local emergency services. In Australia, eSafety provides reporting options for certain serious online harms."
+        ],
+        "links": [
+          {
+            "label": "Community guidelines and reporting",
+            "href": "/community-guidelines"
+          },
+          {
+            "label": "eSafety reporting options",
+            "href": "https://www.esafety.gov.au/report"
+          }
+        ]
+      }
+    ],
+    "related": [
+      "message-audiences",
+      "data-requests",
+      "support-and-search"
+    ]
+  },
+  {
+    "id": "data-requests",
+    "slug": "data-requests",
+    "title": "Request your data, a correction or account deletion",
+    "summary": "Use the profile controls or contact Flow for requests that need help.",
+    "category": "privacy-safety",
+    "route": "/contact",
+    "body": "Update your profile in Profile. Use the available edit and delete controls on your own posts and records. Change audiences or unpublish items to reduce visibility. Calendar can export the events in the selected date range as an .ics file. Flow does not currently offer a complete self-service account export or account deletion button. Email hello@flow.alishus.com from your account email where possible. Use a subject such as Data access, Correction or Account deletion. Describe what you want to access, correct or remove and identify the relevant account or record. Do not include a password or sign-in code. Flow may need to verify account ownership before releasing information or deleting an account. Ask for a secure method if extra information is needed. Before deletion, keep information you need and discuss shared project ownership or records with support. Wait for confirmation of what was done. Signing out or clearing browser storage does not delete the account. Other people’s copies, shared conversation context and records needed for security, disputes or legal requirements may need separate handling. Backups and operational logs may persist under provider retention arrangements. Flow will explain applicable limits when handling a request; there is no promised instant deletion of every copy.",
+    "tags": [
+      "privacy-safety"
+    ],
+    "keywords": [
+      "delete account",
+      "deletion",
+      "export",
+      "data access",
+      "correction",
+      "personal information",
+      "GDPR",
+      "privacy request"
+    ],
+    "sections": [
+      {
+        "id": "self",
+        "title": "Make changes you can manage yourself",
+        "paragraphs": [
+          "Update your profile in Profile. Use the available edit and delete controls on your own posts and records. Change audiences or unpublish items to reduce visibility.",
+          "Calendar can export the events in the selected date range as an .ics file. Flow does not currently offer a complete self-service account export or account deletion button."
+        ]
+      },
+      {
+        "id": "request",
+        "title": "Send a request",
+        "steps": [
+          "Email hello@flow.alishus.com from your account email where possible. Use a subject such as Data access, Correction or Account deletion.",
+          "Describe what you want to access, correct or remove and identify the relevant account or record. Do not include a password or sign-in code.",
+          "Flow may need to verify account ownership before releasing information or deleting an account. Ask for a secure method if extra information is needed.",
+          "Before deletion, keep information you need and discuss shared project ownership or records with support. Wait for confirmation of what was done."
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "Understand deletion limits",
+        "paragraphs": [
+          "Signing out or clearing browser storage does not delete the account. Other people’s copies, shared conversation context and records needed for security, disputes or legal requirements may need separate handling.",
+          "Backups and operational logs may persist under provider retention arrangements. Flow will explain applicable limits when handling a request; there is no promised instant deletion of every copy."
+        ],
+        "links": [
+          {
+            "label": "Privacy policy",
+            "href": "/privacy"
+          }
+        ]
+      }
+    ],
+    "related": [
+      "browser-saves",
+      "message-audiences",
+      "support-and-search"
+    ]
+  },
+  {
+    "id": "uploads",
+    "slug": "uploads",
+    "title": "Fix photo, attachment or receipt uploads",
+    "summary": "Check the file type, size, destination and upload result.",
+    "category": "troubleshooting",
+    "route": "/app/support",
+    "body": "Read the error. Check the file size and format; renaming an extension does not convert the file. Check the connection and that you are still signed in with permission to edit the record. Try one smaller supported file. Some images are resized before upload; allow that to finish. Wait for the saved result and reopen the item to confirm the attachment is there. If it still fails, contact support with the file type, size and error text. Do not send a private receipt unless it is needed and sensitive details have been removed. Published listing photos and public post attachments can be seen by visitors. Private messages and receipts have different access rules. A screenshot of a private item is itself a copy, so check it before posting publicly.",
+    "tags": [
+      "troubleshooting"
+    ],
+    "keywords": [
+      "upload",
+      "photo",
+      "attachment",
+      "receipt",
+      "file",
+      "size",
+      "image",
+      "PDF",
+      "failed",
+      "video",
+      "audio"
+    ],
+    "sections": [
+      {
+        "id": "files",
+        "title": "Check the file",
+        "table": {
+          "headers": [
+            "Upload",
+            "Supported guidance"
+          ],
+          "rows": [
+            [
+              "Profile photo",
+              "JPG, PNG or WebP, up to 10 MB; crop before saving."
+            ],
+            [
+              "Post or message photos",
+              "JPG, PNG, WebP or GIF; up to 10 MB each and up to eight files per batch."
+            ],
+            [
+              "Post audio or video",
+              "Use the offered media control and supported format; up to 25 MB per file. Private chat currently offers photos."
+            ],
+            [
+              "Receipt",
+              "Use the receipt control for a supported photo or PDF; follow its size message."
+            ]
+          ]
+        }
+      },
+      {
+        "id": "retry",
+        "title": "If the upload fails",
+        "steps": [
+          "Read the error. Check the file size and format; renaming an extension does not convert the file.",
+          "Check the connection and that you are still signed in with permission to edit the record.",
+          "Try one smaller supported file. Some images are resized before upload; allow that to finish.",
+          "Wait for the saved result and reopen the item to confirm the attachment is there.",
+          "If it still fails, contact support with the file type, size and error text. Do not send a private receipt unless it is needed and sensitive details have been removed."
+        ]
+      },
+      {
+        "id": "visibility",
+        "title": "Check where it will appear",
+        "paragraphs": [
+          "Published listing photos and public post attachments can be seen by visitors. Private messages and receipts have different access rules. A screenshot of a private item is itself a copy, so check it before posting publicly."
+        ]
+      }
+    ],
+    "related": [
+      "profile-image",
+      "payments-and-receipts",
+      "message-audiences"
+    ]
+  },
+  {
+    "id": "troubleshooting",
+    "slug": "troubleshooting",
+    "title": "Fix loading, saving and unavailable-page problems",
+    "summary": "Work through a short checklist and keep useful details for support.",
+    "category": "troubleshooting",
+    "route": "/contact",
+    "body": "Check your connection and wait for any visible loading indicator to finish. Use Retry when the page offers it. Otherwise refresh once. Open Flow in a current browser. If the problem happens in only one browser, try another to help identify an extension or site-storage issue. Check that you are using flow.alishus.com. If a private link asks you to sign in, use the account that has access. Read the error and keep your draft if possible. Do not keep adding the same payment, event or task while unsure whether the first save succeeded. Reopen or refresh the relevant list to check first. Some controls show a change immediately while it saves. Treat a success message or the refreshed record as confirmation. If an error appears, follow its retry instructions. Check the active project, account mode, date range and filters. Check whether you are the owner or an invited participant. Some changes and financial records are owner-only. Public content can disappear after an audience change, deletion or unpublishing. A private link cannot grant access. Ask the owner to check your membership. Include the page URL, browser/device, approximate time, steps, expected result and actual result. Add a cropped screenshot if it helps. Remove passwords, sign-in links, payment details and unrelated private conversations. Try clearing site data only after saving anything you need. It removes browser-only saves and settings and signs you out; it does not repair or delete server records.",
+    "tags": [
+      "troubleshooting"
+    ],
+    "keywords": [
+      "blank",
+      "loading",
+      "error",
+      "failed",
+      "save",
+      "not found",
+      "missing",
+      "bug",
+      "cache",
+      "refresh"
+    ],
+    "sections": [
+      {
+        "id": "loading",
+        "title": "A page is blank or keeps loading",
+        "steps": [
+          "Check your connection and wait for any visible loading indicator to finish.",
+          "Use Retry when the page offers it. Otherwise refresh once.",
+          "Open Flow in a current browser. If the problem happens in only one browser, try another to help identify an extension or site-storage issue.",
+          "Check that you are using flow.alishus.com. If a private link asks you to sign in, use the account that has access."
+        ]
+      },
+      {
+        "id": "save",
+        "title": "A save failed or the result is unclear",
+        "paragraphs": [
+          "Read the error and keep your draft if possible. Do not keep adding the same payment, event or task while unsure whether the first save succeeded. Reopen or refresh the relevant list to check first.",
+          "Some controls show a change immediately while it saves. Treat a success message or the refreshed record as confirmation. If an error appears, follow its retry instructions."
+        ]
+      },
+      {
+        "id": "missing",
+        "title": "A record or control is missing",
+        "bullets": [
+          "Check the active project, account mode, date range and filters.",
+          "Check whether you are the owner or an invited participant. Some changes and financial records are owner-only.",
+          "Public content can disappear after an audience change, deletion or unpublishing.",
+          "A private link cannot grant access. Ask the owner to check your membership."
+        ]
+      },
+      {
+        "id": "support",
+        "title": "Send a useful bug report",
+        "paragraphs": [
+          "Include the page URL, browser/device, approximate time, steps, expected result and actual result. Add a cropped screenshot if it helps. Remove passwords, sign-in links, payment details and unrelated private conversations."
+        ],
+        "note": "Try clearing site data only after saving anything you need. It removes browser-only saves and settings and signs you out; it does not repair or delete server records."
+      }
+    ],
+    "related": [
+      "sign-in-help",
+      "uploads",
+      "support-and-search"
+    ]
+  },
+  {
+    "id": "support-and-search",
+    "slug": "support-and-search",
+    "title": "Contact Flow and find the right guide",
+    "summary": "Search by what you want to do, or send a focused support request.",
+    "category": "getting-started",
+    "route": "/contact",
+    "body": "Search this help centre with a feature or task, such as “group message”, “partial payment” or “delete account”. Choose a category to narrow the results. Every guide has its own link, related articles and a print option. Help is available without signing in. Inside Flow, select Support in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation. Email hello@flow.alishus.com for account help, bugs, privacy requests, accessibility barriers or safety concerns. The Contact page offers subject-specific email links and explains what to include. Email links open your own mail app. They do not send a request automatically. If no mail app opens, copy the address into your email service. Support is not monitored continuously.",
+    "tags": [
+      "getting-started"
+    ],
+    "keywords": [
+      "support",
+      "help",
+      "search",
+      "email",
+      "contact",
+      "knowledge base"
+    ],
+    "sections": [
+      {
+        "id": "find",
+        "title": "Find an answer",
+        "paragraphs": [
+          "Search this help centre with a feature or task, such as “group message”, “partial payment” or “delete account”. Choose a category to narrow the results. Every guide has its own link, related articles and a print option.",
+          "Help is available without signing in. Inside Flow, select Support in the sidebar or phone Menu. Privacy and policy links are available in both the public site and the account navigation."
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "Contact support",
+        "paragraphs": [
+          "Email hello@flow.alishus.com for account help, bugs, privacy requests, accessibility barriers or safety concerns. The Contact page offers subject-specific email links and explains what to include.",
+          "Email links open your own mail app. They do not send a request automatically. If no mail app opens, copy the address into your email service. Support is not monitored continuously."
+        ],
+        "links": [
+          {
+            "label": "Contact Flow",
+            "href": "/contact"
+          }
+        ]
+      }
+    ],
+    "related": [
+      "troubleshooting",
+      "data-requests",
+      "report-block"
+    ]
+  },
+  {
+    "id": "feed-administration",
+    "slug": "feed-administration",
+    "title": "Manage feed settings as an administrator",
+    "summary": "Review versioned ranking changes and keep a clear reason for each update.",
+    "category": "privacy-safety",
+    "route": "/app/settings/feed-admin",
+    "body": "Approved feed administrators see Feed administration under Profile and Feed preferences. This is a separate permission from owning a project or a business profile. Editing profile details does not grant it. Start from the current settings and change one parameter group at a time. Review the old and new values. Preset percentages and ranking weights must total 100. Enter a reason and save. If the current version changed while you were editing, reload and review your change again. Refresh Discover to see the new settings. Existing scrolling sessions keep their ordering. To restore an earlier version, use History → Load version, review it and save as a new version. Privacy and minimum participation rules still apply. A ranking setting does not grant access to private content.",
+    "tags": [
+      "privacy-safety"
+    ],
+    "keywords": [
+      "admin",
+      "administrator",
+      "weights",
+      "parameters",
+      "rollback",
+      "ranking",
+      "MMR"
+    ],
+    "sections": [
+      {
+        "id": "access",
+        "title": "Check administrator access",
+        "paragraphs": [
+          "Approved feed administrators see Feed administration under Profile and Feed preferences. This is a separate permission from owning a project or a business profile. Editing profile details does not grant it."
+        ]
+      },
+      {
+        "id": "change",
+        "title": "Make a controlled change",
+        "steps": [
+          "Start from the current settings and change one parameter group at a time.",
+          "Review the old and new values. Preset percentages and ranking weights must total 100.",
+          "Enter a reason and save. If the current version changed while you were editing, reload and review your change again.",
+          "Refresh Discover to see the new settings. Existing scrolling sessions keep their ordering.",
+          "To restore an earlier version, use History → Load version, review it and save as a new version."
+        ],
+        "note": "Privacy and minimum participation rules still apply. A ranking setting does not grant access to private content.",
+        "links": [
+          {
+            "label": "Detailed feed administration guide",
+            "href": "https://github.com/raavin/Flow/blob/main/docs/admin/feed-administration.md"
+          }
+        ]
+      }
+    ],
+    "related": [
+      "feed-preferences",
+      "trending-topics"
+    ]
   }
 ]

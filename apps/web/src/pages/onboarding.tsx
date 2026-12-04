@@ -1,3 +1,4 @@
+import { PolicyLinks } from '@/components/policy-links'
 import { onboardingRoute } from '@/route-definitions'
 import { AccountError } from '@/components/account-error'
 import { useEffect, useState } from 'react'
@@ -93,6 +94,7 @@ export function OnboardingPage() {
           </AppButton>
         </form>
       </AppCard>
+      <footer className="mt-5"><PolicyLinks /></footer>
     </div>
   )
 }

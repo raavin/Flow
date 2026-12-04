@@ -7,6 +7,7 @@ import { AppButton, AppCard, AppInput, FieldLabel, SectionHeading } from '@super
 
 import { HeroPanel } from '@/components/page-primitives'
 import { useAppStore } from '@/hooks/useAppStore'
+import { PolicyLinks } from '@/components/policy-links'
 
 export function LandingPage() {
   const { returnTo, signup } = landingRoute.useSearch()
@@ -120,11 +121,16 @@ export function LandingPage() {
               />
             </FieldLabel>
             <div className="grid gap-3">
+              {mode === 'sign-up' && <div className="space-y-2 text-sm leading-6 text-ink/70">
+                <p>By choosing Create account, you agree to the <Link to="/terms" className="underline">Terms of use</Link> and <Link to="/community-guidelines" className="underline">Community guidelines</Link>.</p>
+                <p>Flow uses your email to create and secure your account. Profile details help people recognise you. Account data is handled by Supabase in the United States. Read the <Link to="/privacy" className="underline">Privacy policy</Link> for sharing, storage and your choices.</p>
+              </div>}
               <AppButton type="submit" disabled={submitting || !email.trim() || !password}>
                 {submitting ? 'Please wait…' : mode === 'sign-up' ? 'Create account' : 'Sign in'}
               </AppButton>
             </div>
           </form>
+          <Link to="/help/$slug" params={{ slug: 'sign-in-help' }} className="inline-flex min-h-11 items-center text-sm underline">Need help signing in?</Link>
           {notice ? (
             <p role="status" className="text-sm text-success">
               {notice}
@@ -140,6 +146,7 @@ export function LandingPage() {
           </p>
         </AppCard>
       </div>
+      <footer className="mt-8 border-t border-border pt-4"><PolicyLinks /></footer>
     </div>
   )
 }
