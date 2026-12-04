@@ -158,7 +158,7 @@ function AppLayout() {
       label: profile?.active_mode === 'business' ? 'Profile & Admin' : 'Profile',
       icon: CircleUserRound,
     },
-    { to: '/app/support', label: 'Support', icon: CircleHelp },
+    { to: '/app/support', label: 'Help centre', icon: CircleHelp },
   ] as const
 
   const currentSection =

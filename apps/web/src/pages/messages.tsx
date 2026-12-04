@@ -2280,7 +2280,7 @@ function AutocompleteMenu({
               ) : null}
             </div>
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-ink/40">
-              {option.trigger === '@' ? 'Person' : option.trigger === '#' ? 'Topic' : 'Support'}
+              {option.trigger === '@' ? 'Person' : option.trigger === '#' ? 'Topic' : 'Help centre'}
             </span>
           </button>
         ))}
